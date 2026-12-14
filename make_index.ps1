@@ -3,7 +3,7 @@ $tz = [TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
 $uLdk = 'https://' + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
 $uBgl = 'https://' + 'kachelmannwetter' + '.com/de/regenradar/berchtesgadener-land'
-$uNet = 'https://' + 'home.netatmo' + '.com/control/dashboard'
+$uNet = 'https://' + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70:ee:50:20:84:f8&maplayer=Map&lang=de'
 
 $html = @"
 <!DOCTYPE html>
@@ -39,7 +39,7 @@ $html = @"
         <a class="btn" href="mosmix_driedorf_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uLdk" target="_blank">Regenradar Lahn-Dill <span class="tag">Live</span></a>
-        <a class="btn radar" href="$uNet" target="_blank">Netatmo Station Driedorf <span class="tag">Login</span></a>
+        <a class="btn radar" href="$uNet" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
       </div>
     </div>
     <div class="card">
@@ -49,6 +49,7 @@ $html = @"
         <a class="btn" href="mosmix_gmain_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uBgl" target="_blank">Regenradar BGL <span class="tag">Live</span></a>
+        <a class="btn radar" href="$uNet" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
       </div>
     </div>
   </div>
