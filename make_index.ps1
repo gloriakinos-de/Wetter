@@ -34,18 +34,18 @@ $html = @"
     <div class="card">
       <h2>Driedorf (Westerwald &bull; 482 m)</h2>
       <div class="btns">
-        <a class="btn" href="mosmix_driedorf.html">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
-        <a class="btn" href="mosmix_driedorf_kurz.html">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
-        <a class="btn" href="trend16_driedorf.html">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
+        <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
+        <a class="btn" href="mosmix_driedorf_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
+        <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uLdk" target="_blank">Kachelmannwetter Radar &ndash; Lahn-Dill <span class="tag">Live &nearr;</span></a>
       </div>
     </div>
     <div class="card">
       <h2>Bayerisch Gmain (BGL)</h2>
       <div class="btns">
-        <a class="btn" href="mosmix_gmain.html">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
-        <a class="btn" href="mosmix_gmain_kurz.html">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
-        <a class="btn" href="trend16_gmain.html">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
+        <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
+        <a class="btn" href="mosmix_gmain_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
+        <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uBgl" target="_blank">Kachelmannwetter Radar &ndash; BGL <span class="tag">Live &nearr;</span></a>
       </div>
     </div>
