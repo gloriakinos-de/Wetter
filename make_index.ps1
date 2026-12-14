@@ -4,8 +4,8 @@ $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.
 $p = 'https://'
 $uLdk = $p + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
 $uBgl = $p + 'kachelmannwetter' + '.com/de/regenradar/berchtesgadener-land'
-$uNet = $p + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A20%3A84%3Af8&maplayer=Map&lang=de'
-
+$uNetD = $p + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A58%3Ac1%3A44&maplayer=Map&lang=de'
+$uNetG = $p + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A20%3A84%3Af8&maplayer=Map&lang=de'
 
 $html = @"
 <!DOCTYPE html>
@@ -41,7 +41,7 @@ $html = @"
         <a class="btn" href="mosmix_driedorf_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uLdk" target="_blank">Regenradar Lahn-Dill <span class="tag">Live</span></a>
-        <a class="btn radar" href="$uNet" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
+        <a class="btn radar" href="$uNetD" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
       </div>
     </div>
     <div class="card">
@@ -51,7 +51,7 @@ $html = @"
         <a class="btn" href="mosmix_gmain_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uBgl" target="_blank">Regenradar BGL <span class="tag">Live</span></a>
-        <a class="btn radar" href="$uNet" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
+        <a class="btn radar" href="$uNetG" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
       </div>
     </div>
   </div>
