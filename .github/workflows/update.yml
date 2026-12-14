@@ -1,0 +1,42 @@
+name: Wetter Update
+
+on:
+  schedule:
+    - cron: '15 5,11,17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Wetterdaten abrufen und HTML bauen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path 'site' -Force | Out-Null
+          .\Mosmix_Driedorf.ps1
+          .\Mosmix_Driedorf_kurz.ps1
+          .\langfrist_Driedorf.ps1
+          .\Mosmix_Gmain.ps1
+          .\Mosmix_Gmain_kurz.ps1
+          .\Langfrist_Gmain.ps1
+          .\make_index.ps1
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
