@@ -1,3 +1,4 @@
+$PSDefaultParameterValues['Invoke-RestMethod:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; $PSDefaultParameterValues['Invoke-WebRequest:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13}catch{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}; Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue;
 $id='L409'; $name='Driedorf (Kurz)'; $out='site\mosmix_driedorf_kurz.html'; $tmp="$env:TEMP\m_L409_k.kmz"
 $pvKwp=13.75; $pvBatt=18.0
 try {
