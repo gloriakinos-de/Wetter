@@ -4,7 +4,7 @@ $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.
 $p = 'https://'
 $uLdk = $p + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
 $uBgl = $p + 'kachelmannwetter' + '.com/de/regenradar/berchtesgadener-land'
-$uNetD = $p + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A58%3Ac1%3A44&maplayer=Map&lang=de'
+$uNetD = $p + 'weathermap.netatmo' + '.com/?zoom=14.9&type=temp&param=Filter&stationid=70%3Aee%3A50%3A65%3A7c%3A40&maplayer=Map&lang=de'
 $uNetG = $p + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A20%3A84%3Af8&maplayer=Map&lang=de'
 
 $html = @"
