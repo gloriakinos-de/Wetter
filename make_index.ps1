@@ -3,7 +3,8 @@ $tz = [TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
 $uLdk = 'https://' + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
 $uBgl = 'https://' + 'kachelmannwetter' + '.com/de/regenradar/berchtesgadener-land'
-$uNet = 'https://' + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70:ee:50:20:84:f8&maplayer=Map&lang=de'
+$uNet = 'https://' + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A20%3A84%3Af8&maplayer=Map&lang=de'
+
 
 $html = @"
 <!DOCTYPE html>
