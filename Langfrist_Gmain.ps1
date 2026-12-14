@@ -118,7 +118,7 @@ try {
   'th:first-child,td.t{text-align:left;border-left:none}td{padding:5px 8px;text-align:right;border-bottom:1px solid #e5e9f0;border-left:1px solid #f1f5f9}'+
   'td.t{font-weight:600;white-space:nowrap}tr:nth-child(even){background:#f9fbfd}'+
   '.ch{color:#b91c1c;font-weight:600}.d2{color:#1d4ed8;font-weight:600}.ec{color:#15803d;font-weight:600}'
- [void]$sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'><style>$css</style></head><body>"+
+ [void]$sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><style>@media(max-width:950px){body{margin:8px;font-size:14px}h2{font-size:18px}h3,h4{font-size:15px}svg{min-width:960px!important;max-width:none!important}.scr{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;margin-bottom:8px}.scr svg{border:none!important}table{font-size:13px!important;display:block;overflow-x:auto;white-space:nowrap}#hv,#hv36{font-size:13.5px!important;padding:8px!important}}</style><style>$css</style></head><body>"+
   "<h2>16-Tage-Trendvergleich $name</h2><p>Abgerufen: $now Uhr (MEZ) &nbsp;|&nbsp; <b>L&auml;ufe:</b> GFS $rGfs &bull; IFS $rIfs &bull; AIFS $rAifs Uhr &nbsp;|&nbsp; "+
   "<b style='color:#dc2626'>&#9473; NOAA GFS (16 Tage)</b> &nbsp; "+
   "<b style='color:#2563eb'>&#9473; ECMWF IFS (15 Tage)</b> &nbsp; "+
