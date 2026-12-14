@@ -2,7 +2,10 @@ New-Item -ItemType Directory -Path 'site' -Force | Out-Null
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
 $uLdk = 'https://' + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
+<a class="btn radar" href="$uNet" target="_blank">Netatmo Wetterstation &ndash; Driedorf <span class="tag">Login &nearr;</span></a>
 $uBgl = 'https://' + 'kachelmannwetter' + '.com/de/regenradar/berchtesgadener-land'
+$uNet = 'https://' + 'home.netatmo' + '.com/control/dashboard'
+
 
 $html = @"
 <!DOCTYPE html>
