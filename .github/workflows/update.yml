@@ -1,7 +1,7 @@
 name: Wetter Update
 
 on:
-push:
+  push:
     branches: [ main ]
   schedule:
     - cron: '15 5,8,11,14,17,20 * * *'
