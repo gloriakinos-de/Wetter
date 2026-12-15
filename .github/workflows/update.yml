@@ -50,9 +50,13 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: 'site'
+
+      - name: Kurze Pause fuer GitHub Pages API
+        shell: bash
+        run: sleep 5
 
       - name: Deploy to GitHub Pages
         id: deployment
