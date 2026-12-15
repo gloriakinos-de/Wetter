@@ -15,6 +15,13 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Berlin
+    steps:
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
