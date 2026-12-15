@@ -15,7 +15,7 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: windows-latest
-        steps:
+    steps:
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -37,7 +37,7 @@ jobs:
                 & $s
                 if ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) { break }
               } catch {
-                Write-Warning "Versuch $try fehlgeschlagen fuer $s : $_"
+                Write-Warning "Versuch $try fehlgeschlagen ($s)"
               }
               if ($try -lt 3) { Start-Sleep -Seconds 6 }
             }
