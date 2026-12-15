@@ -1,5 +1,5 @@
 $PSDefaultParameterValues['Invoke-RestMethod:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; $PSDefaultParameterValues['Invoke-WebRequest:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13}catch{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}; Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue;
-$id='L409'; $name='Driedorf (Kurz)'; $out='site\mosmix_driedorf_kurz.html'; $tmp="$env:TEMP\m_L409_k.kmz"
+$id='L409'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp="([IO.Path]::GetTempPath().TrimEnd('/'))/m_L409_k.kmz"
 $pvKwp=13.75; $pvBatt=18.0
 try {
  $ErrorActionPreference='Stop'
@@ -78,7 +78,7 @@ try {
 
    $warnHtml=''
  try {
-  $wTmp="$env:TEMP\dwd_warn.json"
+  $wTmp="([IO.Path]::GetTempPath().TrimEnd('/'))\dwd_warn.json"
   & curl.exe -s -S -L --max-time 15 -o $wTmp ('https://'+'www.dwd.de'+'/DWD/warnungen/warnapp/json/warnings.json')
   if(Test-Path $wTmp){
    $wRaw=[IO.File]::ReadAllText($wTmp,[Text.Encoding]::UTF8)

@@ -1,5 +1,5 @@
 $PSDefaultParameterValues['Invoke-RestMethod:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; $PSDefaultParameterValues['Invoke-WebRequest:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13}catch{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}; Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue;
-$lat=50.63; $lon=8.18; $name='Driedorf'; $out='site\trend16_driedorf.html'
+$lat=50.63; $lon=8.18; $name='Driedorf'; $out='site/trend16_driedorf.html'
 try {
  $ErrorActionPreference='Stop'
  [Net.ServicePointManager]::SecurityProtocol='Tls12'
