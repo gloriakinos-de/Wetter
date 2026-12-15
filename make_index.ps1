@@ -59,4 +59,4 @@ $html = @"
 </body>
 </html>
 "@
-[IO.File]::WriteAllText('site\index.html', $html, [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText('site/index.html', $html, [Text.UTF8Encoding]::new($false))
