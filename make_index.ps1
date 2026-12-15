@@ -1,5 +1,5 @@
 New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-$tz = [TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
+$tz = [TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
 $p = 'https://'
 $uLdk = $p + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
