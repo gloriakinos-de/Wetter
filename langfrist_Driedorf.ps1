@@ -1,5 +1,3 @@
-$tzDe=[TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin');
-$PSDefaultParameterValues['Invoke-RestMethod:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; $PSDefaultParameterValues['Invoke-WebRequest:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13}catch{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}; Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue;
 $lat=50.63; $lon=8.18; $name='Driedorf'; $out='site/trend16_driedorf.html'
 try {
  $ErrorActionPreference='Stop'
@@ -10,7 +8,7 @@ try {
   '&models=gfs_seamless,ecmwf_ifs025,ecmwf_aifs025_single&forecast_days=16'+
   '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,cloud_cover_mean,sunshine_duration,precipitation_probability_max,wind_direction_10m_dominant,shortwave_radiation_sum'
  $j=(curl -4 -sS --max-time 30 $u | ConvertFrom-Json)
- function GetRun($m){ try { $mj=Invoke-RestMethod -Uri "https://$hostName/data/$m/static/meta.json" -TimeoutSec 5; ([datetimeoffset]::FromUnixTimeSeconds($mj.last_run_initialisation_time)).ToString('dd.MM. HH:mm') } catch { '?' } }
+ function GetRun($m){ try { $mj=Invoke-RestMethod -Uri "https://$hostName/data/$m/static/meta.json" -TimeoutSec 5; ([datetimeoffset]::FromUnixTimeSeconds($mj.last_run_initialisation_time)).ToLocalTime().ToString('dd.MM. HH:mm') } catch { '?' } }
  $rGfs=GetRun 'ncep_gfs025'; $rIfs=GetRun 'ecmwf_ifs025'; $rAifs=GetRun 'ecmwf_aifs025_single'
  $d=$j.daily; $ds=@($d.time)
  function F($v,$d=1){if($null -eq $v){''}else{([math]::Round([double]$v,$d)).ToString($de)}}
@@ -112,7 +110,7 @@ try {
  [void]$gS.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$ps2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$ps1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$ps0'/>$cl$($hvS.ToString())</svg>")
  [void]$gB.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pb2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pb1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pb0'/>$cl$($hvB.ToString())</svg>")
  [void]$gC.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pc2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pc1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pc0'/>$cl$($hvC.ToString())</svg>"); [void]$gSo.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pso2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pso1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pso0'/>$cl$($hvSo.ToString())</svg>")
- $sb=[Text.StringBuilder]::new();$now=[TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tzDe).ToString('dd.MM.yyyy HH:mm')
+ $sb=[Text.StringBuilder]::new();$now=(Get-Date).ToString('dd.MM.yyyy HH:mm')
  $css='body{font-family:Segoe UI,Arial;margin:16px;background:#f4f6f9}h3{margin:10px 0 4px;color:#1e3a8a}'+
   'table{border-collapse:collapse;background:#fff;font-size:12.5px;margin-top:8px}'+
   'th{background:#1e4e8c;color:#fff;padding:6px 8px;text-align:right;border-left:1px solid #3b6cb0}'+
