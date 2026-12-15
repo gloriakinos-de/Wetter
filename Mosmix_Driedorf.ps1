@@ -1,3 +1,4 @@
+$tzDe=[TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin');
 $PSDefaultParameterValues['Invoke-RestMethod:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; $PSDefaultParameterValues['Invoke-WebRequest:Headers']=@{'User-Agent'='Mozilla/5.0 (Windows NT 10.0; Win64; x64) WetterDashboard/1.0'}; try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13}catch{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}; Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue;
 $id='L409'; $name='Driedorf'; $out='site/mosmix_driedorf.html'; $tmp="/tmp/m_L409.kmz"
 $pvKwp=13.75; $pvBatt=18.0
@@ -15,7 +16,7 @@ try {
  $r=[IO.StreamReader]::new($e.Open(),[Text.Encoding]::UTF8)
  [xml]$x=$r.ReadToEnd(); $r.Close(); $z.Dispose()
  $itNode=$x.SelectSingleNode("//*[local-name()='IssueTime']")
- $lauf=if($itNode){([datetimeoffset]::Parse($itNode.InnerText.Trim())).ToLocalTime().ToString('dd.MM.yyyy HH:mm')}else{'unbekannt'}
+ $lauf=if($itNode){([datetimeoffset]::Parse($itNode.InnerText.Trim())).ToString('dd.MM.yyyy HH:mm')}else{'unbekannt'}
  $ts=$x.SelectNodes("//*[local-name()='TimeStep']")|%{$_.InnerText.Trim()}
  $d=@{}
  foreach($p in $ps){$n=$x.SelectSingleNode("//*[local-name()='Forecast' and @*[local-name()='elementName']='$p']/*[local-name()='value']");$d[$p]=if($n){@($n.InnerText.Trim() -split '\s+')}else{@()}}
@@ -27,7 +28,7 @@ try {
  function WwDwd($c){if($null -eq $c){return @{P=0;T=''}};$w=[int]$c;$nt=IsNight $dt;$c0=if($nt){'Klar'}else{'Wolkenlos'};$c1=if($nt){'Gering bew&ouml;lkt'}else{'Heiter'};$m=@{0=$c0;1=$c1;2='Wolkig';3='Bedeckt';10='Feuchter Dunst';11='Bodennebel (schwaden)';12='Bodennebel (fl&auml;chig)';17='Trockenes Gewitter';18='Sturmb&ouml;en';20='Spr&uuml;hregen (abklingend)';21='Regen (abklingend)';22='Schnee (abklingend)';23='Schneeregen (abklingend)';24='Glatteis (abklingend)';25='Regenschauer (abklingend)';26='Schneeschauer (abklingend)';27='Graupel (abklingend)';28='Nebel (aufl&ouml;send)';29='Gewitter (abklingend)';40='Nebel (in Ferne)';41='Nebelschwaden';42='Nebel (d&uuml;nner werdend)';43='Nebel (Himmel unsichtbar)';44='Nebel (gleichbleibend)';45='Dichter Nebel';46='Nebel (verdichtend)';47='Dichter Nebel (verdichtend)';48='Reifnebel';49='Dichter Reifnebel';51='Leichter Spr&uuml;hregen';53='M&auml;&szlig;iger Spr&uuml;hregen';55='Starker Spr&uuml;hregen';56='Leichtes Glatteis (Spr&uuml;hregen)';57='Starkes Glatteis (Spr&uuml;hregen)';61='Leichter Regen';63='M&auml;&szlig;iger Regen';65='Starkregen';66='Leichtes Glatteis (Regen)';67='Starkes Glatteis (Regen)';68='Leichter Schneeregen';69='Starker Schneeregen';70='Sehr leichter Schnee';71='Leichter Schnee';72='M&auml;&szlig;iger Schnee';73='M&auml;&szlig;iger Schnee';74='Starker Schnee';75='Starker Schnee';76='Eisnadeln';77='Schneegriesel';78='Schneekristalle';79='Eisk&ouml;rner';80='Leichter Regenschauer';81='M&auml;&szlig;iger Regenschauer';82='Starkregenschauer';83='Leichter Schneeregensch.';84='Starker Schneeregensch.';85='Leichter Schneeschauer';86='Starker Schneeschauer';87='Leichter Graupelschauer';88='Starker Graupelschauer';89='Leichter Hagelschauer';90='Starker Hagelschauer';95='Gewitter (Regen/Schnee)';96='Gewitter mit Hagel';97='Starkes Gewitter';99='Schweres Gewitter/Hagel'};$txt=if($m.ContainsKey($w)){$m[$w]}else{"ww $w"};@{P=$w;T=$txt}}
  $days=[ordered]@{}
  for($i=0;$i -lt $ts.Count;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$d0=$dt.AddMinutes(-1).Date;$k=$d0.ToString('yyyy-MM-dd')
+  $dt=([datetimeoffset]::Parse($ts[$i]));$d0=$dt.AddMinutes(-1).Date;$k=$d0.ToString('yyyy-MM-dd')
   if(!$days.Contains($k)){$days[$k]=@{L=$d0.ToString('ddd dd.MM.',$de);R=0.0;S=0.0;So=0.0;Pv=0.0;Min=$null;Max=$null;Boe=$null;Wp=$null;Seen=@();WwT='';H=$false}}
   $st=$days[$k];$t=At 'TTT' $i 'C';if($null -ne $t){if($null -eq $st.Min -or $t -lt $st.Min){$st.Min=$t};if($null -eq $st.Max -or $t -gt $st.Max){$st.Max=$t}}
   $b=(Fb @('FX1','FX3','FXh') $i 'W').V;if($null -ne $b -and ($null -eq $st.Boe -or $b -gt $st.Boe)){$st.Boe=$b}
@@ -43,7 +44,7 @@ try {
   $latRad = 50.63 * [math]::PI / 180; $tiltRad = 35.0 * [math]::PI / 180
   $schneeDeck = 0.0
   for($i=0;$i -lt $ts.Count;$i++){
-   $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime(); $d0=$dt.AddMinutes(-1).Date; $k=$d0.ToString('yyyy-MM-dd')
+   $dt=([datetimeoffset]::Parse($ts[$i])); $d0=$dt.AddMinutes(-1).Date; $k=$d0.ToString('yyyy-MM-dd')
    $sn=(Fb @('RRS1c','RRS3c') $i '').V; $t2=At 'TTT' $i 'C'
    if($sn -gt 0){$schneeDeck+=$sn}elseif($t2 -gt 1.5){$schneeDeck=[math]::Max(0,($schneeDeck - ($t2*0.35)))}
    $radKj=At 'Rad1h' $i ''
@@ -100,8 +101,8 @@ try {
     $sbW=[Text.StringBuilder]::new()
     foreach($wItem in $hits){
      $bg=switch([int]$wItem.level){1{'#fef9c3;border-color:#eab308;color:#713f12'}2{'#ffedd5;border-color:#f97316;color:#7c2d12'}3{'#fee2e2;border-color:#dc2626;color:#7f1d1d'}4{'#f3e8ff;border-color:#9333ea;color:#581c87'}default{'#fef9c3;border-color:#eab308;color:#713f12'}}
-     $von=if($wItem.start){([datetimeoffset]::FromUnixTimeMilliseconds([long]$wItem.start)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
-     $bis=if($wItem.end){([datetimeoffset]::FromUnixTimeMilliseconds([long]$wItem.end)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
+     $von=if($wItem.start){([datetimeoffset]::FromUnixTimeMilliseconds([long]$wItem.start)).ToString('ddd dd.MM. HH:mm',$de)}else{''}
+     $bis=if($wItem.end){([datetimeoffset]::FromUnixTimeMilliseconds([long]$wItem.end)).ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
      $hTag=''
      if($wItem.description -match '((?:oberhalb|unterhalb)\s+\d+\s*m)'){
       $hTxt=$matches[1]
@@ -129,15 +130,15 @@ try {
   if($ks.Count -ge 2){
    function DayText($dk,$label,$isToday){
     $st=$days[$dk]; $wMorning=''; $wAfternoon=''; $wdCnt=@{}; $maxBoe=0; $maxRrH=0.0; $rTypes=@()
-    $nMorn=@(); $nAft=@(); $nebPhases=@(); $rrPhases=@(); $jetztH=(Get-Date).Hour
+    $nMorn=@(); $nAft=@(); $nebPhases=@(); $rrPhases=@(); $jetztH=[TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tzDe).Hour
     for($i=0;$i -lt $ts.Count;$i++){
-     $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime()
+     $dt=([datetimeoffset]::Parse($ts[$i]))
      if($dt.AddMinutes(-1).ToString('yyyy-MM-dd') -eq $dk){
       $h=$dt.Hour; $ww=(WwDwd(At 'ww' $i 'I')).T; $nVal=At 'N' $i 'I'
       if($null -ne $nVal){if($h -ge 6 -and $h -le 12){$nMorn+=$nVal};if($h -ge 13 -and $h -le 19){$nAft+=$nVal}}
       $ph=if($h -lt 6){'fr&uuml;h'}elseif($h -lt 12){'vormittags'}elseif($h -lt 18){'nachmittags'}else{'abends/nachts'}
       $wmVal=(Fb @('wwM','wwM6','wwMh') $i 'I').V
-      $fut=(!$isToday -or $dt -ge (Get-Date)); if($fut -and ($ww -match 'Nebel' -or ($null -ne $wmVal -and $wmVal -ge 40)) -and !$nebPhases.Contains($ph)){$nebPhases+=$ph}
+      $fut=(!$isToday -or $dt -ge [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tzDe)); if($fut -and ($ww -match 'Nebel' -or ($null -ne $wmVal -and $wmVal -ge 40)) -and !$nebPhases.Contains($ph)){$nebPhases+=$ph}
       $rr1=(Fb @('RR1c','RR3c') $i '').V; $sn1=(Fb @('RRS1c','RRS3c') $i '').V
       if($null -ne $rr1 -and $rr1 -gt $maxRrH){$maxRrH=$rr1}
       if($fut -and (($null -ne $rr1 -and $rr1 -gt 0.05) -or ($null -ne $sn1 -and $sn1 -gt 0.05)) -and !$rrPhases.Contains($ph)){$rrPhases+=$ph}
@@ -222,7 +223,7 @@ try {
    $gefahren=@(); $jetzt=[datetimeoffset]::Now; $bis36=$jetzt.AddHours(36)
    $minBoden=99.0; $minLuft=99.0; $maxGlatt=0; $glattVon=''; $glattBis=''; $maxGew=0; $gewZeit=''; $maxNeb=0; $nebZeit=''; $maxBoe36=0; $boeZeit=''; $boeWd36=''; $kaminVon=''; $kaminBis=''; $kaminGrund=''
    for($i=0;$i -lt $ts.Count;$i++){
-    $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime(); if($dt -lt $jetzt){continue}; if($dt -gt $bis36){break}
+    $dt=([datetimeoffset]::Parse($ts[$i])); if($dt -lt $jetzt){continue}; if($dt -gt $bis36){break}
     $hh=$dt.ToString('ddd HH:mm',$de); $t2=At 'TTT' $i 'C'; if($null -ne $t2 -and $t2 -lt $minLuft){$minLuft=$t2}
     $t5=At 'T5cm' $i 'C'; if($null -ne $t5 -and $t5 -lt $minBoden){$minBoden=$t5}
     $td2=At 'Td' $i 'C'; $ff2=At 'FF' $i 'W'; $pr2=At 'PPPP' $i 'P'; $ww2=At 'ww' $i 'I'
@@ -268,7 +269,7 @@ try {
  $qT='';$q5='';$eHi36='';$eLo36='';$qN48='';$wlk48=[Text.StringBuilder]::new();$qPr='';$qB="$L,$($yc+$hc) ";$qF='';$qP='';$qZ='';$qW='';$qC='';$qM='';$qPv=''
  $hv36=[Text.StringBuilder]::new();$ar36=[Text.StringBuilder]::new();$lb36=[Text.StringBuilder]::new();$soD36=[ordered]@{}
  for($i=0;$i -lt $n36;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$gx=[math]::Round($L+($i/$c36*$pw36),1)
+  $dt=([datetimeoffset]::Parse($ts[$i]));$gx=[math]::Round($L+($i/$c36*$pw36),1)
   $dk36=$dt.AddMinutes(-1).ToString('yyyy-MM-dd')
   if(!$soD36.Contains($dk36)){$soD36[$dk36]=@{I0=$i;I1=$i;M=0.0;Pv=0.0}}
   $soD36[$dk36].I1=$i
@@ -357,7 +358,7 @@ try {
  $y1=20;$h1=115;$y2=$y1+$h1+14;$h2=105;$y3=$y2+$h2+14;$h3=100;$y4=$y3+$h3+14;$h4=135;$H=$y4+$h4+22
  $tMin=99.0;$tMax=-99.0;$pMin=1100.0;$pMax=900.0;$bMax=40.0;$dSpan=[ordered]@{}
  for($i=0;$i -lt $ts.Count;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$dk=$dt.AddMinutes(-1).ToString('yyyy-MM-dd')
+  $dt=([datetimeoffset]::Parse($ts[$i]));$dk=$dt.AddMinutes(-1).ToString('yyyy-MM-dd')
   if(!$dSpan.Contains($dk)){$dSpan[$dk]=@{I0=$i;I1=$i;Min=$null;Max=$null;MinI=$i;MaxI=$i}}
   $sp=$dSpan[$dk];$sp.I1=$i
   $t2=At 'TTT' $i 'C';$t5=At 'T5cm' $i 'C'
@@ -374,7 +375,7 @@ try {
  $bMax=[math]::Ceiling($bMax/20)*20
  $bins=[ordered]@{}
  for($i=0;$i -lt $ts.Count;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$bk="$($dt.ToString('yyyy-MM-dd'))_$([math]::Floor($dt.Hour/6))"
+  $dt=([datetimeoffset]::Parse($ts[$i]));$bk="$($dt.ToString('yyyy-MM-dd'))_$([math]::Floor($dt.Hour/6))"
   if(!$bins.Contains($bk)){$bins[$bk]=@{I0=$i;I1=$i;R=0.0;S=0.0}}
   $bn=$bins[$bk];$bn.I1=$i
   $r1=At 'RR1c' $i '';$r3=At 'RR3c' $i '';if($null -ne $r1){$bn.R+=$r1}elseif($null -ne $r3){$bn.R+=$r3}
@@ -447,7 +448,7 @@ try {
  $rrCumMax=[math]::Max(10.0,[math]::Ceiling($rrRun/10.0)*10.0)
  $pT='';$eHi10='';$eLo10='';$pWp10='';$pN10='';$wlkSvg=[Text.StringBuilder]::new();$p5='';$pPr='';$pB="$L,$($y3+$h3) ";$pC='';$pPv10='';$pCum='';$lastSlot=-1;$hv=[Text.StringBuilder]::new();$wAr=[Text.StringBuilder]::new();$cumLb=[Text.StringBuilder]::new()
  for($i=0;$i -lt $ts.Count;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$gx=[math]::Round($L+($i/$cnt*$pw),1);$slot=[math]::Floor($dt.Hour/6)
+  $dt=([datetimeoffset]::Parse($ts[$i]));$gx=[math]::Round($L+($i/$cnt*$pw),1);$slot=[math]::Floor($dt.Hour/6)
   if($slot -ne $lastSlot){
    $lastSlot=$slot;$hh=$dt.ToString('HH')
    if($slot -eq 0){
@@ -492,7 +493,7 @@ try {
   "<line id='cl' x1='0' y1='$y1' x2='0' y2='$($y4+$h4)' stroke='#0f172a' stroke-dasharray='3,2' style='display:none;pointer-events:none'/>$($hv.ToString())</svg>"+
   "<div class='scr'><svg viewBox='0 0 $W 137' style='width:100%;max-width:${W}px;height:auto;background:#fff;border:1px solid #cbd5e1;border-top:none;display:block'><rect x='$L' y='0' width='$pw' height='122' fill='#fcfdff' stroke='#cbd5e1'/>$($wlkSvg.ToString())<polygon fill='#cbd5e1' opacity='.45' points='$L,122 $pN10$($W-$R),122'/><polyline fill='none' stroke='#475569' stroke-width='1.6' points='$pN10'/><text x='$($W-$R+4)' y='11' font-size='9.5'>hoch (8/8)</text><text x='$($W-$R+4)' y='27' font-size='9.5'>mittel (8/8)</text><text x='$($W-$R+4)' y='43' font-size='9.5'>tief (8/8)</text><text x='$($L-4)' y='54' font-size='9' text-anchor='end' fill='#2563eb'>100%</text><text x='$($L-4)' y='122' font-size='9' text-anchor='end' fill='#2563eb'>0%</text></svg></div><div id='hv' style='font-size:12.5px;font-weight:600;color:#1e3a8a;background:#eff6ff;padding:5px 10px;border:1px solid #bfdbfe;margin-top:4px;max-width:1100px'>Maus &uuml;ber Grafik bewegen f&uuml;r Stundenwerte...</div>")
  $sb=[Text.StringBuilder]::new()
- $now=(Get-Date).ToString('dd.MM.yyyy HH:mm')
+ $now=[TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tzDe).ToString('dd.MM.yyyy HH:mm')
  $css='body{font-family:Segoe UI,Arial;margin:16px;background:#f4f6f9}'+
   'table{border-collapse:collapse;width:100%;background:#fff;'+
   'font-size:12.5px;margin-bottom:16px}table.s{width:auto}'+
@@ -517,7 +518,7 @@ try {
  }
  $dWz=@{};$dWt=@{};$dWs=@{}
  for($i=0;$i -lt $ts.Count;$i++){
-  $dk=(([datetimeoffset]::Parse($ts[$i])).ToLocalTime()).AddMinutes(-1).ToString('yyyy-MM-dd')
+  $dk=(([datetimeoffset]::Parse($ts[$i]))).AddMinutes(-1).ToString('yyyy-MM-dd')
   $zV=(Fb @('wwZ','wwZ3','wwZh') $i 'I').V
   $tV=(Fb @('wwT','wwT3','wwTh') $i 'I').V
   $sV=(Fb @('wwS','wwS3','wwSh') $i 'I').V
@@ -585,7 +586,7 @@ try {
   "<th>Nebel<br>(%)</th><th>Sicht<br>(km)</th><th>Wolken<br>(%)</th>"+
   "</tr></thead><tbody>")
  for($i=0;$i -lt $ts.Count;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime()
+  $dt=([datetimeoffset]::Parse($ts[$i]))
   $wwH=HlWw (WwDwd(At 'ww' $i 'I')).T
   $t2=At 'TTT' $i 'C';$t5=At 'T5cm' $i 'C'
   $bo=Fb @('FX1','FX3','FXh') $i 'W';$dr=At 'PPPP' $i 'P'
