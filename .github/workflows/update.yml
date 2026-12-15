@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   schedule:
-    - cron: '15 5,8,11,14,17,20 * * *'
+    - cron: '23 5,8,11,14,17,20 * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build-and-deploy:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,12 +24,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
           $scripts = @(
-            '.\Mosmix_Driedorf.ps1',
-            '.\Mosmix_Driedorf_kurz.ps1',
-            '.\langfrist_Driedorf.ps1',
-            '.\Mosmix_Gmain.ps1',
-            '.\Mosmix_Gmain_kurz.ps1',
-            '.\Langfrist_Gmain.ps1'
+            './Mosmix_Driedorf.ps1',
+            './Mosmix_Driedorf_kurz.ps1',
+            './langfrist_Driedorf.ps1',
+            './Mosmix_Gmain.ps1',
+            './Mosmix_Gmain_kurz.ps1',
+            './Langfrist_Gmain.ps1'
           )
           foreach ($s in $scripts) {
             for ($try = 1; $try -le 3; $try++) {
@@ -42,7 +42,7 @@ jobs:
               if ($try -lt 3) { Start-Sleep -Seconds 6 }
             }
           }
-          .\make_index.ps1
+          ./make_index.ps1
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
