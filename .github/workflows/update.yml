@@ -15,7 +15,7 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: windows-latest
-    steps:
+        steps:
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -23,12 +23,25 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-          .\Mosmix_Driedorf.ps1
-          .\Mosmix_Driedorf_kurz.ps1
-          .\langfrist_Driedorf.ps1
-          .\Mosmix_Gmain.ps1
-          .\Mosmix_Gmain_kurz.ps1
-          .\Langfrist_Gmain.ps1
+          $scripts = @(
+            '.\Mosmix_Driedorf.ps1',
+            '.\Mosmix_Driedorf_kurz.ps1',
+            '.\langfrist_Driedorf.ps1',
+            '.\Mosmix_Gmain.ps1',
+            '.\Mosmix_Gmain_kurz.ps1',
+            '.\Langfrist_Gmain.ps1'
+          )
+          foreach ($s in $scripts) {
+            for ($try = 1; $try -le 3; $try++) {
+              try {
+                & $s
+                if ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) { break }
+              } catch {
+                Write-Warning "Versuch $try fehlgeschlagen fuer $s : $_"
+              }
+              if ($try -lt 3) { Start-Sleep -Seconds 6 }
+            }
+          }
           .\make_index.ps1
 
       - name: Setup Pages
