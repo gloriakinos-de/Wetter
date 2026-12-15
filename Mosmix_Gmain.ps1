@@ -246,7 +246,6 @@ try {
    if($maxGew -ge 20){$gefahren+="<b style='color:#b45309'>Gewitterrisiko bis $maxGew %</b> (Schwerpunkt um $gewZeit Uhr)"}
    if($maxNeb -ge 30){$gefahren+="<b style='color:#475569'>Nebelgefahr bis $maxNeb %</b> (Schwerpunkt um $nebZeit Uhr)"}
    $sGef=if($gefahren.Count -gt 0){"<b>Gefahren-Check (nächste 36 Std.):</b> " + ($gefahren -join ' &bull; ') + "."}else{"<b>Gefahren-Check (nächste 36 Std.):</b> Keine besonderen Wettergefahren (kein Frost, Sturm oder Glatteis) in Sicht."}
-   $sKamin=if($kaminVon){"<div style='margin-top:4px;color:#7c2d12'><b>Kaminzug-Check:</b> Lockfeuer im Edelstahlschornstein empfohlen ($kaminVon &ndash; $kaminBis Uhr, $kaminGrund).</div>"}else{''}
    $sPv=''
    if($pvKwp -gt 0){
     $pvHeute=[math]::Round($days[$k0].Pv,1); $pvMorgen=[math]::Round($days[$k1].Pv,1); $batPct=[math]::Min(100,[math]::Round(($pvMorgen/$pvBatt)*100,0))
@@ -260,7 +259,7 @@ try {
     $ausTeile+="<b>$($dx.L):</b> $wx ($(F $dx.Min) bis $(F $dx.Max) &deg;C$rx$px)"
    }
    $sAus=if($ausTeile.Count -gt 0){"<b>Weitere Aussichten:</b> " + ($ausTeile -join ' &bull; ') + "."}else{''}
-   $berichtHtml="<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:10px 14px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.6'><div>$sHeute</div><div style='margin-top:4px'>$sMorgen</div><div style='margin-top:5px'>$sGef</div>$sKamin$sPv<div style='margin-top:5px;color:#334155'>$sAus</div></div>"
+   $berichtHtml="<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:10px 14px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.6'><div>$sHeute</div><div style='margin-top:4px'>$sMorgen</div><div style='margin-top:5px'>$sGef</div>$sPv<div style='margin-top:5px;color:#334155'>$sAus</div></div>"
   }
  } catch {}
 
