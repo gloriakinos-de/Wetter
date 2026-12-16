@@ -60,12 +60,12 @@ try {
     $wmPv = (Fb @('wwM','wwM6','wwMh') $i 'I').V; $wwPv = At 'ww' $i 'I'
     $isFogPv = (($null -ne $wmPv -and $wmPv -ge 30) -or ($null -ne $wwPv -and $wwPv -ge 40 -and $wwPv -le 49))
     $diffAnteil = if($null -ne $wo){[math]::Min(0.82,[math]::Max(0.10,[math]::Pow(($wo/100.0),1.60)))}else{0.45}
-    $diffFak = if($rr -gt 0.1){1.25}elseif($isFogPv){1.85}else{2.45}
+    $diffFak = if($rr -gt 0.1){1.25}elseif($isFogPv){1.85}else{1.55}
     $gtiW = $ghiW * ((1 - $diffAnteil)*$ratio + $diffAnteil*$diffFak)
     $tMod = if($null -ne $t2){$t2 + ($gtiW/800.0)*25.0}else{15.0}
     $tempFak = [math]::Min(1.10, (1.0 - 0.0038 * ($tMod - 25.0)))
     $snowFak = if($schneeDeck -ge 3.0){0.15}elseif($schneeDeck -gt 0.5){0.55}else{1.0}
-    $kw = [math]::Round([math]::Min($pvKwp, ($pvKwp * ($gtiW/1000.0) * 0.92 * $tempFak * $snowFak)), 2)
+    $kw = [math]::Round([math]::Min($pvKwp, ($pvKwp * ($gtiW/1000.0) * 0.82 * $tempFak * $snowFak)), 2)
     $pvH[$i] = $kw
     if($days.Contains($k)){$days[$k].Pv += $kw}
    }
