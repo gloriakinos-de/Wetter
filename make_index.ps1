@@ -6,6 +6,7 @@ $uLdk = $p + 'kachelmannwetter' + '.com/de/regenradar/lahn-dill-kreis'
 $uBgl = $p + 'kachelmannwetter' + '.com/de/regenradar/berchtesgadener-land'
 $uNetD = $p + 'weathermap.netatmo' + '.com/?zoom=14.9&type=temp&param=Filter&stationid=70%3Aee%3A50%3A65%3A7c%3A40&maplayer=Map&lang=de'
 $uNetG = $p + 'weathermap.netatmo' + '.com/?zoom=14&type=temp&param=Filter&stationid=70%3Aee%3A50%3A20%3A84%3Af8&maplayer=Map&lang=de'
+$uNetHome = $p + 'home.netatmo' + '.com/control/dashboard'
 
 $html = @"
 <!DOCTYPE html>
@@ -42,6 +43,7 @@ $html = @"
         <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uLdk" target="_blank">Regenradar Lahn-Dill <span class="tag">Live</span></a>
         <a class="btn radar" href="$uNetD" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
+        <a class="btn radar" href="$uNetHome" target="_blank">Netatmo Dashboard <span class="tag">Login</span></a>
       </div>
     </div>
     <div class="card">
