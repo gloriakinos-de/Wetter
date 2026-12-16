@@ -23,6 +23,7 @@ jobs:
       - name: Wetterdaten abrufen und HTML bauen
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
           $scripts = @(
             './Mosmix_Driedorf.ps1',
