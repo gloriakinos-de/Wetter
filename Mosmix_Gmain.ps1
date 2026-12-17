@@ -225,7 +225,7 @@ try {
     $hh=$dt.ToString('ddd HH:mm',$de); $t2=At 'TTT' $i 'C'; if($null -ne $t2 -and $t2 -lt $minLuft){$minLuft=$t2}
     $t5=At 'T5cm' $i 'C'; if($null -ne $t5 -and $t5 -lt $minBoden){$minBoden=$t5}
     $td2=At 'Td' $i 'C'; $ff2=At 'FF' $i 'W'; $pr2=At 'PPPP' $i 'P'; $ww2=At 'ww' $i 'I'
-    $wz=(Fb @('wwZ','wwZ3','wwZh') $i 'I').V; if($null -ne $wz -and $wz -ge 10){if($wz -gt $maxGlatt){$maxGlatt=$wz};if(!$glattVon){$glattVon=$hh};$glattBis=$hh}
+    $wz=(Fb @('wwZ','wwZ3','wwZh') $i 'I').V; if($null -ne $wz -and $wz -ge 25 -and (($null -ne $t2 -and $t2 -le 2.0) -or ($null -ne $t5 -and $t5 -le 0.5))){if($wz -gt $maxGlatt){$maxGlatt=$wz};if(!$glattVon){$glattVon=$hh};$glattBis=$hh}
     $wt=(Fb @('wwT','wwT3','wwTh') $i 'I').V; if($null -ne $wt -and $wt -ge 20 -and $wt -gt $maxGew){$maxGew=$wt;$gewZeit=$hh}
     $wm=(Fb @('wwM','wwM6','wwMh') $i 'I').V; if($null -ne $wm -and $wm -ge 30 -and $wm -gt $maxNeb){$maxNeb=$wm;$nebZeit=$hh}
     $bo=(Fb @('FX1','FX3','FXh') $i 'W').V
@@ -239,7 +239,7 @@ try {
      if($isInv -or $isWarm){if(!$kaminVon){$kaminVon=$hh;$kaminGrund=if($isInv){'Hochdruck-Inversion / Nebel &amp; schwacher Wind'}else{'milde Luft &amp; schwacher Wind'}};$kaminBis=$hh}
     }
    }
-   if($maxGlatt -ge 10){$gefahren+="<b style='color:#b91c1c'>Glätte-/Glatteisgefahr (bis $maxGlatt %)</b> zwischen $glattVon und $glattBis Uhr"}
+   if($maxGlatt -ge 25){$gefahren+="<b style='color:#b91c1c'>Glätte-/Glatteisgefahr (bis $maxGlatt %)</b> zwischen $glattVon und $glattBis Uhr"}
    if($minLuft -le 0){$gefahren+="<b style='color:#1d4ed8'>Luftfrost bis $(F $minLuft) &deg;C</b> (am Erdboden bis $(F $minBoden) &deg;C)"}elseif($minBoden -le 0){$gefahren+="<b style='color:#1d4ed8'>Bodenfrost bis $(F $minBoden) &deg;C</b>"}
    if($maxBoe36 -ge 50){$gefahren+="<b style='color:#c2410c'>Starke bis stürmische Böen bis $(F $maxBoe36) km/h$boeWd36</b> (Spitze um $boeZeit Uhr)"}
    if($maxGew -ge 20){$gefahren+="<b style='color:#b45309'>Gewitterrisiko bis $maxGew %</b> (Schwerpunkt um $gewZeit Uhr)"}
