@@ -117,6 +117,19 @@ for sid, cfg in STATIONS.items():
         if wt_txt != "-" and wt_txt not in dy["ww"]: dy["ww"].append(wt_txt)
 
     fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
+    d_keys = sorted(days.keys())
+    d0 = days[d_keys[0]] if len(d_keys) > 0 else None
+    d1 = days[d_keys[1]] if len(d_keys) > 1 else None
+    def sum_txt(dy, lbl):
+        if not dy: return ""
+        w_s = " &rarr; ".join(dy["ww"][:4]) if dy["ww"] else "wechselhaft"
+        return f"<div><b>{lbl} ({dy['l']}):</b> {w_s} &bull; <b>{f1(dy['min'])}&deg; bis {f1(dy['max'])}&deg;C</b> &bull; B&ouml;en bis <b>{f1(dy['fx'],0)} km/h</b> &bull; Regen <b>{f1(dy['rr'])} mm</b> &bull; Sonne <b>{f1(dy['so'])} Std.</b></div>"
+    pv_box = ""
+    if cfg["kwp"] > 0 and d0 and d1:
+        bat_pct = min(100, round((d1["pv"] / 18.0) * 100))
+        pv_box = f"<div style='margin-top:4px;color:#15803d'><b>PV-Prognose:</b> Heute ca. <b>{f1(d0['pv'])} kWh</b>, morgen ca. <b>{f1(d1['pv'])} kWh</b> (~<b>{bat_pct} %</b> Speicherladung).</div>"
+    box = f"<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:9px 12px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.55'>{sum_txt(d0,'Heute')}{sum_txt(d1,'Morgen')}{pv_box}</div>"
+    nav = "<div style='margin-bottom:8px'><a href='index.html' style='display:inline-block;padding:5px 10px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600;font-size:13px'>&larr; Wetter-Cockpit</a></div>"
     g48 = fut[:48]
     W, L, R = 1100, 62, 62; pw = W-L-R; y1,h1,y2,h2,y3,h3 = 34,185,240,120,382,115; H = y3+h3+34
     tvs = [r[1] for r in g48 if r[1] is not None]
@@ -197,5 +210,5 @@ for sid, cfg in STATIONS.items():
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
     pvh2 = "<th>PV (kW)</th>" if cfg["kwp"]>0 else ""
-    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body><h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
+    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
     open(cfg["out"], "w", encoding="utf-8").write(html)
