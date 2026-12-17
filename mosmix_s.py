@@ -60,8 +60,8 @@ with zipfile.ZipFile(KMZ) as zf:
         in_pm, cid, cdata, cpar = False, None, {}, None
         for ev, el in ET.iterparse(st, events=("start","end")):
             tag = el.tag.split("}")[-1]
-            if ev == "end" and tag == "IssueTime" and elem_txt := (el.text or "").strip():
-                issue = datetime.fromisoformat(elem_txt.replace("Z","+00:00")).astimezone(TZ).strftime("%d.%m.%Y %H:%M Uhr")
+            if ev == "end" and tag == "IssueTime" and el.text:
+                issue = datetime.fromisoformat(el.text.strip().replace("Z","+00:00")).astimezone(TZ).strftime("%d.%m.%Y %H:%M Uhr")
             elif ev == "end" and tag == "TimeStep" and el.text:
                 ts.append(datetime.fromisoformat(el.text.strip().replace("Z","+00:00")).astimezone(TZ))
             elif ev == "start" and tag == "Placemark":
