@@ -45,7 +45,9 @@ jobs:
             }
           }
           ./make_index.ps1
-
+          
+          python3 mosmix_s.py
+          actions/cache/save@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
