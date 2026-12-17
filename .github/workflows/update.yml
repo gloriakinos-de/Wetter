@@ -3,7 +3,6 @@ name: Wetter Update
 on:
   push:
     branches: [ main ]
- 
   workflow_dispatch:
 
 permissions:
@@ -45,10 +44,7 @@ jobs:
             }
           }
           ./make_index.ps1
-          
           python3 mosmix_s.py
-          actions/cache/save@v4
-                    python3 mosmix_s.py
 
       - name: Alle Seiten im Cache sichern
         uses: actions/cache/save@v4
@@ -62,7 +58,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: 'site'
+          path: site
 
       - name: Kurze Pause fuer GitHub Pages API
         shell: bash
