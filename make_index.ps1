@@ -39,6 +39,7 @@ $html = @"
       <h2>Driedorf</h2>
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
+        <a class="btn" href="mosmix_s_driedorf.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">1h-Update</span></a>
         <a class="btn" href="mosmix_driedorf_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uLdk" target="_blank">Regenradar Lahn-Dill <span class="tag">Live</span></a>
@@ -51,6 +52,7 @@ $html = @"
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="mosmix_gmain_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
+        <a class="btn" href="mosmix_s_gmain.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">1h-Update</span></a>
         <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uBgl" target="_blank">Regenradar BGL <span class="tag">Live</span></a>
         <a class="btn radar" href="$uNetG" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
