@@ -1,0 +1,110 @@
+import os, math, zipfile, urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Europe/Berlin")
+URL = "https://" + "opendata.dwd" + ".de/weather/local_forecasts/mos/MOSMIX_S/all_stations/kml/MOSMIX_S_LATEST_240.kmz"
+KMZ = "/tmp/mosmix_s.kmz"
+
+STATIONS = {
+    "L409": {"name": "Driedorf (L409)", "out": "site/mosmix_s_driedorf.html", "lat": 50.63, "lon": 8.17, "kwp": 13.75},
+    "P991": {"name": "Bayerisch Gmain (P991)", "out": "site/mosmix_s_gmain.html", "lat": 47.72, "lon": 12.90, "kwp": 0.0}
+}
+DIRS = ["N","NNO","NO","ONO","O","OSO","SO","SSO","S","SSW","SW","WSW","W","WNW","NW","NNW"]
+WW = {0:"Klar",1:"Heiter",2:"Wolkig",3:"Bedeckt",10:"Dunst",11:"Bodennebel",45:"Nebel",48:"Reifnebel",51:"Spr&uuml;hregen",61:"Leichter Regen",63:"Regen",65:"Starkregen",66:"Glatteis",68:"Schneeregen",71:"Leichter Schnee",73:"Schnee",75:"Starker Schnee",80:"Regenschauer",85:"Schneeschauer",95:"Gewitter"}
+
+def f1(v, d=1): return "-" if v is None else f"{v:.{d}f}".replace(".", ",")
+
+def pv_kw(dt, t2, rad, rr, ww, lat, lon, kwp):
+    if kwp <= 0 or not rad or rad <= 0: return 0.0
+    ghi = rad / 3.6
+    doy = dt.timetuple().tm_yday
+    decl = math.radians(23.44 * math.sin(math.radians((360/365)*(doy-81))))
+    lr = math.radians(lat)
+    b = math.radians((360/365)*(doy-81))
+    eot = 9.87*math.sin(2*b) - 7.53*math.cos(b) - 1.5*math.sin(b)
+    uh = dt.astimezone(timezone.utc).hour + dt.astimezone(timezone.utc).minute/60 - 0.5
+    sh = uh + lon/15 + eot/60
+    ha = math.radians(15*(sh-12))
+    sa = math.sin(lr)*math.sin(decl) + math.cos(lr)*math.cos(decl)*math.cos(ha)
+    if sa <= 0.03: return 0.0
+    alt = math.asin(min(1.0, sa))
+    caz = (math.sin(decl)-math.sin(alt)*math.sin(lr))/max(0.001, math.cos(alt)*math.cos(lr))
+    az = math.acos(max(-1.0, min(1.0, caz)))
+    if sh > 12: az = 2*math.pi - az
+    tl = math.radians(35.0)
+    aoi = math.sin(alt)*math.cos(tl) + math.cos(alt)*math.sin(tl)*math.cos(az-math.pi)
+    rat = max(0.2, min(3.2, aoi/max(0.08, sa)))
+    kt = max(0.0, min(1.2, ghi/max(30.0, 1050.0*sa)))
+    ds = 1.0 if kt <= 0.22 else (1.0 - 0.85*((kt-0.22)/0.58) if kt < 0.80 else 0.15)
+    df = 1.25 if (rr and rr > 0.1) else (1.85 if (ww and 40 <= ww <= 49) else 1.55)
+    gti = ghi * ((1-ds)*rat + ds*df)
+    tc = (t2 if t2 is not None else 10.0) + (gti/800)*22
+    tf = max(0.75, min(1.08, 1.0 - 0.0038*(tc-25)))
+    sf = 0.25 if (ww and 70 <= ww <= 79 and (t2 is None or t2 <= 1.0)) else 1.0
+    return round(min(kwp, kwp*(gti/1000)*0.82*tf*sf), 2)
+
+os.makedirs("site", exist_ok=True)
+urllib.request.urlretrieve(URL, KMZ)
+ts, issue, found = [], "", {}
+with zipfile.ZipFile(KMZ) as zf:
+    kml = [n for n in zf.namelist() if n.endswith(".kml")][0]
+    with zf.open(kml) as st:
+        in_pm, cid, cdata, cpar = False, None, {}, None
+        for ev, el in ET.iterparse(st, events=("start","end")):
+            tag = el.tag.split("}")[-1]
+            if ev == "end" and tag == "IssueTime" and el.text:
+                issue = datetime.fromisoformat(el.text.strip().replace("Z","+00:00")).astimezone(TZ).strftime("%d.%m.%Y %H:%M Uhr")
+            elif ev == "end" and tag == "TimeStep" and el.text:
+                ts.append(datetime.fromisoformat(el.text.strip().replace("Z","+00:00")).astimezone(TZ))
+            elif ev == "start" and tag == "Placemark":
+                in_pm, cid, cdata = True, None, {}
+            elif in_pm and ev == "end" and tag == "name" and el.text:
+                cid = el.text.strip()
+            elif in_pm and ev == "start" and tag == "Forecast" and cid in STATIONS:
+                for k, v in el.attrib.items():
+                    if k.endswith("elementName"): cpar = v
+            elif in_pm and ev == "end" and tag == "value" and cpar and el.text:
+                cdata[cpar] = [None if x=="-" else float(x) for x in el.text.split()]
+                cpar = None
+            elif ev == "end" and tag == "Placemark":
+                if cid in STATIONS: found[cid] = cdata
+                in_pm = False
+                el.clear()
+                if len(found) == len(STATIONS): break
+
+now = datetime.now(TZ)
+for sid, cfg in STATIONS.items():
+    if sid not in found: continue
+    d = found[sid]
+    def g(p, i, m=""):
+        a = d.get(p)
+        if not a or i >= len(a) or a[i] is None: return None
+        v = a[i]
+        return v-273.15 if m=="C" else (v*3.6 if m=="W" else (v/100 if m=="P" else (v/60 if m=="M" else v)))
+    rows, days = [], {}
+    for i, dt in enumerate(ts):
+        t2, td = g("TTT",i,"C"), g("Td",i,"C")
+        ff, fx, dd = g("FF",i,"W"), g("FX1",i,"W"), g("DD",i)
+        wd = DIRS[int(((dd+11.25)%360)//22.5)] if dd is not None else "-"
+        pr, rr, so, rad, cl = g("PPPP",i,"P"), g("RR1c",i) or 0.0, g("SunD1",i,"M") or 0.0, g("Rad1h",i), g("N",i)
+        wi = int(g("ww",i)) if g("ww",i) is not None else None
+        wt = WW.get(wi, f"ww {wi}" if wi is not None else "-")
+        pv = pv_kw(dt, t2, rad, rr, wi, cfg["lat"], cfg["lon"], cfg["kwp"])
+        rows.append((dt,t2,td,wd,ff,fx,pr,rr,so,cl,wt,pv))
+        dk = dt.strftime("%Y-%m-%d")
+        days.setdefault(dk, {"l":dt.strftime("%a %d.%m."),"min":99,"max":-99,"rr":0,"so":0,"pv":0,"fx":0,"ww":[]})
+        dy = days[dk]
+        if t2 is not None: dy["min"], dy["max"] = min(dy["min"],t2), max(dy["max"],t2)
+        if fx is not None: dy["fx"] = max(dy["fx"],fx)
+        dy["rr"] += rr; dy["so"] += so/60; dy["pv"] += pv
+        if wt != "-" and wt not in dy["ww"]: dy["ww"].append(wt)
+
+    fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
+    d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
+    h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[10]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2])}&deg;</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7])}</td><td>{f1(r[8],0)}</td><td>{f1(r[9],0)}%</td>{'<td><b>'+f1(r[11],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
+    pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
+    pvh2 = "<th>PV (kW)</th>" if cfg["kwp"]>0 else ""
+    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1100px;background:#fff;font-size:13px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:5px 7px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body><h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div><h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Taup.</th><th>Wind</th><th>Druck</th><th>Regen</th><th>Sonne</th><th>Wolken</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
+    open(cfg["out"], "w", encoding="utf-8").write(html)
