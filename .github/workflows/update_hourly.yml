@@ -27,7 +27,16 @@ jobs:
       - name: Stündlichen MOSMIX_S bauen
         run: |
           mkdir -p site
-          python3 mosmix_s.py
+          ok=0
+          for i in 1 2 3; do
+            if python3 mosmix_s.py; then
+              ok=1
+              break
+            fi
+            echo "Versuch $i fehlgeschlagen, warte 6s..."
+            sleep 6
+          done
+          [ "$ok" -eq 1 ]
 
       - name: Cockpit-Index aktualisieren
         shell: pwsh
