@@ -114,9 +114,43 @@ for sid, cfg in STATIONS.items():
         if wt_txt != "-" and wt_txt not in dy["ww"]: dy["ww"].append(wt_txt)
 
     fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
+    g48 = fut[:48]
+    W, L, R = 1040, 44, 44; pw = W-L-R; y1,h1,y2,h2,y3,h3 = 24,155,196,95,308,88; H = y3+h3+28
+    tvs = [r[1] for r in g48 if r[1] is not None]
+    tmin = math.floor(min(tvs)-1) if tvs else -5; tmax = math.ceil(max(tvs)+1) if tvs else 20
+    if tmax-tmin < 6: tmax = tmin+6
+    pvm = max(4.0, math.ceil(cfg["kwp"]*0.85)) if cfg["kwp"]>0 else 10.0
+    rrm = max(3.0, math.ceil(max([r[8] for r in g48]+[1.0])))
+    svg = [f"<svg viewBox='0 0 {W} {H}' width='{W}' height='{H}' xmlns='http://w3.org' style='background:#fff;font-family:Segoe UI,Arial,sans-serif'>"]
+    for yy, hh in ((y1,h1),(y2,h2),(y3,h3)): svg.append(f"<rect x='{L}' y='{yy}' width='{pw}' height='{hh}' fill='#f8fafc' stroke='#cbd5e1'/>")
+    for tv in range(tmin, tmax+1, 2):
+        yy = y1+h1-((tv-tmin)/(tmax-tmin))*h1
+        svg.append(f"<line x1='{L}' y1='{yy:.1f}' x2='{L+pw}' y2='{yy:.1f}' stroke='{'#3b82f6' if tv==0 else '#e2e8f0'}'/>")
+        svg.append(f"<text x='{L-5}' y='{yy+4:.1f}' font-size='11' text-anchor='end' fill='#475569'>{tv}&deg;</text>")
+    pt, pcl, ppv, pfx = [], [], [], []; sx = pw / max(1, len(g48)-1)
+    for idx, r in enumerate(g48):
+        gx = L + idx*sx
+        if r[0].hour == 0:
+            svg.append(f"<line x1='{gx:.1f}' y1='{y1}' x2='{gx:.1f}' y2='{y3+h3}' stroke='#94a3b8' stroke-dasharray='3,3'/>")
+            svg.append(f"<text x='{gx+4:.1f}' y='{y1-7}' font-size='12' font-weight='700' fill='#1e3a8a'>{r[0].strftime('%a %d.%m.')}</text>")
+        if r[0].hour % 3 == 0: svg.append(f"<text x='{gx:.1f}' y='{H-8}' font-size='11' text-anchor='middle' fill='#475569'>{r[0].hour:02d}</text>")
+        if r[1] is not None: pt.append(f"{gx:.1f},{y1+h1-((r[1]-tmin)/(tmax-tmin))*h1:.1f}")
+        if r[8] > 0:
+            bh = min(h2, (r[8]/rrm)*h2); svg.append(f"<rect x='{gx-5:.1f}' y='{y2+h2-bh:.1f}' width='10' height='{bh:.1f}' fill='#3b82f6' opacity='0.75'/>")
+        if r[16] is not None: pcl.append(f"{gx:.1f},{y2+h2-(r[16]/100)*h2:.1f}")
+        if cfg["kwp"] > 0:
+            pvy = y3+h3-(r[19]/pvm)*h3; ppv.append(f"{gx:.1f},{pvy:.1f}")
+            if r[19] >= 0.5 and r[0].hour % 2 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y3+13,pvy-4):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#15803d'>{f1(r[19])}kW</text>")
+        elif r[5] is not None: pfx.append(f"{gx:.1f},{y3+h3-(min(90.0,r[5])/90.0)*h3:.1f}")
+    if pt: svg.append(f"<polyline fill='none' stroke='#dc2626' stroke-width='2.4' points='{' '.join(pt)}'/>")
+    if pcl: svg.append(f"<polyline fill='none' stroke='#64748b' stroke-width='1.6' points='{' '.join(pcl)}'/>")
+    if ppv: svg.append(f"<polyline fill='none' stroke='#16a34a' stroke-width='2.4' points='{' '.join(ppv)}'/>")
+    if pfx: svg.append(f"<polyline fill='none' stroke='#d97706' stroke-width='2.0' points='{' '.join(pfx)}'/>")
+    svg.append("</svg>")
+    gfx = f"<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:12px'>{''.join(svg)}</div>"
     d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
     pvh2 = "<th>PV (kW)</th>" if cfg["kwp"]>0 else ""
-    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body><h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div><h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
+    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body><h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
     open(cfg["out"], "w", encoding="utf-8").write(html)
