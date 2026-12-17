@@ -115,39 +115,66 @@ for sid, cfg in STATIONS.items():
 
     fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
     g48 = fut[:48]
-    W, L, R = 1040, 44, 44; pw = W-L-R; y1,h1,y2,h2,y3,h3 = 24,155,196,95,308,88; H = y3+h3+28
+    W, L, R = 1080, 50, 50; pw = W-L-R; y1,h1,y2,h2,y3,h3 = 28,175,222,110,350,105; H = y3+h3+32
     tvs = [r[1] for r in g48 if r[1] is not None]
-    tmin = math.floor(min(tvs)-1) if tvs else -5; tmax = math.ceil(max(tvs)+1) if tvs else 20
+    tmin = math.floor(min(tvs)-2) if tvs else -5; tmax = math.ceil(max(tvs)+2) if tvs else 20
     if tmax-tmin < 6: tmax = tmin+6
     pvm = max(4.0, math.ceil(cfg["kwp"]*0.85)) if cfg["kwp"]>0 else 10.0
     rrm = max(3.0, math.ceil(max([r[8] for r in g48]+[1.0])))
-    svg = [f"<svg viewBox='0 0 {W} {H}' width='{W}' height='{H}' xmlns='http://w3.org' style='background:#fff;font-family:Segoe UI,Arial,sans-serif'>"]
+    svg = [f"<svg id='svgS' viewBox='0 0 {W} {H}' width='{W}' height='{H}' xmlns='http://w3.org' style='background:#fff;font-family:Segoe UI,Arial,sans-serif;display:block'>"]
     for yy, hh in ((y1,h1),(y2,h2),(y3,h3)): svg.append(f"<rect x='{L}' y='{yy}' width='{pw}' height='{hh}' fill='#f8fafc' stroke='#cbd5e1'/>")
     for tv in range(tmin, tmax+1, 2):
         yy = y1+h1-((tv-tmin)/(tmax-tmin))*h1
-        svg.append(f"<line x1='{L}' y1='{yy:.1f}' x2='{L+pw}' y2='{yy:.1f}' stroke='{'#3b82f6' if tv==0 else '#e2e8f0'}'/>")
-        svg.append(f"<text x='{L-5}' y='{yy+4:.1f}' font-size='11' text-anchor='end' fill='#475569'>{tv}&deg;</text>")
-    pt, pcl, ppv, pfx = [], [], [], []; sx = pw / max(1, len(g48)-1)
+        svg.append(f"<line x1='{L}' y1='{yy:.1f}' x2='{L+pw}' y2='{yy:.1f}' stroke='{'#3b82f6' if tv==0 else '#e2e8f0'}' stroke-width='{'1.4' if tv==0 else '1'}'/>")
+        svg.append(f"<text x='{L-6}' y='{yy+4:.1f}' font-size='11' text-anchor='end' fill='#475569'>{tv}&deg;</text>")
+    for pct in (0, 50, 100):
+        yy2 = y2+h2-(pct/100)*h2
+        svg.append(f"<line x1='{L}' y1='{yy2:.1f}' x2='{L+pw}' y2='{yy2:.1f}' stroke='#e2e8f0'/>")
+        svg.append(f"<text x='{L+pw+6}' y='{yy2+4:.1f}' font-size='10.5' fill='#64748b'>{pct}%</text>")
+    svg.append(f"<text x='{L-6}' y='{y2+11}' font-size='10.5' text-anchor='end' fill='#2563eb'>{f1(rrm,0)}mm</text>")
+    svg.append(f"<text x='{L-6}' y='{y2+h2}' font-size='10.5' text-anchor='end' fill='#2563eb'>0mm</text>")
+    if cfg["kwp"] > 0:
+        for kv in (0, round(pvm/2,1), pvm):
+            yy3 = y3+h3-(kv/pvm)*h3
+            svg.append(f"<line x1='{L}' y1='{yy3:.1f}' x2='{L+pw}' y2='{yy3:.1f}' stroke='#e2e8f0'/>")
+            svg.append(f"<text x='{L-6}' y='{yy3+4:.1f}' font-size='10.5' text-anchor='end' fill='#15803d'>{f1(kv,0)}kW</text>")
+    else:
+        for bv in (0, 45, 90):
+            yy3 = y3+h3-(bv/90)*h3
+            svg.append(f"<line x1='{L}' y1='{yy3:.1f}' x2='{L+pw}' y2='{yy3:.1f}' stroke='#e2e8f0'/>")
+            svg.append(f"<text x='{L-6}' y='{yy3+4:.1f}' font-size='10.5' text-anchor='end' fill='#d97706'>{bv}km/h</text>")
+    pt, pcl, ppv, pfx, tips = [], [], [], [], []; sx = pw / max(1, len(g48)-1)
     for idx, r in enumerate(g48):
         gx = L + idx*sx
         if r[0].hour == 0:
             svg.append(f"<line x1='{gx:.1f}' y1='{y1}' x2='{gx:.1f}' y2='{y3+h3}' stroke='#94a3b8' stroke-dasharray='3,3'/>")
-            svg.append(f"<text x='{gx+4:.1f}' y='{y1-7}' font-size='12' font-weight='700' fill='#1e3a8a'>{r[0].strftime('%a %d.%m.')}</text>")
-        if r[0].hour % 3 == 0: svg.append(f"<text x='{gx:.1f}' y='{H-8}' font-size='11' text-anchor='middle' fill='#475569'>{r[0].hour:02d}</text>")
-        if r[1] is not None: pt.append(f"{gx:.1f},{y1+h1-((r[1]-tmin)/(tmax-tmin))*h1:.1f}")
+            svg.append(f"<text x='{gx+4:.1f}' y='{y1-8}' font-size='12' font-weight='700' fill='#1e3a8a'>{r[0].strftime('%a %d.%m.')}</text>")
+        if r[0].hour % 3 == 0: svg.append(f"<text x='{gx:.1f}' y='{H-10}' font-size='11' text-anchor='middle' fill='#475569'>{r[0].hour:02d}</text>")
+        if r[7] > 0:
+            sh = (min(60.0, r[7])/60.0)*26
+            svg.append(f"<rect x='{gx-5:.1f}' y='{y1+h1-sh:.1f}' width='10' height='{sh:.1f}' fill='#facc15' opacity='0.55'/>")
+        if r[1] is not None:
+            ty = y1+h1-((r[1]-tmin)/(tmax-tmin))*h1
+            pt.append(f"{gx:.1f},{ty:.1f}")
+            if r[0].hour % 3 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y1+13,ty-5):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#b91c1c'>{f1(r[1])}&deg;</text>")
         if r[8] > 0:
             bh = min(h2, (r[8]/rrm)*h2); svg.append(f"<rect x='{gx-5:.1f}' y='{y2+h2-bh:.1f}' width='10' height='{bh:.1f}' fill='#3b82f6' opacity='0.75'/>")
         if r[16] is not None: pcl.append(f"{gx:.1f},{y2+h2-(r[16]/100)*h2:.1f}")
         if cfg["kwp"] > 0:
             pvy = y3+h3-(r[19]/pvm)*h3; ppv.append(f"{gx:.1f},{pvy:.1f}")
-            if r[19] >= 0.5 and r[0].hour % 2 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y3+13,pvy-4):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#15803d'>{f1(r[19])}kW</text>")
+            if r[19] >= 0.4 and r[0].hour % 2 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y3+13,pvy-4):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#15803d'>{f1(r[19])}kW</text>")
         elif r[5] is not None: pfx.append(f"{gx:.1f},{y3+h3-(min(90.0,r[5])/90.0)*h3:.1f}")
+        pvs = f" | PV: {f1(r[19],2)} kW" if cfg["kwp"]>0 else ""
+        tips.append(f"'{r[0].strftime('%a %d.%m. %H:%M')} | {r[18]} | Temp: {f1(r[1])}Â° | Feuchte: {f1(r[2],0)}% | Wind: {r[3]} {f1(r[4],0)}/{f1(r[5],0)} km/h | Regen: {f1(r[8])} mm | Sonne: {f1(r[7],0)} Min | Wolken: {f1(r[16],0)}%{pvs}'")
     if pt: svg.append(f"<polyline fill='none' stroke='#dc2626' stroke-width='2.4' points='{' '.join(pt)}'/>")
-    if pcl: svg.append(f"<polyline fill='none' stroke='#64748b' stroke-width='1.6' points='{' '.join(pcl)}'/>")
+    if pcl: svg.append(f"<polyline fill='none' stroke='#64748b' stroke-width='1.7' points='{' '.join(pcl)}'/>")
     if ppv: svg.append(f"<polyline fill='none' stroke='#16a34a' stroke-width='2.4' points='{' '.join(ppv)}'/>")
     if pfx: svg.append(f"<polyline fill='none' stroke='#d97706' stroke-width='2.0' points='{' '.join(pfx)}'/>")
-    svg.append("</svg>")
-    gfx = f"<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:12px'>{''.join(svg)}</div>"
+    svg.append(f"<line id='crs' x1='0' y1='{y1}' x2='0' y2='{y3+h3}' stroke='#0f172a' stroke-width='1.2' stroke-dasharray='3,3' style='display:none'/>")
+    svg.append(f"<rect x='{L}' y='{y1}' width='{pw}' height='{y3+h3-y1}' fill='transparent' style='cursor:crosshair' onmousemove='mvS(evt)' ontouchmove='mvS(evt)' onmouseleave='document.getElementById(\"crs\").style.display=\"none\"'/></svg>")
+    leg = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen (mm)</b> &nbsp; <b style='color:#64748b'>&#9473; Wolken (%)</b> &nbsp; " + ("<b style='color:#16a34a'>&#9473; PV (kW)</b>" if cfg["kwp"]>0 else "<b style='color:#d97706'>&#9473; B&ouml;en (km/h)</b>") + "</div>"
+    hv = f"<div id='hvS' style='background:#eff6ff;border:1px solid #93c5fd;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;color:#1e3a8a'>Maus Ã¼ber Grafik bewegen oder antippen fÃ¼r Stundenwerte...</div><script>const tS=[{','.join(tips)}];function mvS(e){{const s=document.getElementById('svgS'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*(1080/r.width);let i=Math.round((x-50)/({pw}/Math.max(1,tS.length-1)));i=Math.max(0,Math.min(tS.length-1,i));const gx=50+i*({pw}/Math.max(1,tS.length-1)),c=document.getElementById('crs');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='block';document.getElementById('hvS').textContent=tS[i];}}</script>"
+    gfx = f"{leg}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg)}</div>{hv}"
     d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
