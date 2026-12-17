@@ -292,7 +292,7 @@ try {
   $wzH=(Fb @('wwZ','wwZ3','wwZh') $i 'I').V
   if($null -ne $wzH){
    $zy=[math]::Round($yb+$hb-($wzH/100*$hb),1);$qZ+="$gx,$zy "
-   if($wzH -ge 10 -and $dt.Hour % 3 -eq 0){[void]$lb36.Append("<text x='$gx' y='$([math]::Max($yb+12,$zy-4))' font-size='8.5' font-weight='700' text-anchor='middle' fill='#dc2626'>Glatteis $wzH%</text>")}
+   if($wzH -ge 25 -and $dt.Hour % 3 -eq 0){[void]$lb36.Append("<text x='$gx' y='$([math]::Max($yb+12,$zy-4))' font-size='8.5' font-weight='700' text-anchor='middle' fill='#dc2626'>Glatteis $wzH%</text>")}
   }
   $wtH=(Fb @('wwT','wwT3','wwTh') $i 'I').V
   if($null -ne $wtH){

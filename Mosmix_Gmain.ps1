@@ -296,7 +296,7 @@ try {
   $wzH=(Fb @('wwZ','wwZ3','wwZh') $i 'I').V
   if($null -ne $wzH){
    $zy=[math]::Round($yb+$hb-($wzH/100*$hb),1);$qZ+="$gx,$zy "
-   if($wzH -ge 10 -and $dt.Hour % 3 -eq 0){[void]$lb36.Append("<text x='$gx' y='$([math]::Max($yb+12,$zy-4))' font-size='8.5' font-weight='700' text-anchor='middle' fill='#dc2626'>Glatteis $wzH%</text>")}
+   if($wzH -ge 25 -and $dt.Hour % 3 -eq 0){[void]$lb36.Append("<text x='$gx' y='$([math]::Max($yb+12,$zy-4))' font-size='8.5' font-weight='700' text-anchor='middle' fill='#dc2626'>Glatteis $wzH%</text>")}
   }
   $wtH=(Fb @('wwT','wwT3','wwTh') $i 'I').V
   if($null -ne $wtH){
@@ -559,11 +559,11 @@ try {
  foreach($k in $days.Keys){
   $st=$days[$k];$rS=[math]::Round($st.R,1);$sS2=[math]::Round($st.S,1)
   $oS=[math]::Round($st.So,1);$wDay=HlWw $st.WwT
-  if($dWz[$k] -ge 10 -and $wDay -notlike '*Glatteis*'){
+  if($dWz[$k] -ge 25 -and $wDay -notlike '*Glatteis*'){
    $wDay+=" <span $sZ>[Glatteis $($dWz[$k])%]</span>"}
-  if($dWt[$k] -ge 20 -and $wDay -notlike '*Gewitter*'){
+  if($dWt[$k] -ge 25 -and $wDay -notlike '*Gewitter*'){
    $wDay+=" <span $sT>[Gewitter $($dWt[$k])%]</span>"}
-  if($dWs[$k] -ge 20 -and $wDay -notlike '*Schnee*'){
+  if($dWs[$k] -ge 25 -and $wDay -notlike '*Schnee*'){
    $wDay+=" <span $sS>[Schnee $($dWs[$k])%]</span>"}
   $pvTd=if($pvKwp -gt 0){"<td style='color:#15803d;font-weight:700'>$(F ([math]::Round($st.Pv,1)))</td>"}else{""}
   [void]$sb.AppendLine("<tr><td class='t'>$($st.L)</td>"+
@@ -592,11 +592,11 @@ try {
   $ws=Fb @('wwS','wwS3','wwSh') $i 'I';$wt=Fb @('wwT','wwT3','wwTh') $i 'I'
   $wz=Fb @('wwZ','wwZ3','wwZh') $i 'I';$wm=Fb @('wwM','wwM6','wwMh') $i 'I'
   $si=At 'VV' $i 'K';$wo=At 'N' $i 'I'
-  if($wz.V -ge 10 -and $wwH -notlike '*Glatteis*'){
+  if($wz.V -ge 25 -and $wwH -notlike '*Glatteis*'){
    $wwH=($wwH+" <span $sZ>[Glatteis $($wz.V)%]</span>").Trim()}
-  if($wt.V -ge 20 -and $wwH -notlike '*Gewitter*'){
+  if($wt.V -ge 25 -and $wwH -notlike '*Gewitter*'){
    $wwH=($wwH+" <span $sT>[Gewitter $($wt.V)%]</span>").Trim()}
-  if($ws.V -ge 20 -and $wwH -notlike '*Schnee*'){
+  if($ws.V -ge 25 -and $wwH -notlike '*Schnee*'){
    $wwH=($wwH+" <span $sS>[Schnee $($ws.V)%]</span>").Trim()}
   $dd=if($d['DD'] -and $i -lt $d['DD'].Count){$d['DD'][$i]}else{''}
   $wd=if([string]::IsNullOrWhiteSpace($dd) -or $dd -eq '-'){''}else{
@@ -606,8 +606,8 @@ try {
   $c2=if($bo.V -ge 50){" style='color:#b00;font-weight:700'"}elseif($bo.F){" class='fb'"}else{''}
   $c3=if($rr.V -gt 0){" style='background:#e6f3ff;font-weight:700'"}elseif($rr.F){" class='fb'"}else{''}
   $c4=if($sn.V -gt 0){" style='background:#eef6ff;color:#04a;font-weight:700'"}elseif($sn.F){" class='fb'"}else{''}
-  $c5=if($wt.V -ge 20){" style='background:#fff3cd;font-weight:700'"}elseif($wt.F){" class='fb'"}else{''}
-  $c6=if($wz.V -ge 10){" style='background:#f8d7da;font-weight:700'"}elseif($wz.F){" class='fb'"}else{''}
+  $c5=if($wt.V -ge 25){" style='background:#fff3cd;font-weight:700'"}elseif($wt.F){" class='fb'"}else{''}
+  $c6=if($wz.V -ge 25){" style='background:#f8d7da;font-weight:700'"}elseif($wz.F){" class='fb'"}else{''}
   $c7=if($wm.V -ge 30){" style='background:#e2e8f0;font-weight:700'"}elseif($wm.F){" class='fb'"}else{''}
   [void]$sb.AppendLine("<tr$tr><td class='t'>"+
    "$($dt.ToString('ddd dd.MM.yyyy HH:mm',$de))</td>"+
