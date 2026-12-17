@@ -1,0 +1,36 @@
+name: Wetter Stuendlich
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  hourly:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: wetter-site-cache-
+      - run: |
+          mkdir -p site
+          python3 mosmix_s.py
+      - shell: pwsh
+        run: ./make_index.ps1
+      - uses: actions/cache/save@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - run: sleep 5
+      - uses: actions/deploy-pages@v4
