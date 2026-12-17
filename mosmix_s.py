@@ -74,7 +74,10 @@ with zipfile.ZipFile(KMZ) as zf:
             elif in_pm and ev == "end" and tag == "value" and cpar and el.text:
                 cdata[cpar] = [None if x=="-" else float(x) for x in el.text.split()]
                 cpar = None
-            elif in_pm and ev == "end" and tag == "coordinates" and cid in STATIONS and el.text:`n                pts = [float(x) for x in el.text.strip().split(",")]`n                if len(pts) >= 3: meta[cid] = f"{pts[1]:.2f}&deg;N, {pts[0]:.2f}&deg;E &bull; {int(round(pts[2]))} m &uuml;. NN"`n            elif ev == "end" and tag == "Placemark":
+            elif in_pm and ev == "end" and tag == "coordinates" and cid in STATIONS and el.text:
+                pts = [float(x) for x in el.text.strip().split(",")]
+                if len(pts) >= 3: meta[cid] = f"{pts[1]:.2f}&deg;N, {pts[0]:.2f}&deg;E &bull; {int(round(pts[2]))} m &uuml;. NN"
+            elif ev == "end" and tag == "Placemark":
                 if cid in STATIONS: found[cid] = cdata
                 in_pm = False
                 el.clear()
