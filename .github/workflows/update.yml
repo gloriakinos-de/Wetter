@@ -48,6 +48,14 @@ jobs:
           
           python3 mosmix_s.py
           actions/cache/save@v4
+                    python3 mosmix_s.py
+
+      - name: Alle Seiten im Cache sichern
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
