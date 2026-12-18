@@ -27,6 +27,7 @@ $html = @"
   a.btn { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; text-decoration: none; color: #0f172a; font-weight: 600; font-size: 14px; }
   a.btn:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
   a.radar { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  a.rev { background: #fefce8; border-color: #fde047; color: #854d0e; }
   span.tag { font-size: 11px; font-weight: 500; color: #64748b; }
 </style>
 </head>
@@ -45,6 +46,8 @@ $html = @"
         <a class="btn radar" href="$uLdk" target="_blank">Regenradar Lahn-Dill <span class="tag">Live</span></a>
         <a class="btn radar" href="$uNetD" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
         <a class="btn radar" href="$uNetHome" target="_blank">Netatmo Dashboard <span class="tag">Login</span></a>
+        <a class="btn rev" href="rueckblick_04_driedorf.html" target="_blank">R&uuml;ckblick 04-Uhr-Lauf <span class="tag">Vergleich</span></a>
+        <a class="btn rev" href="rueckblick_10_driedorf.html" target="_blank">R&uuml;ckblick 10-Uhr-Lauf <span class="tag">Vergleich</span></a>
       </div>
     </div>
     <div class="card">
@@ -56,6 +59,8 @@ $html = @"
         <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uBgl" target="_blank">Regenradar BGL <span class="tag">Live</span></a>
         <a class="btn radar" href="$uNetG" target="_blank">Netatmo Weathermap <span class="tag">Live</span></a>
+        <a class="btn rev" href="rueckblick_04_gmain.html" target="_blank">R&uuml;ckblick 04-Uhr-Lauf <span class="tag">Vergleich</span></a>
+        <a class="btn rev" href="rueckblick_10_gmain.html" target="_blank">R&uuml;ckblick 10-Uhr-Lauf <span class="tag">Vergleich</span></a>
       </div>
     </div>
   </div>
