@@ -17,7 +17,7 @@ try {
  $tx0=Arr 'temperature_2m_max_gfs_seamless';$tx1=Arr 'temperature_2m_max_ecmwf_ifs025';$tx2=Arr 'temperature_2m_max_ecmwf_aifs025_single'
  $tn0=Arr 'temperature_2m_min_gfs_seamless';$tn1=Arr 'temperature_2m_min_ecmwf_ifs025';$tn2=Arr 'temperature_2m_min_ecmwf_aifs025_single'
  $r0=Arr 'precipitation_sum_gfs_seamless';$r1=Arr 'precipitation_sum_ecmwf_ifs025';$r2=Arr 'precipitation_sum_ecmwf_aifs025_single'
- $s0=Arr 'snowfall_sum_gfs_seamless';$s1=Arr 'snowfall_sum_ecmwf_ifs025';$s2=Arr 'snowfall_sum_ecmwf_aifs025_single'
+ $s0=Arr 'snowfall_sum_gfs_seamless';$s1=Arr 'snowfall_sum_ecmwf_ifs025';$s2=Arr 'snowfall_sum_ecmwf_aifs025_single'; for($i=0;$i -lt $ds.Count;$i++){ if(($null -eq $s0[$i] -or $s0[$i] -le 0) -and $null -ne $r0[$i] -and $r0[$i] -gt 0.2 -and $null -ne $tx0[$i] -and $null -ne $tn0[$i] -and (($tx0[$i]+$tn0[$i])/2.0 -le 0.5 -or $tx0[$i] -le 1.2)){ $s0[$i]=[math]::Round($r0[$i],1) } }
  $b0=Arr 'wind_speed_10m_max_gfs_seamless';$b1=Arr 'wind_speed_10m_max_ecmwf_ifs025';$b2=Arr 'wind_speed_10m_max_ecmwf_aifs025_single'
  $c0=Arr 'cloud_cover_mean_gfs_seamless';$c1=Arr 'cloud_cover_mean_ecmwf_ifs025';$c2=Arr 'cloud_cover_mean_ecmwf_aifs025_single'
  $so0=Arr 'sunshine_duration_gfs_seamless';$so1=Arr 'sunshine_duration_ecmwf_ifs025';$so2=Arr 'sunshine_duration_ecmwf_aifs025_single'
@@ -58,7 +58,7 @@ try {
   $wdVals=@((At $wd0 $i),(At $wd1 $i),(At $wd2 $i))|?{$null -ne $_}
   $wdTxt=if($wdVals.Count -gt 0){$avgDeg=($wdVals|measure -Average).Average; $dirs[[int][math]::Floor((($avgDeg+11.25)%360)/22.5)]}else{'-'}
   $swVals=@((At $sw0 $i),(At $sw1 $i),(At $sw2 $i))|?{$null -ne $_}
-  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 11.6875 * $tiltFak)}else{'-'};$gx=[math]::Round($L+($i/$cnt*$pw),1)
+  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 10.42 * $tiltFak)}else{'-'};$gx=[math]::Round($L+($i/$cnt*$pw),1)
   $isWe=($dt.DayOfWeek -eq 'Saturday' -or $dt.DayOfWeek -eq 'Sunday'); $weBg=if($isWe){"<rect x='$([math]::Round($gx-$hw/2,1))' y='$T' width='$hw' height='$ph' fill='#f1f5f9' opacity='0.85'/>"}else{""}; $grid="$weBg<line x1='$gx' y1='$T' x2='$gx' y2='$($H-$B)' stroke='#e2e8f0'/><text x='$gx' y='$($H-15)' font-size='9' font-weight='700' text-anchor='middle' fill='$(if($isWe){'#b91c1c'}else{'#475569'})'>$($dt.ToString('ddd',$de))</text><text x='$gx' y='$($H-4)' font-size='9' text-anchor='middle' fill='#334155'>$($dt.ToString('dd.MM.',$de))</text>"
   [void]$gT.Append($grid);[void]$gR.Append($grid);[void]$gS.Append($grid);[void]$gB.Append($grid);[void]$gC.Append($grid);[void]$gSo.Append($grid)
   $vx0=At $tx0 $i;$vx1=At $tx1 $i;$vx2=At $tx2 $i;$vn0=At $tn0 $i;$vn1=At $tn1 $i;$vn2=At $tn2 $i
@@ -122,7 +122,7 @@ try {
   "<b style='color:#dc2626'>&#9473; NOAA GFS (16 Tage)</b> &nbsp; "+
   "<b style='color:#2563eb'>&#9473; ECMWF IFS (15 Tage)</b> &nbsp; "+
   "<b style='color:#16a34a'>&#9473; ECMWF AIFS KI (15 Tage)</b> &nbsp; (gestrichelt = Min-Temp. &bull; Balken / dunkle Linie = 3-Modelle-Mittel)</p>"+
-  "<div id='hv' style='position:sticky;top:0;z-index:10;font-size:12.5px;font-weight:600;color:#1e3a8a;background:#eff6ff;padding:6px 10px;border:1px solid #bfdbfe;margin-bottom:6px;max-width:1100px'>Maus &uuml;ber eine Grafik bewegen (Reihenfolge: GFS / IFS / AIFS)...</div>"+
+  "<div id='hv' style='position:sticky;left:0;white-space:normal;position:sticky;top:0;left:0;z-index:10;white-space:normal;font-size:12.5px;font-weight:600;color:#1e3a8a;background:#eff6ff;padding:6px 10px;border:1px solid #bfdbfe;margin-bottom:6px;max-width:1100px'>Maus &uuml;ber eine Grafik bewegen (Reihenfolge: GFS / IFS / AIFS)...</div>"+
   "<h3>Tages-Max &amp; Min (&deg;C)</h3>$($gT.ToString())"+
   "<h3>Tagessumme Niederschlag inkl. Schnee (mm) &amp; Wahrscheinlichkeit (%)</h3>$($gR.ToString())"+
   "<h3>Tagessumme Schneefall (cm)</h3>$($gS.ToString())"+
@@ -144,7 +144,7 @@ try {
   $wdVals=@((At $wd0 $i),(At $wd1 $i),(At $wd2 $i))|?{$null -ne $_}
   $wdTxt=if($wdVals.Count -gt 0){$avgDeg=($wdVals|measure -Average).Average; $dirs[[int][math]::Floor((($avgDeg+11.25)%360)/22.5)]}else{'-'}
   $swVals=@((At $sw0 $i),(At $sw1 $i),(At $sw2 $i))|?{$null -ne $_}
-  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 11.6875 * $tiltFak)}else{'-'}
+  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 10.42 * $tiltFak)}else{'-'}
   [void]$sb.AppendLine("<tr><td class='t'>$($dt.ToString('ddd dd.MM.',$de))</td><td style='text-align:left;white-space:nowrap'>$wTxt</td><td style='font-weight:600;color:#475569'>$wdTxt</td>"+
    "<td class='ch'>$(F (At $tn0 $i))</td><td class='d2'>$(F (At $tn1 $i))</td><td class='ec'>$(F (At $tn2 $i))</td>"+
    "<td class='ch'>$(F (At $tx0 $i))</td><td class='d2'>$(F (At $tx1 $i))</td><td class='ec'>$(F (At $tx2 $i))</td>"+

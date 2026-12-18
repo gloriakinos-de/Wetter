@@ -17,7 +17,7 @@ try {
  $tx0=Arr 'temperature_2m_max_gfs_seamless';$tx1=Arr 'temperature_2m_max_ecmwf_ifs025';$tx2=Arr 'temperature_2m_max_ecmwf_aifs025_single'
  $tn0=Arr 'temperature_2m_min_gfs_seamless';$tn1=Arr 'temperature_2m_min_ecmwf_ifs025';$tn2=Arr 'temperature_2m_min_ecmwf_aifs025_single'
  $r0=Arr 'precipitation_sum_gfs_seamless';$r1=Arr 'precipitation_sum_ecmwf_ifs025';$r2=Arr 'precipitation_sum_ecmwf_aifs025_single'
- $s0=Arr 'snowfall_sum_gfs_seamless';$s1=Arr 'snowfall_sum_ecmwf_ifs025';$s2=Arr 'snowfall_sum_ecmwf_aifs025_single'
+ $s0=Arr 'snowfall_sum_gfs_seamless';$s1=Arr 'snowfall_sum_ecmwf_ifs025';$s2=Arr 'snowfall_sum_ecmwf_aifs025_single'; for($i=0;$i -lt $ds.Count;$i++){ if(($null -eq $s0[$i] -or $s0[$i] -le 0) -and $null -ne $r0[$i] -and $r0[$i] -gt 0.2 -and $null -ne $tx0[$i] -and $null -ne $tn0[$i] -and (($tx0[$i]+$tn0[$i])/2.0 -le 0.5 -or $tx0[$i] -le 1.2)){ $s0[$i]=[math]::Round($r0[$i],1) } }
  $b0=Arr 'wind_speed_10m_max_gfs_seamless';$b1=Arr 'wind_speed_10m_max_ecmwf_ifs025';$b2=Arr 'wind_speed_10m_max_ecmwf_aifs025_single'
  $c0=Arr 'cloud_cover_mean_gfs_seamless';$c1=Arr 'cloud_cover_mean_ecmwf_ifs025';$c2=Arr 'cloud_cover_mean_ecmwf_aifs025_single'
  $so0=Arr 'sunshine_duration_gfs_seamless';$so1=Arr 'sunshine_duration_ecmwf_ifs025';$so2=Arr 'sunshine_duration_ecmwf_aifs025_single'
@@ -122,7 +122,7 @@ try {
   "<b style='color:#dc2626'>&#9473; NOAA GFS (16 Tage)</b> &nbsp; "+
   "<b style='color:#2563eb'>&#9473; ECMWF IFS (15 Tage)</b> &nbsp; "+
   "<b style='color:#16a34a'>&#9473; ECMWF AIFS KI (15 Tage)</b> &nbsp; (gestrichelt = Min-Temp. &bull; Balken / dunkle Linie = 3-Modelle-Mittel)</p>"+
-  "<div id='hv' style='position:sticky;top:0;z-index:10;font-size:12.5px;font-weight:600;color:#1e3a8a;background:#eff6ff;padding:6px 10px;border:1px solid #bfdbfe;margin-bottom:6px;max-width:1100px'>Maus &uuml;ber eine Grafik bewegen (Reihenfolge: GFS / IFS / AIFS)...</div>"+
+  "<div id='hv' style='position:sticky;left:0;white-space:normal;position:sticky;top:0;left:0;z-index:10;white-space:normal;font-size:12.5px;font-weight:600;color:#1e3a8a;background:#eff6ff;padding:6px 10px;border:1px solid #bfdbfe;margin-bottom:6px;max-width:1100px'>Maus &uuml;ber eine Grafik bewegen (Reihenfolge: GFS / IFS / AIFS)...</div>"+
   "<h3>Tages-Max &amp; Min (&deg;C)</h3>$($gT.ToString())"+
   "<h3>Tagessumme Niederschlag inkl. Schnee (mm) &amp; Wahrscheinlichkeit (%)</h3>$($gR.ToString())"+
   "<h3>Tagessumme Schneefall (cm)</h3>$($gS.ToString())"+
@@ -151,7 +151,7 @@ try {
    "<td class='ch'>$(F (At $r0 $i))</td><td class='d2'>$(F (At $r1 $i))</td><td class='ec'>$(F (At $r2 $i))</td>"+
    "<td class='ch'>$(F (At $s0 $i))</td><td class='d2'>$(F (At $s1 $i))</td><td class='ec'>$(F (At $s2 $i))</td>"+
    "<td class='ch'>$(F (At $b0 $i) 0)</td><td class='d2'>$(F (At $b1 $i) 0)</td><td class='ec'>$(F (At $b2 $i) 0)</td>"+
-   "<td class='ch'>$(if($null -ne (At $so0 $i)){F ((At $so0 $i)/3600)}else{''})</td><td class='d2'>$(if($null -ne (At $so1 $i)){F ((At $so1 $i)/3600)}else{''})</td><td class='ec'>$(if($null -ne (At $so2 $i)){F ((At $so2 $i)/3600)}else{''})</td>"+ "<td class='ch'>$(F (At $c0 $i) 0)</td><td class='d2'>$(F (At $c1 $i) 0)</td><td class='ec'>$(F (At $c2 $i) 0)</td><td style='font-weight:700;color:#b45309'>$pvTxt</td></tr>")
+   "<td class='ch'>$(if($null -ne (At $so0 $i)){F ((At $so0 $i)/3600)}else{''})</td><td class='d2'>$(if($null -ne (At $so1 $i)){F ((At $so1 $i)/3600)}else{''})</td><td class='ec'>$(if($null -ne (At $so2 $i)){F ((At $so2 $i)/3600)}else{''})</td>"+ "<td class='ch'>$(F (At $c0 $i) 0)</td><td class='d2'>$(F (At $c1 $i) 0)</td><td class='ec'>$(F (At $c2 $i) 0)</td></tr>")
  }
  [void]$sb.AppendLine("</tbody></table></body></html>")
  [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8);# no-browser
