@@ -176,7 +176,7 @@ try {
            elseif($rSum -lt 0.6){"Vereinzelt fällt $wannRr etwas leichter Regen bzw. Nieselregen ($(F $rSum) mm, Risiko $($st.Wp)%)."}
            elseif($rSum -ge 8.0){"Es fällt $wannRr länger anhaltender, ergiebiger Regen ($(F $rSum) mm, Risiko $($st.Wp)%)."}
            else{"Es fällt $wannRr leichter bis mäßiger Regen ($(F $rSum) mm, Risiko $($st.Wp)%)."}
-          }else{"Es bleibt weitgehend trocken."}
+          }elseif($st.Wp -ge 20 -and ($d['Nl'] | Where-Object { $_ -ne '-' -and [double]$_ -ge 80 })){"Es bleibt weitgehend trocken, aus dichten tiefen Wolken ist aber lokal leichter Spr&uuml;h-/Nieselregen m&ouml;glich (Risiko $($st.Wp)%)."}else{"Es bleibt weitgehend trocken."}
     $soStr=if($st.So -ge 0.5){" Die Sonne scheint rund $(F ([math]::Round($st.So,1))) Stunden."}else{""}
     $wStr=if($maxBoe -ge 60){"stürmischem Wind$ausWd (Böen bis $(F $maxBoe) km/h)"}elseif($maxBoe -ge 40){"frischem bis starkem Wind$ausWd (Böen bis $(F $maxBoe) km/h)"}else{"schwachem bis mäßigem Wind$ausWd (Böen bis $(F $maxBoe) km/h)"}
     $tStr=if($isToday -and $jetztH -ge 15){"Die Temperaturen gehen bis zur Nacht auf $(F $st.Min) &deg;C zurück."}else{"Höchstwerte um $(F $st.Max) &deg;C, nachts Tiefstwerte um $(F $st.Min) &deg;C."}
