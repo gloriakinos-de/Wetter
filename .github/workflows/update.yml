@@ -19,6 +19,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Bisherige Seiten und Rueckblicke aus Cache laden
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+          restore-keys: wetter-site-cache-
+
       - name: Wetterdaten abrufen und HTML bauen
         shell: pwsh
         run: |
@@ -43,6 +50,17 @@ jobs:
               if ($try -lt 3) { Start-Sleep -Seconds 6 }
             }
           }
+
+          $hNow = [int](Get-Date -Format 'HH')
+          if (($hNow -ge 5 -and $hNow -le 8) -or !(Test-Path 'site/rueckblick_04_driedorf.html')) {
+            Copy-Item 'site/mosmix_driedorf.html' 'site/rueckblick_04_driedorf.html' -Force
+            Copy-Item 'site/mosmix_gmain.html' 'site/rueckblick_04_gmain.html' -Force
+          }
+          if (($hNow -ge 11 -and $hNow -le 13) -or !(Test-Path 'site/rueckblick_10_driedorf.html')) {
+            Copy-Item 'site/mosmix_driedorf.html' 'site/rueckblick_10_driedorf.html' -Force
+            Copy-Item 'site/mosmix_gmain.html' 'site/rueckblick_10_gmain.html' -Force
+          }
+
           ./make_index.ps1
           python3 mosmix_s.py
 
