@@ -65,7 +65,7 @@ try {
   $wdVals=@((At $wd0 $i),(At $wd1 $i),(At $wd2 $i))|?{$null -ne $_}
   $wdTxt=if($wdVals.Count -gt 0){$avgDeg=($wdVals|measure -Average).Average; $dirs[[int][math]::Floor((($avgDeg+11.25)%360)/22.5)]}else{'-'}
   $swVals=@((At $sw0 $i),(At $sw1 $i),(At $sw2 $i))|?{$null -ne $_}
-  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 11.6875 * $tiltFak)}else{'-'};$gx=[math]::Round($L+($i/$cnt*$pw),1)
+  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 10.42 * $tiltFak)}else{'-'};$gx=[math]::Round($L+($i/$cnt*$pw),1)
   $isWe=($dt.DayOfWeek -eq 'Saturday' -or $dt.DayOfWeek -eq 'Sunday'); $weBg=if($isWe){"<rect x='$([math]::Round($gx-$hw/2,1))' y='$T' width='$hw' height='$ph' fill='#f1f5f9' opacity='0.85'/>"}else{""}; $grid="$weBg<line x1='$gx' y1='$T' x2='$gx' y2='$($H-$B)' stroke='#e2e8f0'/><text x='$gx' y='$($H-15)' font-size='9' font-weight='700' text-anchor='middle' fill='$(if($isWe){'#b91c1c'}else{'#475569'})'>$($dt.ToString('ddd',$de))</text><text x='$gx' y='$($H-4)' font-size='9' text-anchor='middle' fill='#334155'>$($dt.ToString('dd.MM.',$de))</text>"
   [void]$gT.Append($grid);[void]$gR.Append($grid);[void]$gS.Append($grid);[void]$gB.Append($grid);[void]$gC.Append($grid);[void]$gSo.Append($grid)
   $vx0=At $tx0 $i;$vx1=At $tx1 $i;$vx2=At $tx2 $i;$vn0=At $tn0 $i;$vn1=At $tn1 $i;$vn2=At $tn2 $i
@@ -151,7 +151,7 @@ try {
   $wdVals=@((At $wd0 $i),(At $wd1 $i),(At $wd2 $i))|?{$null -ne $_}
   $wdTxt=if($wdVals.Count -gt 0){$avgDeg=($wdVals|measure -Average).Average; $dirs[[int][math]::Floor((($avgDeg+11.25)%360)/22.5)]}else{'-'}
   $swVals=@((At $sw0 $i),(At $sw1 $i),(At $sw2 $i))|?{$null -ne $_}
-  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 11.6875 * $tiltFak)}else{'-'}
+  $sunPart = [math]::Max(0.15, (1.0 - $cM/100.0)); $winBoost = 0.5 + 0.5 * [math]::Cos(2 * [math]::PI * ($dt.DayOfYear - 355) / 365); $tiltFak = 1.15 + ($sunPart * (0.20 + 0.65 * $winBoost)); $pvTxt=if($swVals.Count -gt 0){F ((($swVals|measure -Average).Average / 3.6) * 10.42 * $tiltFak)}else{'-'}
   [void]$sb.AppendLine("<tr><td class='t'>$($dt.ToString('ddd dd.MM.',$de))</td><td style='text-align:left;white-space:nowrap'>$wTxt</td><td style='font-weight:600;color:#475569'>$wdTxt</td>"+
    "<td class='ch'>$(F (At $tn0 $i))</td><td class='d2'>$(F (At $tn1 $i))</td><td class='ec'>$(F (At $tn2 $i))</td>"+
    "<td class='ch'>$(F (At $tx0 $i))</td><td class='d2'>$(F (At $tx1 $i))</td><td class='ec'>$(F (At $tx2 $i))</td>"+

@@ -158,7 +158,7 @@ try {
    "<td class='ch'>$(F (At $r0 $i))</td><td class='d2'>$(F (At $r1 $i))</td><td class='ec'>$(F (At $r2 $i))</td>"+
    "<td class='ch'>$(F (At $s0 $i))</td><td class='d2'>$(F (At $s1 $i))</td><td class='ec'>$(F (At $s2 $i))</td>"+
    "<td class='ch'>$(F (At $b0 $i) 0)</td><td class='d2'>$(F (At $b1 $i) 0)</td><td class='ec'>$(F (At $b2 $i) 0)</td>"+
-   "<td class='ch'>$(if($null -ne (At $so0 $i)){F ((At $so0 $i)/3600)}else{''})</td><td class='d2'>$(if($null -ne (At $so1 $i)){F ((At $so1 $i)/3600)}else{''})</td><td class='ec'>$(if($null -ne (At $so2 $i)){F ((At $so2 $i)/3600)}else{''})</td>"+ "<td class='ch'>$(F (At $c0 $i) 0)</td><td class='d2'>$(F (At $c1 $i) 0)</td><td class='ec'>$(F (At $c2 $i) 0)</td><td style='font-weight:700;color:#b45309'>$pvTxt</td></tr>")
+   "<td class='ch'>$(if($null -ne (At $so0 $i)){F ((At $so0 $i)/3600)}else{''})</td><td class='d2'>$(if($null -ne (At $so1 $i)){F ((At $so1 $i)/3600)}else{''})</td><td class='ec'>$(if($null -ne (At $so2 $i)){F ((At $so2 $i)/3600)}else{''})</td>"+ "<td class='ch'>$(F (At $c0 $i) 0)</td><td class='d2'>$(F (At $c1 $i) 0)</td><td class='ec'>$(F (At $c2 $i) 0)</td></tr>")
  }
  [void]$sb.AppendLine("</tbody></table></body></html>")
  [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8);Start-Process $out
