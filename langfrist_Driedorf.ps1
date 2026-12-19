@@ -6,7 +6,7 @@ try {
  $hostName='api.'+'open-meteo'+'.com'
  $u="https://$hostName/v1/forecast?latitude=$lat&longitude=$lon"+
   '&models=gfs_seamless,ecmwf_ifs025,ecmwf_aifs025_single&forecast_days=16'+
-  '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,cloud_cover_mean,sunshine_duration,precipitation_probability_max,wind_direction_10m_dominant,shortwave_radiation_sum'
+  '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,cloud_cover_mean,sunshine_duration,precipitation_probability_max,wind_direction_10m_dominant,shortwave_radiation_sum&hourly=snow_depth'
  $j=(curl -4 -sS --retry 3 --retry-delay 5 --retry-all-errors --max-time 60 $u | ConvertFrom-Json)
  function GetRun($m){ try { $mj=Invoke-RestMethod -Uri "https://$hostName/data/$m/static/meta.json" -TimeoutSec 5; ([datetimeoffset]::FromUnixTimeSeconds($mj.last_run_initialisation_time)).ToLocalTime().ToString('dd.MM. HH:mm') } catch { '?' } }
  $rGfs=GetRun 'ncep_gfs025'; $rIfs=GetRun 'ecmwf_ifs025'; $rAifs=GetRun 'ecmwf_aifs025_single'
@@ -29,6 +29,39 @@ try {
  function Wmo($c){ if($null -eq $c){return '-'}; switch([int]$c){ 0{'Klar'} 1{'Heiter'} 2{'Wolkig'} 3{'Bedeckt'} {$_ -in 45,48}{'Nebel'} {$_ -in 51,53,55,56,57}{'Spr&uuml;hregen'} {$_ -in 61,63,65,66,67,80,81,82}{'Regen'} {$_ -in 71,73,75,77,85,86}{'Schnee'} {$_ -ge 95}{'Gewitter'} default{"Code $c"} } }
 
 
+
+ function SmoothPath($ptsStr){
+  $raw = $ptsStr.Trim() -split '\s+' | Where-Object { $_ -match ',' }
+  if($raw.Count -lt 2){ return '' }
+  $p = foreach($item in $raw){ $xy = $item -split ','; ,@([double]$xy[0], [double]$xy[1]) }
+  if($p.Count -eq 2){ return "M $($p[0][0]),$($p[0][1]) L $($p[1][0]),$($p[1][1])" }
+  $sbP = [Text.StringBuilder]::new("M $($p[0][0]),$($p[0][1])")
+  for($k=0; $k -lt ($p.Count - 1); $k++){
+   $p0 = if($k -gt 0){ $p[$k-1] }else{ $p[0] }
+   $p1 = $p[$k]; $p2 = $p[$k+1]
+   $p3 = if(($k+2) -lt $p.Count){ $p[$k+2] }else{ $p[$p.Count-1] }
+   $c1x = [math]::Round($p1[0] + ($p2[0]-$p0[0])/6.0, 1)
+   $c1y = [math]::Round($p1[1] + ($p2[1]-$p0[1])/6.0, 1)
+   $c2x = [math]::Round($p2[0] - ($p3[0]-$p1[0])/6.0, 1)
+   $c2y = [math]::Round($p2[1] - ($p3[1]-$p1[1])/6.0, 1)
+   [void]$sbP.Append(" C $c1x,$c1y $c2x,$c2y $($p2[0]),$($p2[1])")
+  }
+  return $sbP.ToString()
+ }
+ $hObj = $j.hourly; $hTimes = @($hObj.time)
+ function HArr($prop){ $p=$hObj.PSObject.Properties[$prop]; if($p){return @($p.Value)}else{return @()} }
+ $hsd0 = HArr 'snow_depth_gfs_seamless'; $hsd1 = HArr 'snow_depth_ecmwf_ifs025'
+ $sd0 = New-Object object[] $ds.Count; $sd1 = New-Object object[] $ds.Count
+ for($di=0; $di -lt $ds.Count; $di++){
+  $dayStr = [string]$ds.GetValue($di); $m0 = $null; $m1 = $null
+  for($hi=0; $hi -lt $hTimes.Count; $hi++){
+   if(([string]$hTimes[$hi]).StartsWith($dayStr)){
+    if($hi -lt $hsd0.Count -and $null -ne $hsd0[$hi]){ $v0=[math]::Round([double]$hsd0[$hi]*100.0,1); if($null -eq $m0 -or $v0 -gt $m0){$m0=$v0} }
+    if($hi -lt $hsd1.Count -and $null -ne $hsd1[$hi]){ $v1=[math]::Round([double]$hsd1[$hi]*100.0,1); if($null -eq $m1 -or $v1 -gt $m1){$m1=$v1} }
+   }
+  }
+  $sd0[$di] = $m0; $sd1[$di] = $m1
+ }
  $W=1120;$H=175;$L=42;$R=42;$T=14;$B=28;$pw=$W-$L-$R;$ph=$H-$T-$B
  $cnt=[math]::Max(1,($ds.Count-1));$hw=[math]::Max(10,[math]::Round($pw/$cnt,1))
  $tAll=@($tx0+$tx1+$tx2+$tn0+$tn1+$tn2)|?{$null -ne $_}
@@ -36,7 +69,7 @@ try {
  $tMax=[math]::Ceiling((($tAll|measure -Max).Maximum)/2)*2
  if($tMax -le $tMin){$tMax=$tMin+2}
  $rAll=@($r0+$r1+$r2)|?{$null -ne $_};$rMax=[math]::Max(10,[math]::Ceiling((($rAll|measure -Max).Maximum)/5)*5)
- $sAll=@($s0+$s1+$s2)|?{$null -ne $_};$sMax=[math]::Max(5,[math]::Ceiling((($sAll|measure -Max).Maximum)/2)*2)
+ $sAll=@($s0+$s1+$s2+$sd0+$sd1)|?{$null -ne $_};$sMax=[math]::Max(5,[math]::Ceiling((($sAll|measure -Max).Maximum)/2)*2)
  $gT=[Text.StringBuilder]::new();$gR=[Text.StringBuilder]::new();$gS=[Text.StringBuilder]::new();$gB=[Text.StringBuilder]::new();$gC=[Text.StringBuilder]::new();$gSo=[Text.StringBuilder]::new()
  $sSvg="<svg viewBox='0 0 $W $H' style='width:100%;max-width:${W}px;background:#fff;border:1px solid #dce3ec'>"
  [void]$gT.Append($sSvg);[void]$gR.Append($sSvg);[void]$gS.Append($sSvg);[void]$gB.Append($sSvg);[void]$gC.Append($sSvg);[void]$gSo.Append($sSvg)
@@ -46,7 +79,7 @@ try {
  for($v=0;$v -le $sMax;$v+=$sStep){$y=[math]::Round($T+$ph-($v/$sMax*$ph),1);[void]$gS.Append("<line x1='$L' y1='$y' x2='$($W-$R)' y2='$y' stroke='#edf2f7'/><text x='$($L-4)' y='$($y+3)' font-size='10' text-anchor='end'>$v cm</text>")}
  foreach($v in 0,10,20,30,40,50){$y=[math]::Round($T+$ph-($v/50*$ph),1);[void]$gB.Append("<line x1='$L' y1='$y' x2='$($W-$R)' y2='$y' stroke='#edf2f7'/><text x='$($L-4)' y='$($y+3)' font-size='10' text-anchor='end'>$v km/h</text>")}
  foreach($v in 0,25,50,75,100){$y=[math]::Round($T+$ph-($v/100*$ph),1);[void]$gC.Append("<line x1='$L' y1='$y' x2='$($W-$R)' y2='$y' stroke='#edf2f7'/><text x='$($L-4)' y='$($y+3)' font-size='10' text-anchor='end'>$v%</text>")}; foreach($v in 0,1,2,3,4,5){$y=[math]::Round($T+$ph-($v/5*$ph),1);[void]$gSo.Append("<line x1='$L' y1='$y' x2='$($W-$R)' y2='$y' stroke='#edf2f7'/><text x='$($L-4)' y='$($y+3)' font-size='10' text-anchor='end'>$v</text>")}
- $px0='';$px1='';$px2='';$pn0='';$pn1='';$pn2='';$pr0='';$pr1='';$pr2='';$pppAvg='';$ps0='';$ps1='';$ps2='';$pb0='';$pb1='';$pb2='';$pc0='';$pc1='';$pc2='';$pso0='';$pso1='';$pso2='';$txHi='';$txLo='';$tnHi='';$tnLo='';$ptxAvg='';$ptnAvg=''
+ $px0='';$px1='';$px2='';$pn0='';$pn1='';$pn2='';$pr0='';$pr1='';$pr2='';$pppAvg='';$ps0='';$ps1='';$ps2='';$psd0='';$psd1='';$pb0='';$pb1='';$pb2='';$pc0='';$pc1='';$pc2='';$pso0='';$pso1='';$pso2='';$txHi='';$txLo='';$tnHi='';$tnLo='';$ptxAvg='';$ptnAvg=''
  $hvT=[Text.StringBuilder]::new();$hvR=[Text.StringBuilder]::new();$hvS=[Text.StringBuilder]::new();$hvB=[Text.StringBuilder]::new();$hvC=[Text.StringBuilder]::new();$hvSo=[Text.StringBuilder]::new()
  for($i=0;$i -lt $ds.Count;$i++){
   $dt=[datetime]::Parse($ds.GetValue($i))
@@ -88,6 +121,7 @@ try {
   if($null -ne $vs0){$ps0+="$gx,$([math]::Round($T+$ph-([math]::Min($sMax,$vs0)/$sMax*$ph),1)) "}
   if($null -ne $vs1){$ps1+="$gx,$([math]::Round($T+$ph-([math]::Min($sMax,$vs1)/$sMax*$ph),1)) "}
   if($null -ne $vs2){$ps2+="$gx,$([math]::Round($T+$ph-([math]::Min($sMax,$vs2)/$sMax*$ph),1)) "}
+  $vsd0=At $sd0 $i; $vsd1=At $sd1 $i; if($null -ne $vsd0){$psd0+="$gx,$([math]::Round($T+$ph-([math]::Min($sMax,$vsd0)/$sMax*$ph),1)) "}; if($null -ne $vsd1){$psd1+="$gx,$([math]::Round($T+$ph-([math]::Min($sMax,$vsd1)/$sMax*$ph),1)) "}
   if($null -ne $vb0){$pb0+="$gx,$([math]::Round($T+$ph-([math]::Min(50,$vb0)/50*$ph),1)) "}
   if($null -ne $vb1){$pb1+="$gx,$([math]::Round($T+$ph-([math]::Min(50,$vb1)/50*$ph),1)) "}
   if($null -ne $vb2){$pb2+="$gx,$([math]::Round($T+$ph-([math]::Min(50,$vb2)/50*$ph),1)) "}
@@ -97,7 +131,7 @@ try {
   $ppVals=@((At $pp0 $i),(At $pp1 $i),(At $pp2 $i))|?{$null -ne $_}; $ppM=if($ppVals.Count -gt 0){[math]::Round(($ppVals|measure -Average).Average,0)}else{$null}
   if($null -ne $ppM){$pppAvg+="$gx,$([math]::Round($T+$ph-([math]::Min(100,$ppM)/100*$ph),1)) "}
   $ppTxt=if($null -ne $ppM){"$ppM%"}else{"-"}
-  $tip="$($dt.ToString('ddd dd.MM.',$de)) | Max: $(F $vx0)/$(F $vx1)/$(F $vx2)° | Min: $(F $vn0)/$(F $vn1)/$(F $vn2)° | Regen: $(F $vr0)/$(F $vr1)/$(F $vr2)mm | Schnee: $(F $vs0)/$(F $vs1)/$(F $vs2)cm | Regen-%: $ppTxt | Strahlung: $(F $vso0)/$(F $vso1)/$(F $vso2) kWh/m2 | Wolken: $(F $vc0 0)/$(F $vc1 0)/$(F $vc2 0)%"
+  $tip="$($dt.ToString('ddd dd.MM.',$de)) | Max: $(F $vx0)/$(F $vx1)/$(F $vx2)° | Min: $(F $vn0)/$(F $vn1)/$(F $vn2)° | Regen: $(F $vr0)/$(F $vr1)/$(F $vr2)mm | Schnee: $(F $vs0)/$(F $vs1)/$(F $vs2)cm (Decke $(F $vsd0)/$(F $vsd1)cm) | Regen-%: $ppTxt | Strahlung: $(F $vso0)/$(F $vso1)/$(F $vso2) kWh/m2 | Wolken: $(F $vc0 0)/$(F $vc1 0)/$(F $vc2 0)%"
   $js="showTip16($gx,'$tip',$W)"
   $rect="<rect x='$([math]::Round($gx-$hw/2,1))' y='$T' width='$hw' height='$ph' fill='transparent' pointer-events='all' onmouseover=`"$js`"/>"
   [void]$hvT.Append($rect);[void]$hvR.Append($rect);[void]$hvS.Append($rect);[void]$hvB.Append($rect);[void]$hvC.Append($rect);[void]$hvSo.Append($rect)
@@ -105,11 +139,11 @@ try {
 
 
  $cl="<line class='cl' x1='0' y1='$T' x2='0' y2='$($H-$B)' stroke='#0f172a' stroke-dasharray='3,2' style='display:none;pointer-events:none'/>"
- [void]$gT.Append("<polygon fill='#fca5a5' opacity='.25' points='$txHi$txLo'/><polygon fill='#93c5fd' opacity='.28' points='$tnHi$tnLo'/><polyline fill='none' stroke='#16a34a' stroke-width='2' points='$px2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$px1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$px0'/><polyline fill='none' stroke='#16a34a' stroke-width='1.5' stroke-dasharray='4,2' points='$pn2'/><polyline fill='none' stroke='#2563eb' stroke-width='1.5' stroke-dasharray='4,2' points='$pn1'/><polyline fill='none' stroke='#dc2626' stroke-width='1.5' stroke-dasharray='4,2' points='$pn0'/><polyline fill='none' stroke='#7f1d1d' stroke-width='2.2' points='$ptxAvg'/><polyline fill='none' stroke='#1e3a8a' stroke-width='2.2' stroke-dasharray='4,2' points='$ptnAvg'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvT.ToString())</svg>")
- [void]$gR.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pr2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pr1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pr0'/><polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,2' points='$pppAvg'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvR.ToString())</svg>")
- [void]$gS.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$ps2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$ps1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$ps0'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvS.ToString())</svg>")
- [void]$gB.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pb2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pb1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pb0'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvB.ToString())</svg>")
- [void]$gC.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pc2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pc1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pc0'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvC.ToString())</svg>"); [void]$gSo.Append("<polyline fill='none' stroke='#16a34a' stroke-width='2' points='$pso2'/><polyline fill='none' stroke='#2563eb' stroke-width='2' points='$pso1'/><polyline fill='none' stroke='#dc2626' stroke-width='2' points='$pso0'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvSo.ToString())</svg>")
+ [void]$gT.Append("<polygon fill='#fca5a5' opacity='.25' points='$txHi$txLo'/><polygon fill='#93c5fd' opacity='.28' points='$tnHi$tnLo'/><path fill='none' stroke='#16a34a' stroke-width='2' d='$(SmoothPath $px2)'/><path fill='none' stroke='#2563eb' stroke-width='2' d='$(SmoothPath $px1)'/><path fill='none' stroke='#dc2626' stroke-width='2' d='$(SmoothPath $px0)'/><path fill='none' stroke='#16a34a' stroke-width='1.5' stroke-dasharray='4,2' d='$(SmoothPath $pn2)'/><path fill='none' stroke='#2563eb' stroke-width='1.5' stroke-dasharray='4,2' d='$(SmoothPath $pn1)'/><path fill='none' stroke='#dc2626' stroke-width='1.5' stroke-dasharray='4,2' d='$(SmoothPath $pn0)'/><path fill='none' stroke='#7f1d1d' stroke-width='2.2' d='$(SmoothPath $ptxAvg)'/><path fill='none' stroke='#1e3a8a' stroke-width='2.2' stroke-dasharray='4,2' d='$(SmoothPath $ptnAvg)'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvT.ToString())</svg>")
+ [void]$gR.Append("<path fill='none' stroke='#16a34a' stroke-width='2' d='$(SmoothPath $pr2)'/><path fill='none' stroke='#2563eb' stroke-width='2' d='$(SmoothPath $pr1)'/><path fill='none' stroke='#dc2626' stroke-width='2' d='$(SmoothPath $pr0)'/><path fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,2' d='$(SmoothPath $pppAvg)'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvR.ToString())</svg>")
+ [void]$gS.Append("<path fill='none' stroke='#16a34a' stroke-width='2' d='$(SmoothPath $ps2)'/><path fill='none' stroke='#2563eb' stroke-width='2' d='$(SmoothPath $ps1)'/><path fill='none' stroke='#dc2626' stroke-width='2' d='$(SmoothPath $ps0)'/><path fill='none' stroke='#2563eb' stroke-width='1.6' stroke-dasharray='4,3' d='$(SmoothPath $psd1)'/><path fill='none' stroke='#dc2626' stroke-width='1.6' stroke-dasharray='4,3' d='$(SmoothPath $psd0)'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvS.ToString())</svg>")
+ [void]$gB.Append("<path fill='none' stroke='#16a34a' stroke-width='2' d='$(SmoothPath $pb2)'/><path fill='none' stroke='#2563eb' stroke-width='2' d='$(SmoothPath $pb1)'/><path fill='none' stroke='#dc2626' stroke-width='2' d='$(SmoothPath $pb0)'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvB.ToString())</svg>")
+ [void]$gC.Append("<path fill='none' stroke='#16a34a' stroke-width='2' d='$(SmoothPath $pc2)'/><path fill='none' stroke='#2563eb' stroke-width='2' d='$(SmoothPath $pc1)'/><path fill='none' stroke='#dc2626' stroke-width='2' d='$(SmoothPath $pc0)'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvC.ToString())</svg>"); [void]$gSo.Append("<path fill='none' stroke='#16a34a' stroke-width='2' d='$(SmoothPath $pso2)'/><path fill='none' stroke='#2563eb' stroke-width='2' d='$(SmoothPath $pso1)'/><path fill='none' stroke='#dc2626' stroke-width='2' d='$(SmoothPath $pso0)'/>$cl<g class='tt16' style='display:none;pointer-events:none'><rect x='0' y='16' width='235' height='116' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text class='tt16_0' x='8' y='33' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text class='tt16_1' x='8' y='49' font-size='10.5' fill='#0f172a'></text><text class='tt16_2' x='8' y='64' font-size='10.5' fill='#0f172a'></text><text class='tt16_3' x='8' y='79' font-size='10.5' fill='#0f172a'></text><text class='tt16_4' x='8' y='94' font-size='10.5' fill='#0f172a'></text><text class='tt16_5' x='8' y='109' font-size='10.5' fill='#0f172a'></text><text class='tt16_6' x='8' y='124' font-size='10.5' fill='#0f172a'></text></g>$($hvSo.ToString())</svg>")
  $sb=[Text.StringBuilder]::new();$now=(Get-Date).ToString('dd.MM.yyyy HH:mm')
  $css='body{font-family:Segoe UI,Arial;margin:16px;background:#f4f6f9}h3{margin:10px 0 4px;color:#1e3a8a}'+
   'table{border-collapse:collapse;background:#fff;font-size:12.5px;margin-top:8px}'+
@@ -125,15 +159,15 @@ try {
   "<div id='hv' style='position:sticky;left:0;white-space:normal;position:sticky;top:0;left:0;z-index:10;white-space:normal;font-size:12.5px;font-weight:600;color:#1e3a8a;background:#eff6ff;padding:6px 10px;border:1px solid #bfdbfe;margin-bottom:6px;max-width:1100px'>Maus &uuml;ber eine Grafik bewegen (Reihenfolge: GFS / IFS / AIFS)...</div>"+
   "<h3>Tages-Max &amp; Min (&deg;C)</h3>$($gT.ToString())"+
   "<h3>Tagessumme Niederschlag inkl. Schnee (mm) &amp; Wahrscheinlichkeit (%)</h3>$($gR.ToString())"+
-  "<h3>Tagessumme Schneefall (cm)</h3>$($gS.ToString())"+
+  "<h3>Neuschnee &amp; Gesamtschneedecke (cm, gestrichelt = Schneedecke inkl. Abtauen)</h3>$($gS.ToString())"+
   "<h3>Max. Mittelwind (km/h)</h3>$($gB.ToString())"+
   "<h3>Globalstrahlung (kWh/m&sup2; pro Tag)</h3>$($gSo.ToString())"+ "<h3>Bew&ouml;lkung Tagesmittel (% &bull; 0% = sonnig, 100% = bedeckt)</h3>$($gC.ToString())"+
   "<h3>16-Tage-Tabelle im Vergleich</h3><table><thead>"+
   "<tr><th rowspan='2'>Tag</th><th rowspan='2' style='text-align:left'>Wetter</th><th rowspan='2'>Wind</th><th colspan='3'>Min (&deg;C)</th><th colspan='3'>Max (&deg;C)</th>"+
-  "<th colspan='3'>Niederschlag (mm)</th><th colspan='3'>Schnee (cm)</th><th colspan='3'>Max Wind (km/h)</th><th colspan='3'>Sonne (h)</th><th colspan='3'>Wolken (%)</th><th rowspan='2'>PV (kWh)</th></tr><tr>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th></tr></thead><tbody>")
+  "<th colspan='3'>Niederschlag (mm)</th><th colspan='3'>Neuschnee (cm)</th><th colspan='2'>Schneedecke (cm)</th><th colspan='3'>Max Wind (km/h)</th><th colspan='3'>Sonne (h)</th><th colspan='3'>Wolken (%)</th><th rowspan='2'>PV (kWh)</th></tr><tr>"+
+  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th>"+
+  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th>"+
+  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th></tr></thead><tbody>")
  for($i=0;$i -lt $ds.Count;$i++){
   $dt=[datetime]::Parse($ds.GetValue($i))
   $rL=@((At $r0 $i),(At $r1 $i),(At $r2 $i))|?{$null -ne $_}; $rM=if($rL.Count -gt 0){($rL|measure -Average).Average}else{0}
@@ -149,7 +183,7 @@ try {
    "<td class='ch'>$(F (At $tn0 $i))</td><td class='d2'>$(F (At $tn1 $i))</td><td class='ec'>$(F (At $tn2 $i))</td>"+
    "<td class='ch'>$(F (At $tx0 $i))</td><td class='d2'>$(F (At $tx1 $i))</td><td class='ec'>$(F (At $tx2 $i))</td>"+
    "<td class='ch'>$(F (At $r0 $i))</td><td class='d2'>$(F (At $r1 $i))</td><td class='ec'>$(F (At $r2 $i))</td>"+
-   "<td class='ch'>$(F (At $s0 $i))</td><td class='d2'>$(F (At $s1 $i))</td><td class='ec'>$(F (At $s2 $i))</td>"+
+   "<td class='ch'>$(F (At $s0 $i))</td><td class='d2'>$(F (At $s1 $i))</td><td class='ec'>$(F (At $s2 $i))</td><td class='ch' style='background:#f8fafc'>$(F (At $sd0 $i))</td><td class='d2' style='background:#f8fafc'>$(F (At $sd1 $i))</td>"+
    "<td class='ch'>$(F (At $b0 $i) 0)</td><td class='d2'>$(F (At $b1 $i) 0)</td><td class='ec'>$(F (At $b2 $i) 0)</td>"+
    "<td class='ch'>$(if($null -ne (At $so0 $i)){F ((At $so0 $i)/3600)}else{''})</td><td class='d2'>$(if($null -ne (At $so1 $i)){F ((At $so1 $i)/3600)}else{''})</td><td class='ec'>$(if($null -ne (At $so2 $i)){F ((At $so2 $i)/3600)}else{''})</td>"+ "<td class='ch'>$(F (At $c0 $i) 0)</td><td class='d2'>$(F (At $c1 $i) 0)</td><td class='ec'>$(F (At $c2 $i) 0)</td><td style='font-weight:700;color:#b45309'>$pvTxt</td></tr>")
  }
