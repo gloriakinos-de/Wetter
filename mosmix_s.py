@@ -14,6 +14,29 @@ STATIONS = {
 DIRS = ["N","NNO","NO","ONO","O","OSO","SO","SSO","S","SSW","SW","WSW","W","WNW","NW","NNW"]
 WW = {0:"Klar",1:"Heiter",2:"Wolkig",3:"Bedeckt",10:"Dunst",11:"Bodennebel",45:"Nebel",48:"Reifnebel",51:"Spr&uuml;hregen",61:"Leichter Regen",63:"Regen",65:"Starkregen",66:"Glatteis",68:"Schneeregen",71:"Leichter Schnee",73:"Schnee",75:"Starker Schnee",80:"Regenschauer",85:"Schneeschauer",95:"Gewitter"}
 
+import json
+
+def get_snow_depth(lat, lon):
+    res = {}
+    try:
+        u = f"https://open-meteo.com{lat}&longitude={lon}&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
+        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            j = json.loads(r.read().decode("utf-8"))
+        h = j.get("hourly", {})
+        ts_h = h.get("time", [])
+        s_ifs = h.get("snow_depth_ecmwf_ifs025", [])
+        s_gfs = h.get("snow_depth_gfs_seamless", [])
+        for idx, t_str in enumerate(ts_h):
+            vals = []
+            if idx < len(s_ifs) and s_ifs[idx] is not None: vals.append(float(s_ifs[idx]) * 100.0)
+            if idx < len(s_gfs) and s_gfs[idx] is not None: vals.append(float(s_gfs[idx]) * 100.0)
+            if vals:
+                res[t_str[:13]] = round(sum(vals) / len(vals), 1)
+    except Exception:
+        pass
+    return res
+
 def f1(v, d=1): return "-" if v is None else f"{v:.{d}f}".replace(".", ",")
 
 def calc_rh(t, td):
@@ -86,7 +109,7 @@ with zipfile.ZipFile(KMZ) as zf:
 now = datetime.now(TZ)
 for sid, cfg in STATIONS.items():
     if sid not in found: continue
-    d = found[sid]
+    d = found[sid]; sd_map = get_snow_depth(cfg["lat"], cfg["lon"])
     def g(p, i, m=""):
         a = d.get(p)
         if not a or i >= len(a) or a[i] is None: return None
@@ -105,15 +128,15 @@ for sid, cfg in STATIONS.items():
         wp, ws, wt, wz, wm = g("wwP",i), g("wwS",i), g("wwT",i), g("wwZ",i), g("wwM",i)
         wi = int(g("ww",i)) if g("ww",i) is not None else None
         wt_txt = WW.get(wi, f"ww {wi}" if wi is not None else "-")
-        pv = pv_kw(dt, t2, rad, rr, wi, cfg["lat"], cfg["lon"], cfg["kwp"])
-        rows.append((dt,t2,rh,wd,ff,fx,pr,so,rr,sn,wp,ws,wt,wz,wm,vis,cl,cl_low,wt_txt,pv))
+        pv = pv_kw(dt, t2, rad, rr, wi, cfg["lat"], cfg["lon"], cfg["kwp"]); sd_cm = sd_map.get(dt.strftime("%Y-%m-%dT%H"))
+        rows.append((dt,t2,rh,wd,ff,fx,pr,so,rr,sn,wp,ws,wt,wz,wm,vis,cl,cl_low,wt_txt,pv,sd_cm))
         dk = dt.strftime("%Y-%m-%d")
         days.setdefault(dk, {"l":dt.strftime("%a %d.%m."),"min":99,"max":-99,"rr":0,"sn":0,"so":0,"pv":0,"fx":0,"wp":0,"ww":[]})
         dy = days[dk]
         if t2 is not None: dy["min"], dy["max"] = min(dy["min"],t2), max(dy["max"],t2)
         if fx is not None: dy["fx"] = max(dy["fx"],fx)
         if wp is not None: dy["wp"] = max(dy["wp"],wp)
-        dy["rr"] += rr; dy["sn"] += sn; dy["so"] += so/60; dy["pv"] += pv
+        dy["rr"] += rr; dy["sn"] += sn; dy["sd"] = sd_cm if (sd_cm is not None and (dy["sd"] is None or sd_cm > dy["sd"])) else dy["sd"]; dy["so"] += so/60; dy["pv"] += pv
         if wt_txt != "-" and wt_txt not in dy["ww"]: dy["ww"].append(wt_txt)
 
     fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
@@ -126,7 +149,7 @@ for sid, cfg in STATIONS.items():
         n_morn, n_aft, wd_cnt = [], [], {}
         max_boe, max_rr_h, max_cl_low = 0.0, 0.0, 0.0
         for r in d_rows:
-            dt, t2, rh, wd, ff, fx, pr, so, rr, sn, _1, _2, _3, _4, _5, vis, cl, cl_low, wt_txt, pv = r
+            dt, t2, rh, wd, ff, fx, pr, so, rr, sn, _1, _2, _3, _4, _5, vis, cl, cl_low, wt_txt, pv, sd_cm = r
             h = dt.hour
             if cl is not None:
                 if 6 <= h <= 12: n_morn.append(cl)
@@ -215,7 +238,7 @@ for sid, cfg in STATIONS.items():
     gefahren, min_luft, max_boe36, boe_zeit, boe_wd, min_vis, neb_zeit = [], 99.0, 0.0, "", "", 99.0, ""
     kamin_von, kamin_bis, kamin_grund = "", "", ""
     for r in fut[:36]:
-        dt, t2, rh, wd, ff, fx, pr, so, rr, sn, _1, _2, _3, _4, _5, vis, cl, cl_low, wt_txt, pv = r
+        dt, t2, rh, wd, ff, fx, pr, so, rr, sn, _1, _2, _3, _4, _5, vis, cl, cl_low, wt_txt, pv, sd_cm = r
         hh = dt.strftime("%a %H:%M")
         if t2 is not None and t2 < min_luft: min_luft = t2
         if fx is not None and fx >= 50 and fx > max_boe36:
@@ -308,7 +331,7 @@ for sid, cfg in STATIONS.items():
         if cfg["kwp"] > 0:
             pvy = y3+h3-(r[19]/pvm)*h3; ppv.append(f"{gx:.1f},{pvy:.1f}")
             if r[19] >= 0.4 and r[0].hour % 2 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y3+14,pvy-4):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#15803d'>{f1(r[19])}kW</text>")
-        pvs = f" | PV: {f1(r[19],2)} kW" if cfg["kwp"]>0 else ""
+        pvs = f" | Decke: {f1(r[-1])} cm" + (f" | PV: {f1(r[19],2)} kW" if cfg["kwp"]>0 else "")
         tips.append(f"'{r[0].strftime('%a %d.%m. %H:%M')} | {r[18]} | Temp: {f1(r[1])}\u00b0| Feuchte: {f1(r[2],0)}% | Wind: {r[3]} {f1(r[4],0)}/{f1(r[5],0)} km/h | Regen: {f1(r[8])} mm | Sonne: {f1(r[7],0)} Min | Wolken: {f1(r[16],0)}%{pvs}'")
     if pt: svg.append(f"<polyline fill='none' stroke='#dc2626' stroke-width='2.5' points='{' '.join(pt)}'/>")
     if pcl: svg.append(f"<polyline fill='none' stroke='#64748b' stroke-width='1.8' points='{' '.join(pcl)}'/>")
@@ -321,10 +344,10 @@ for sid, cfg in STATIONS.items():
     leg = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne (Min)</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen (mm)</b> &nbsp; <b style='color:#64748b'>&#9473; Wolken (%)</b> &nbsp; <b style='color:#0284c7'>&#9473; Wind</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b>" + (" &nbsp; <b style='color:#16a34a'>&#9473; PV (kW)</b>" if cfg["kwp"]>0 else "") + "</div>"
     hv = f"<div id='hvS' style='position:sticky;left:0;white-space:normal;background:#eff6ff;border:1px solid #93c5fd;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;color:#1e3a8a'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Stundenwerte...</div><script>const tS=[{','.join(tips)}];function mvS(e){{const s=document.getElementById('svgS'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*(1100/r.width);let i=Math.round((x-62)/({pw}/Math.max(1,tS.length-1)));i=Math.max(0,Math.min(tS.length-1,i));const gx=62+i*({pw}/Math.max(1,tS.length-1)),c=document.getElementById('crs');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='block';const txt=tS[i];const d=document.createElement('textarea');d.innerHTML=txt;const cl=d.value;document.getElementById('hvS').textContent=cl;const pts=cl.split(' | '),g=document.getElementById('ttG'),bx=(gx>740?gx-295:gx+50);g.setAttribute('transform','translate('+bx+',0)');g.style.display='block';document.getElementById('tt1').textContent=(pts[0]||'')+' \u2013 '+(pts[1]||'');document.getElementById('tt2').textContent=(pts[2]||'')+' | '+(pts[3]||'');document.getElementById('tt3').textContent=pts[4]||'';document.getElementById('tt4').textContent=(pts[5]||'')+' | '+(pts[6]||'');document.getElementById('tt5').textContent=pts[7]||'';document.getElementById('tt6').textContent=pts[8]||'';}}</script>"
     gfx = f"{leg}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg)}</div>{hv}"
-    d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
+    d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['sd'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
     pvh2 = "<th>PV (kW)</th>" if cfg["kwp"]>0 else ""
-    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
+    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So ")]: html=html.replace(e,g)
     open(cfg["out"], "w", encoding="utf-8").write(html)
