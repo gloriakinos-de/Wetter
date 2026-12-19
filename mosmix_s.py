@@ -19,7 +19,8 @@ import json
 def get_snow_depth(lat, lon):
     res = {}
     try:
-        u = f"https://open-meteo.com{lat}&longitude={lon}&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
+        host = "api." + "open-meteo" + ".com"
+        u = f"https://{host}/v1/forecast?latitude={lat}&longitude={lon}&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
         req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=15) as r:
             j = json.loads(r.read().decode("utf-8"))
