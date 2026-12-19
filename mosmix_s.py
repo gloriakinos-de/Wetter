@@ -354,3 +354,54 @@ for sid, cfg in STATIONS.items():
     html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So ")]: html=html.replace(e,g)
     open(cfg["out"], "w", encoding="utf-8").write(html)
+    txt_out = cfg["out"].replace("mosmix_s_", "text_")
+    def phase_report(title_lbl, sub_rows):
+        if not sub_rows: return ""
+        t_vals = [x[1] for x in sub_rows if x[1] is not None]
+        tmin_p, tmax_p = (min(t_vals), max(t_vals)) if t_vals else (None, None)
+        rr_p = round(sum(x[8] for x in sub_rows), 1)
+        sn_p = round(sum(x[9] for x in sub_rows), 1)
+        so_p = round(sum(x[7] for x in sub_rows) / 60.0, 1)
+        fx_p = max([x[5] for x in sub_rows if x[5] is not None] + [0.0])
+        cl_low_p = max([x[17] for x in sub_rows if x[17] is not None] + [0.0])
+        pv_p = round(sum(x[19] for x in sub_rows), 1)
+        w_list, wd_c = [], {}
+        for x in sub_rows:
+            if x[18] != "-" and x[18] not in w_list: w_list.append(x[18])
+            if x[3] != "-": wd_c[x[3]] = wd_c.get(x[3], 0) + 1
+        top_w = max(wd_c, key=wd_c.get) if wd_c else ""
+        w_desc = " &rarr; ".join(w_list[:3]).lower() if w_list else "wechselhaft"
+        if sn_p > 0 and rr_p > 0: n_desc = f"Es f&auml;llt Schneeregen bzw. Schnee ({f1(rr_p)} mm / {f1(sn_p)} mm)."
+        elif sn_p > 0: n_desc = f"Es f&auml;llt etwas Schnee ({f1(sn_p)} mm)."
+        elif rr_p >= 3.0: n_desc = f"Es f&auml;llt kr&auml;ftigerer Regen ({f1(rr_p)} mm)."
+        elif rr_p > 0: n_desc = f"Zeitweise f&auml;llt leichter Regen ({f1(rr_p)} mm)."
+        elif cl_low_p >= 80: n_desc = "Es bleibt weitgehend trocken, aus dichten tiefen Wolken ist aber lokal leichter Spr&uuml;h-/Nieselregen m&ouml;glich."
+        else: n_desc = "Es bleibt trocken."
+        so_desc = f" Die Sonne zeigt sich rund {f1(so_p)} Std." if so_p >= 0.4 else ""
+        pv_desc = f" PV-Ertrag: ca. <b>{f1(pv_p)} kWh</b>." if (cfg["kwp"] > 0 and pv_p >= 0.2) else ""
+        t_desc = f"Temperaturen zwischen <b>{f1(tmin_p)}&deg;</b> und <b>{f1(tmax_p)}&deg;C</b>." if tmin_p is not None else ""
+        w_wind = f" Wind meist aus {top_w} (B&ouml;en bis {f1(fx_p,0)} km/h)." if top_w else ""
+        return f"<div class='blk'><b>{title_lbl}:</b> Es wird {w_desc}. {n_desc}{so_desc} {t_desc}{w_wind}{pv_desc}</div>"
+
+    f48 = fut[:48]
+    p_blocks = []
+    seen_days = []
+    for r in f48:
+        dk = r[0].strftime("%Y-%m-%d")
+        if dk not in seen_days: seen_days.append(dk)
+    for idx_d, dk in enumerate(seen_days):
+        dr = [r for r in f48 if r[0].strftime("%Y-%m-%d") == dk]
+        d_name = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else dr[0][0].strftime("%A %d.%m."))
+        morning = [r for r in dr if r[0].hour < 12]
+        afternoon = [r for r in dr if 12 <= r[0].hour < 18]
+        evening = [r for r in dr if r[0].hour >= 18]
+        if morning: p_blocks.append(phase_report(f"{d_name} Vormittag (bis 12 Uhr)", morning))
+        if afternoon: p_blocks.append(phase_report(f"{d_name} Nachmittag (12â€“18 Uhr)", afternoon))
+        if evening: p_blocks.append(phase_report(f"{d_name} Abend &amp; Nacht (ab 18 Uhr)", evening))
+
+    step3 = "".join(f"<div class='row'><b>{r[0].strftime('%a %H:%M')}</b> &bull; {r[18]} &bull; <b>{f1(r[1])}&deg;C</b> &bull; Wind {r[3]} {f1(r[5],0)} km/h" + (f" &bull; Regen {f1(r[8])} mm" if r[8]>0 else "") + (f" &bull; Schnee {f1(r[9])} mm" if r[9]>0 else "") + (f" &bull; PV {f1(r[19],1)} kW" if (cfg['kwp']>0 and r[19]>=0.2) else "") + "</div>" for r in f48 if r[0].hour % 3 == 0)
+
+    txt_html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>48h Textbericht {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:12px;font-size:15px;line-height:1.55;max-width:760px}}h2{{color:#1e3a8a;margin:4px 0}}h3{{color:#1e40af;margin:16px 0 8px;font-size:16px}}.blk{{background:#fff;border:1px solid #cbd5e1;border-left:4px solid #2563eb;padding:10px 12px;margin-bottom:8px;border-radius:6px}}.row{{background:#fff;border-bottom:1px solid #e2e8f0;padding:7px 10px;font-size:14px}}</style></head><body>{nav}<h2>48h-Textbericht &ndash; {cfg['name']}</h2><div style='font-size:13px;color:#475569;margin-bottom:10px'>DWD-Lauf: <b>{issue}</b> &bull; Stand: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{s_gef}{s_kamin}{pv_box}<h3>Ausf&uuml;hrlicher 48-Stunden-Ablauf</h3>{''.join(p_blocks)}<h3>Kompakter 3-Stunden-Takt (48h)</h3>{step3}</body></html>"
+    for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So "),("Monday","Montag"),("Tuesday","Dienstag"),("Wednesday","Mittwoch"),("Thursday","Donnerstag"),("Friday","Freitag"),("Saturday","Samstag"),("Sunday","Sonntag")]:
+        txt_html = txt_html.replace(e, g)
+    open(txt_out, "w", encoding="utf-8").write(txt_html)
