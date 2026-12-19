@@ -167,7 +167,7 @@ try {
   "<th colspan='3'>Niederschlag (mm)</th><th colspan='3'>Neuschnee (cm)</th><th colspan='2'>Schneedecke (cm)</th><th colspan='3'>Max Wind (km/h)</th><th colspan='3'>Sonne (h)</th><th colspan='3'>Wolken (%)</th><th rowspan='2'>PV (kWh)</th></tr><tr>"+
   "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th>"+
   "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th></tr></thead><tbody>")
+  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th></tr></thead><tbody>")
  for($i=0;$i -lt $ds.Count;$i++){
   $dt=[datetime]::Parse($ds.GetValue($i))
   $rL=@((At $r0 $i),(At $r1 $i),(At $r2 $i))|?{$null -ne $_}; $rM=if($rL.Count -gt 0){($rL|measure -Average).Average}else{0}

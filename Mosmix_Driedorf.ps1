@@ -48,7 +48,7 @@ try {
   $wp=(Fb @('wwP','wwP3','wwPh') $i 'I').V;if($null -ne $wp -and ($null -eq $st.Wp -or $wp -gt $st.Wp)){$st.Wp=$wp}
   $w=WwDwd(At 'ww' $i 'I');if($w.T -ne '' -and !$st.Seen.Contains($w.T)){$st.Seen+=$w.T;$st.WwT=if($st.WwT){"$($st.WwT) &rarr; $($w.T)"}else{$w.T}}
   $r1=At 'RR1c' $i '';$r3=At 'RR3c' $i '';if($null -ne $r1){$st.H=$true;$st.R+=$r1}elseif($null -ne $r3){$st.R+=$r3}
-  $s1=At 'RRS1c' $i '';$s3=At 'RRS3c' $i '';if($null -ne $s1){$st.S+=$s1}elseif($null -ne $s3){$st.S+=$s3}
+  $s1=At 'RRS1c' $i '';$s3=At 'RRS3c' $i '';if($null -ne $s1){$st.S+=$s1}elseif($null -ne $s3){$st.S+=$s3}; $sdD=$sdMap[$dt.ToString('yyyy-MM-ddTHH')]; if($null -ne $sdD -and ($null -eq $st.Sd -or $sdD -gt $st.Sd)){$st.Sd=$sdD}
   $so1=At 'SunD1' $i 'H';if($null -ne $so1){$st.So+=$so1};$soD=At 'SunD' $i 'H'
   if($null -ne $soD -and $dt.Hour -ge 5 -and $dt.Hour -le 8){$pk=$dt.Date.AddDays(-1).ToString('yyyy-MM-dd');if($days.Contains($pk) -and !$days[$pk].H){$days[$pk].So=$soD}}
  }
@@ -504,7 +504,7 @@ try {
   $ddH=if($d['DD'] -and $i -lt $d['DD'].Count){$d['DD'][$i]}else{''}
   $wdH=if([string]::IsNullOrWhiteSpace($ddH) -or $ddH -eq '-'){''}else{$dirs[[int][math]::Floor((([double]::Parse($ddH,$inv)+11.25)%360)/22.5)]}
   $pvTip10=if($pvKwp -gt 0){" | PV: $(F $pvH[$i]) kW"}else{""}
-  $tip="$($dt.ToString('ddd dd.MM. HH:mm',$de)) | Temp: $(F $t2)°C | Boden: $(F $t5)°C | Druck: $(F $prH) hPa | Wind: $wdH $(F $bo) km/h | Regen: $(F $rrH) mm | Sum: $(F $rrArr[$i]) mm$pvTip10 | Wolken: $(F $woP)%"
+  $tip="$($dt.ToString('ddd dd.MM. HH:mm',$de)) | Temp: $(F $t2)°C | Boden: $(F $t5)°C | Druck: $(F $prH) hPa | Wind: $wdH $(F $bo) km/h | Regen: $(F $rrH) mm | Sum: $(F $rrArr[$i]) mm | Decke: $(F ($sdMap[$dt.ToString('yyyy-MM-ddTHH')]) 1) cm$pvTip10 | Wolken: $(F $woP)%"
   $js="var c=document.getElementById('cl');c.setAttribute('x1','$gx');c.setAttribute('x2','$gx');c.style.display='inline';showTip('10',$gx,'$tip',$W)"
   [void]$hv.Append("<rect x='$([math]::Round($gx-$hw/2,1))' y='$y1' width='$hw' height='$($y4+$h4-$y1)' fill='transparent' pointer-events='all' onmouseover=`"$js`"/>")
  }
