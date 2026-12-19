@@ -27,7 +27,22 @@ try {
  $days=[ordered]@{}
  for($i=0;$i -lt $ts.Count;$i++){
   $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$d0=$dt.AddMinutes(-1).Date;$k=$d0.ToString('yyyy-MM-dd')
-  if(!$days.Contains($k)){$days[$k]=@{L=$d0.ToString('ddd dd.MM.',$de);R=0.0;S=0.0;So=0.0;Pv=0.0;Min=$null;Max=$null;Boe=$null;Wp=$null;Seen=@();WwT='';H=$false}}
+   $sdMap = @{}
+ try {
+  $omHost = 'api.' + 'open-meteo' + '.com'
+  $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
+  $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
+  $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
+  $sdJson = (curl -4 -sS --max-time 15 $sdUrl | ConvertFrom-Json)
+  $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
+  for($hi=0; $hi -lt $hT.Count; $hi++){
+   $vs = @()
+   if($hi -lt $hIfs.Count -and $null -ne $hIfs[$hi]){ $vs += ([double]$hIfs[$hi] * 100.0) }
+   if($hi -lt $hGfs.Count -and $null -ne $hGfs[$hi]){ $vs += ([double]$hGfs[$hi] * 100.0) }
+   if($vs.Count -gt 0){ $sdMap[([string]$hT[$hi]).Substring(0,13)] = [math]::Round((($vs | Measure-Object -Average).Average), 1) }
+  }
+ } catch {}
+   if(!$days.Contains($k)){$days[$k]=@{L=$d0.ToString('ddd dd.MM.',$de);R=0.0;S=0.0;So=0.0;Pv=0.0;Min=$null;Max=$null;Boe=$null;Wp=$null;Seen=@();WwT='';H=$false;Sd=$null}}
   $st=$days[$k];$t=At 'TTT' $i 'C';if($null -ne $t){if($null -eq $st.Min -or $t -lt $st.Min){$st.Min=$t};if($null -eq $st.Max -or $t -gt $st.Max){$st.Max=$t}}
   $b=(Fb @('FX1','FX3','FXh') $i 'W').V;if($null -ne $b -and ($null -eq $st.Boe -or $b -gt $st.Boe)){$st.Boe=$b}
   $wp=(Fb @('wwP','wwP3','wwPh') $i 'I').V;if($null -ne $wp -and ($null -eq $st.Wp -or $wp -gt $st.Wp)){$st.Wp=$wp}
@@ -570,7 +585,7 @@ try {
   [void]$sb.AppendLine("<tr><td class='t'>$($st.L)</td>"+
    "<td class='c'>$wDay</td><td>$(F $st.Min)</td>"+
    "<td>$(F $st.Max)</td><td>$(F $st.Boe)</td><td>$(F $st.Wp)</td>"+
-   "<td>$(F $rS)</td><td>$(F $sS2)</td><td>$(F $oS)</td>$pvTd</tr>")
+   "<td>$(F $rS)</td><td>$(F $sS2)</td><td>$(F $st.Sd)</td><td>$(F $oS)</td>$pvTd</tr>")
  }
 
 
@@ -579,7 +594,7 @@ try {
   "<th>Temp.<br>(&deg;C)</th><th>Boden<br>(&deg;C)</th>"+
   "<th class='c'>Wind</th><th>B&ouml;en<br>(km/h)</th>"+
   "<th>Druck<br>(hPa)</th><th>Sonne<br>(Min)</th><th>Regen<br>(mm)</th>"+
-  "<th>Schnee<br>(mm)</th><th>Regen<br>(%)</th><th>Schnee<br>(%)</th>"+
+  "<th>Schnee<br>(mm)</th><th>Decke<br>(cm)</th><th>Regen<br>(%)</th><th>Schnee<br>(%)</th>"+
   "<th>Gewitter<br>(%)</th><th>Glatteis<br>(%)</th>"+
   "<th>Nebel<br>(%)</th><th>Sicht<br>(km)</th><th>Wolken<br>(%)</th>"+
   "</tr></thead><tbody>")
