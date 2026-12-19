@@ -163,11 +163,7 @@ try {
   "<h3>Max. Mittelwind (km/h)</h3>$($gB.ToString())"+
   "<h3>Globalstrahlung (kWh/m&sup2; pro Tag)</h3>$($gSo.ToString())"+ "<h3>Bew&ouml;lkung Tagesmittel (% &bull; 0% = sonnig, 100% = bedeckt)</h3>$($gC.ToString())"+
   "<h3>16-Tage-Tabelle im Vergleich</h3><table><thead>"+
-  "<tr><th rowspan='2'>Tag</th><th rowspan='2' style='text-align:left'>Wetter</th><th rowspan='2'>Wind</th><th colspan='3'>Min (&deg;C)</th><th colspan='3'>Max (&deg;C)</th>"+
-  "<th colspan='3'>Niederschlag (mm)</th><th colspan='3'>Neuschnee (cm)</th><th colspan='2'>Schneedecke (cm)</th><th colspan='3'>Max Wind (km/h)</th><th colspan='3'>Sonne (h)</th><th colspan='3'>Wolken (%)</th><th rowspan='2'>PV (kWh)</th></tr><tr>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th>"+
-  "<th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th></tr></thead><tbody>")
+  "<tr><th rowspan='2'>Tag</th><th rowspan='2' style='text-align:left'>Wetter</th><th rowspan='2'>Wind</th><th colspan='3'>Min (&deg;C)</th><th colspan='3'>Max (&deg;C)</th><th colspan='3'>Niederschlag (mm)</th><th colspan='3'>Neuschnee (cm)</th><th colspan='2'>Schneedecke (cm)</th><th colspan='3'>Max Wind (km/h)</th><th colspan='3'>Sonne (h)</th><th colspan='3'>Wolken (%)</th><th rowspan='2'>PV (kWh)</th></tr><tr><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th><th>GFS</th><th>IFS</th><th>AI</th></tr></thead><tbody>")
  for($i=0;$i -lt $ds.Count;$i++){
   $dt=[datetime]::Parse($ds.GetValue($i))
   $rL=@((At $r0 $i),(At $r1 $i),(At $r2 $i))|?{$null -ne $_}; $rM=if($rL.Count -gt 0){($rL|measure -Average).Average}else{0}
