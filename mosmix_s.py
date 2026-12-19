@@ -358,50 +358,94 @@ for sid, cfg in STATIONS.items():
     def phase_report(title_lbl, sub_rows):
         if not sub_rows: return ""
         t_vals = [x[1] for x in sub_rows if x[1] is not None]
+        rh_vals = [x[2] for x in sub_rows if x[2] is not None]
+        pr_vals = [x[6] for x in sub_rows if x[6] is not None]
+        vis_vals = [x[15] for x in sub_rows if x[15] is not None]
+        cl_vals = [x[16] for x in sub_rows if x[16] is not None]
+        cl_low_p = max([x[17] for x in sub_rows if x[17] is not None] + [0.0])
         tmin_p, tmax_p = (min(t_vals), max(t_vals)) if t_vals else (None, None)
+        rh_avg = round(sum(rh_vals)/len(rh_vals)) if rh_vals else None
+        cl_avg = round(sum(cl_vals)/len(cl_vals)) if cl_vals else None
+        vis_min = min(vis_vals) if vis_vals else None
         rr_p = round(sum(x[8] for x in sub_rows), 1)
         sn_p = round(sum(x[9] for x in sub_rows), 1)
         so_p = round(sum(x[7] for x in sub_rows) / 60.0, 1)
-        fx_p = max([x[5] for x in sub_rows if x[5] is not None] + [0.0])
-        cl_low_p = max([x[17] for x in sub_rows if x[17] is not None] + [0.0])
         pv_p = round(sum(x[19] for x in sub_rows), 1)
-        w_list, wd_c = [], {}
+
+        max_fx, max_fx_h, wd_c, w_list = 0.0, "", {}, []
         for x in sub_rows:
             if x[18] != "-" and x[18] not in w_list: w_list.append(x[18])
             if x[3] != "-": wd_c[x[3]] = wd_c.get(x[3], 0) + 1
+            if x[5] is not None and x[5] > max_fx:
+                max_fx, max_fx_h = x[5], x[0].strftime("%H:%M")
+
         top_w = max(wd_c, key=wd_c.get) if wd_c else ""
-        w_desc = " &rarr; ".join(w_list[:3]).lower() if w_list else "wechselhaft"
-        if sn_p > 0 and rr_p > 0: n_desc = f"Es f&auml;llt Schneeregen bzw. Schnee ({f1(rr_p)} mm / {f1(sn_p)} mm)."
-        elif sn_p > 0: n_desc = f"Es f&auml;llt etwas Schnee ({f1(sn_p)} mm)."
-        elif rr_p >= 3.0: n_desc = f"Es f&auml;llt kr&auml;ftigerer Regen ({f1(rr_p)} mm)."
-        elif rr_p > 0: n_desc = f"Zeitweise f&auml;llt leichter Regen ({f1(rr_p)} mm)."
-        elif cl_low_p >= 80: n_desc = "Es bleibt weitgehend trocken, aus dichten tiefen Wolken ist aber lokal leichter Spr&uuml;h-/Nieselregen m&ouml;glich."
-        else: n_desc = "Es bleibt trocken."
-        so_desc = f" Die Sonne zeigt sich rund {f1(so_p)} Std." if so_p >= 0.4 else ""
-        pv_desc = f" PV-Ertrag: ca. <b>{f1(pv_p)} kWh</b>." if (cfg["kwp"] > 0 and pv_p >= 0.2) else ""
-        t_desc = f"Temperaturen zwischen <b>{f1(tmin_p)}&deg;</b> und <b>{f1(tmax_p)}&deg;C</b>." if tmin_p is not None else ""
-        w_wind = f" Wind meist aus {top_w} (B&ouml;en bis {f1(fx_p,0)} km/h)." if top_w else ""
-        return f"<div class='blk'><b>{title_lbl}:</b> Es wird {w_desc}. {n_desc}{so_desc} {t_desc}{w_wind}{pv_desc}</div>"
+        w_desc = " &rarr; ".join(w_list[:4]).lower() if w_list else "wechselhaft"
+
+        if sn_p > 0 and rr_p > 0:
+            n_desc = f"Es f&auml;llt verbreitet Schneeregen und Schnee (insgesamt rund {f1(rr_p)} mm Niederschlag, davon {f1(sn_p)} mm als Schnee)."
+        elif sn_p > 0:
+            n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Schnee (Neuschneemenge um {f1(sn_p)} mm)."
+        elif rr_p >= 4.0:
+            n_desc = f"Es zieht l&auml;nger anhaltender oder kr&auml;ftiger Regen durch (Regenmenge um {f1(rr_p)} mm)."
+        elif rr_p >= 0.8:
+            n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Regen (Regenmenge um {f1(rr_p)} mm)."
+        elif rr_p > 0:
+            n_desc = f"Vereinzelt f&auml;llt etwas leichter Regen oder Spr&uuml;hregen (geringe Menge um {f1(rr_p)} mm)."
+        elif cl_low_p >= 80:
+            n_desc = "Es bleibt weitgehend trocken, aus einer geschlossenen tiefen Wolkendecke ist aber lokal leichter Spr&uuml;h- bzw. Nieselregen m&ouml;glich."
+        else:
+            n_desc = "Es bleibt durchweg trocken."
+
+        sky_parts = []
+        if cl_avg is not None: sky_parts.append(f"mittlere Bew&ouml;lkung um {cl_avg} %")
+        if so_p >= 0.4: sky_parts.append(f"rund {f1(so_p)} Std. Sonnenschein")
+        sky_desc = f" ({', '.join(sky_parts)})." if sky_parts else "."
+
+        vis_desc = ""
+        if vis_min is not None and vis_min < 1.5:
+            vis_desc = f" Stellenweise tritt Nebel oder dichter Dunst auf (Sichtweite teils unter {f1(vis_min)} km)."
+        elif rh_avg is not None and rh_avg >= 90:
+            vis_desc = f" Die Luft ist mit rund {rh_avg} % relativer Feuchte sehr feucht."
+
+        t_desc = ""
+        if tmin_p is not None:
+            frost_hint = " Es herrscht leichter bis m&auml;&szlig;iger Frost." if tmax_p <= 0 else (" Lokal ist leichter Boden- oder Luftfrost m&ouml;glich." if tmin_p <= 0 else "")
+            t_desc = f" Die Temperaturen bewegen sich zwischen <b>{f1(tmin_p)} &deg;C</b> und <b>{f1(tmax_p)} &deg;C</b>.{frost_hint}"
+
+        w_wind = ""
+        if top_w:
+            w_art = "st&uuml;rmischer" if max_fx >= 60 else ("frischer bis starker" if max_fx >= 40 else "schwacher bis m&auml;&szlig;iger")
+            w_wind = f" Dazu weht {w_art} Wind aus <b>{top_w}</b> mit B&ouml;en bis <b>{f1(max_fx,0)} km/h</b> (Spitze gegen {max_fx_h} Uhr)."
+
+        pr_desc = ""
+        if len(pr_vals) >= 2:
+            diff_p = pr_vals[-1] - pr_vals[0]
+            trend_p = "steigend" if diff_p >= 2.0 else ("fallend" if diff_p <= -2.0 else "weitgehend gleichbleibend")
+            pr_desc = f" Der Luftdruck liegt bei {f1(pr_vals[-1],0)} hPa ({trend_p})."
+
+        pv_desc = f" Erwarteter PV-Ertrag in diesem Abschnitt: ca. <b>{f1(pv_p)} kWh</b>." if (cfg["kwp"] > 0 and pv_p >= 0.2) else ""
+
+        return f"<div class='blk'><div class='btitle'>{title_lbl}</div><div>Wettercharakter: {w_desc}{sky_desc} {n_desc}{vis_desc}{t_desc}{w_wind}{pr_desc}{pv_desc}</div></div>"
 
     f48 = fut[:48]
-    p_blocks = []
-    seen_days = []
+    p_blocks, seen_days = [], []
     for r in f48:
         dk = r[0].strftime("%Y-%m-%d")
         if dk not in seen_days: seen_days.append(dk)
     for idx_d, dk in enumerate(seen_days):
         dr = [r for r in f48 if r[0].strftime("%Y-%m-%d") == dk]
-        d_name = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else dr[0][0].strftime("%A %d.%m."))
-        morning = [r for r in dr if r[0].hour < 12]
+        d_name = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else dr[0][0].strftime("%A, %d.%m."))
+        early = [r for r in dr if r[0].hour < 6]
+        morning = [r for r in dr if 6 <= r[0].hour < 12]
         afternoon = [r for r in dr if 12 <= r[0].hour < 18]
         evening = [r for r in dr if r[0].hour >= 18]
-        if morning: p_blocks.append(phase_report(f"{d_name} Vormittag (bis 12 Uhr)", morning))
-        if afternoon: p_blocks.append(phase_report(f"{d_name} Nachmittag (12â€“18 Uhr)", afternoon))
-        if evening: p_blocks.append(phase_report(f"{d_name} Abend &amp; Nacht (ab 18 Uhr)", evening))
+        if early: p_blocks.append(phase_report(f"{d_name} &ndash; Fr&uuml;hstunden (00 bis 06 Uhr)", early))
+        if morning: p_blocks.append(phase_report(f"{d_name} &ndash; Vormittag (06 bis 12 Uhr)", morning))
+        if afternoon: p_blocks.append(phase_report(f"{d_name} &ndash; Nachmittag (12 bis 18 Uhr)", afternoon))
+        if evening: p_blocks.append(phase_report(f"{d_name} &ndash; Abend &amp; Nacht (18 bis 24 Uhr)", evening))
 
-    step3 = "".join(f"<div class='row'><b>{r[0].strftime('%a %H:%M')}</b> &bull; {r[18]} &bull; <b>{f1(r[1])}&deg;C</b> &bull; Wind {r[3]} {f1(r[5],0)} km/h" + (f" &bull; Regen {f1(r[8])} mm" if r[8]>0 else "") + (f" &bull; Schnee {f1(r[9])} mm" if r[9]>0 else "") + (f" &bull; PV {f1(r[19],1)} kW" if (cfg['kwp']>0 and r[19]>=0.2) else "") + "</div>" for r in f48 if r[0].hour % 3 == 0)
-
-    txt_html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>48h Textbericht {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:12px;font-size:15px;line-height:1.55;max-width:760px}}h2{{color:#1e3a8a;margin:4px 0}}h3{{color:#1e40af;margin:16px 0 8px;font-size:16px}}.blk{{background:#fff;border:1px solid #cbd5e1;border-left:4px solid #2563eb;padding:10px 12px;margin-bottom:8px;border-radius:6px}}.row{{background:#fff;border-bottom:1px solid #e2e8f0;padding:7px 10px;font-size:14px}}</style></head><body>{nav}<h2>48h-Textbericht &ndash; {cfg['name']}</h2><div style='font-size:13px;color:#475569;margin-bottom:10px'>DWD-Lauf: <b>{issue}</b> &bull; Stand: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{s_gef}{s_kamin}{pv_box}<h3>Ausf&uuml;hrlicher 48-Stunden-Ablauf</h3>{''.join(p_blocks)}<h3>Kompakter 3-Stunden-Takt (48h)</h3>{step3}</body></html>"
+    txt_html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>48h Textbericht {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:14px;font-size:15.5px;line-height:1.62;max-width:800px}}h2{{color:#1e3a8a;margin:4px 0}}h3{{color:#1e40af;margin:18px 0 10px;font-size:16.5px}}.sum{{background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:11px 14px;border-radius:6px;margin-bottom:14px}}.blk{{background:#fff;border:1px solid #cbd5e1;border-left:4px solid #2563eb;padding:11px 14px;margin-bottom:10px;border-radius:6px}}.btitle{{font-weight:700;color:#1e3a8a;margin-bottom:4px;font-size:15.5px}}</style></head><body>{nav}<h2>Ausf&uuml;hrlicher 48h-Textbericht &ndash; {cfg['name']}</h2><div style='font-size:13px;color:#475569;margin-bottom:12px'>Station: <b>{meta.get(sid, '')}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Stand: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div><div class='sum'>{s_gef}{s_kamin}{pv_box}</div><h3>Detaillierter Ablauf der n&auml;chsten 48 Stunden</h3>{''.join(p_blocks)}</body></html>"
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So "),("Monday","Montag"),("Tuesday","Dienstag"),("Wednesday","Mittwoch"),("Thursday","Donnerstag"),("Friday","Freitag"),("Saturday","Samstag"),("Sunday","Sonntag")]:
         txt_html = txt_html.replace(e, g)
     open(txt_out, "w", encoding="utf-8").write(txt_html)
