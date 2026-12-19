@@ -131,7 +131,7 @@ for sid, cfg in STATIONS.items():
         pv = pv_kw(dt, t2, rad, rr, wi, cfg["lat"], cfg["lon"], cfg["kwp"]); sd_cm = sd_map.get(dt.strftime("%Y-%m-%dT%H"))
         rows.append((dt,t2,rh,wd,ff,fx,pr,so,rr,sn,wp,ws,wt,wz,wm,vis,cl,cl_low,wt_txt,pv,sd_cm))
         dk = dt.strftime("%Y-%m-%d")
-        days.setdefault(dk, {"l":dt.strftime("%a %d.%m."),"min":99,"max":-99,"rr":0,"sn":0,"so":0,"pv":0,"fx":0,"wp":0,"ww":[]})
+        days.setdefault(dk, {"l":dt.strftime("%a %d.%m."),"min":99,"max":-99,"rr":0,"sn":0,"so":0,"pv":0,"fx":0,"wp":0,"sd":None,"ww":[]})
         dy = days[dk]
         if t2 is not None: dy["min"], dy["max"] = min(dy["min"],t2), max(dy["max"],t2)
         if fx is not None: dy["fx"] = max(dy["fx"],fx)
