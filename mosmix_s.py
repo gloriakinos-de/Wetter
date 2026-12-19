@@ -304,7 +304,7 @@ for sid, cfg in STATIONS.items():
         for kv in (0, round(pvm/2,1), pvm):
             yy3 = y3+h3-(kv/pvm)*h3
             svg.append(f"<text x='{L-6}' y='{yy3+4:.1f}' font-size='10.5' text-anchor='end' fill='#15803d'>{f1(kv,0)}kW</text>")
-    pt, pcl, ppv, pff, pfx, tips = [], [], [], [], [], []; sx = pw / max(1, len(g48)-1)
+    pt, pcl, ppv, pff, pfx, psd, tips = [], [], [], [], [], [], []; sx = pw / max(1, len(g48)-1); max_sd48 = max([r[-1] or 0.0 for r in g48] + [0.0]); sdm48 = max(5.0, math.ceil(max_sd48))
     for idx, r in enumerate(g48):
         gx = L + idx*sx
         wcol = '#3b82f6' if r[8]>0 else ('#facc15' if r[7]>=30 else ('#94a3b8' if (r[16] or 0)>=75 else '#bae6fd'))
@@ -322,6 +322,7 @@ for sid, cfg in STATIONS.items():
             ty = y1+h1-((r[1]-tmin)/(tmax-tmin))*h1
             pt.append(f"{gx:.1f},{ty:.1f}")
             if r[0].hour % 3 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y1+14,ty-5):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#b91c1c'>{f1(r[1])}&deg;</text>")
+        if max_sd48 > 0 and r[-1] is not None: psd.append(f"{gx:.1f},{y2+h2-(min(sdm48,r[-1])/sdm48)*h2:.1f}")
         if r[8] > 0:
             bh = min(h2, (r[8]/rrm)*h2); svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-bh:.1f}' width='12' height='{bh:.1f}' fill='#3b82f6' opacity='0.8'/>")
         if r[16] is not None: pcl.append(f"{gx:.1f},{y2+h2-(r[16]/100)*h2:.1f}")
@@ -336,6 +337,7 @@ for sid, cfg in STATIONS.items():
         tips.append(f"'{r[0].strftime('%a %d.%m. %H:%M')} | {r[18]} | Temp: {f1(r[1])}\u00b0| Feuchte: {f1(r[2],0)}% | Wind: {r[3]} {f1(r[4],0)}/{f1(r[5],0)} km/h | Regen: {f1(r[8])} mm | Sonne: {f1(r[7],0)} Min | Wolken: {f1(r[16],0)}%{pvs}'")
     if pt: svg.append(f"<polyline fill='none' stroke='#dc2626' stroke-width='2.5' points='{' '.join(pt)}'/>")
     if pcl: svg.append(f"<polyline fill='none' stroke='#64748b' stroke-width='1.8' points='{' '.join(pcl)}'/>")
+    if psd: svg.append(f"<polyline fill='none' stroke='#7c3aed' stroke-width='1.9' stroke-dasharray='4,3' points='{' '.join(psd)}'/><text x='{L+6}' y='{y2+13}' font-size='10' font-weight='700' fill='#7c3aed'>Decke bis {f1(max_sd48)} cm</text>")
     if pff: svg.append(f"<polyline fill='none' stroke='#0284c7' stroke-width='1.8' points='{' '.join(pff)}'/>")
     if pfx: svg.append(f"<polyline fill='none' stroke='#d97706' stroke-width='2.0' stroke-dasharray='4,2' points='{' '.join(pfx)}'/>")
     if ppv: svg.append(f"<polyline fill='none' stroke='#16a34a' stroke-width='2.5' points='{' '.join(ppv)}'/>")

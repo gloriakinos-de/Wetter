@@ -209,7 +209,7 @@ try {
   foreach($tv in @($t2,$t5)){if($null -ne $tv){if($tv -lt $taMin){$taMin=$tv};if($tv -gt $taMax){$taMax=$tv}}}
   $prH=At 'PPPP' $i 'P';if($null -ne $prH){if($prH -lt $paMin){$paMin=$prH};if($prH -gt $paMax){$paMax=$prH}}
   $bo=(Fb @('FX1','FX3','FXh') $i 'W').V;if($null -ne $bo -and $bo -gt $bm36){$bm36=$bo}
-  $rrH=(Fb @('RR1c','RR3c') $i '').V;if($null -ne $rrH -and $rrH -gt $rm36){$rm36=$rrH}
+  $sdV36=$sdMap[$dt.ToString('yyyy-MM-ddTHH')]; if($null -ne $sdV36 -and $sdV36 -gt $maxSd36){$maxSd36=$sdV36}; $rrH=(Fb @('RR1c','RR3c') $i '').V;if($null -ne $rrH -and $rrH -gt $rm36){$rm36=$rrH}
   $snH=(Fb @('RRS1c','RRS3c') $i '').V;if($null -ne $snH -and $snH -gt $rm36){$rm36=$snH}
  }
  $ta0=[math]::Floor(($taMin-1)/5)*5;$ta1=[math]::Ceiling(($taMax+1)/5)*5;if($ta1 -le $ta0){$ta1=$ta0+5}
@@ -217,18 +217,25 @@ try {
  $bm36=[math]::Ceiling($bm36/20)*20;$rm36=[math]::Ceiling($rm36/5)*5
  $pvMax36=if($pvKwp -gt 0){[math]::Max(4.0,[math]::Ceiling($pvKwp*0.85))}else{10.0}
  $g36=[Text.StringBuilder]::new()
+ `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
  [void]$g36.Append("<svg viewBox='0 0 $W $H36' style='width:100%;max-width:${W}px;height:auto;background:#fff;border:1px solid #cbd5e1;border-top:none;display:block'>")
  foreach($by in @(@($ya,$ha),@($yb,$hb),@($yc,$hc),@($yd,$hd))){
-  [void]$g36.Append("<rect x='$L' y='$($by[0])' width='$pw36' height='$($by[1])' fill='#fcfdff' stroke='#cbd5e1'/>")
+  `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<rect x='$L' y='$($by[0])' width='$pw36' height='$($by[1])' fill='#fcfdff' stroke='#cbd5e1'/>")
  }
  for($tv=$ta0;$tv -le $ta1;$tv+=5){
   $ty=[math]::Round($ya+$ha-(($tv-$ta0)/($ta1-$ta0)*$ha),1)
   $col=if($tv -eq 0){'#2563eb'}else{'#e2e8f0'};$swT=if($tv -eq 0){'1.2'}else{'1'}
-  [void]$g36.Append("<line x1='$L' y1='$ty' x2='$($W-$R)' y2='$ty' stroke='$col' stroke-width='$swT'/><text x='$($L-4)' y='$($ty+3)' font-size='9' text-anchor='end' fill='#334155'>$tv&deg;</text>")
+  `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<line x1='$L' y1='$ty' x2='$($W-$R)' y2='$ty' stroke='$col' stroke-width='$swT'/><text x='$($L-4)' y='$($ty+3)' font-size='9' text-anchor='end' fill='#334155'>$tv&deg;</text>")
  }
+ `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
  [void]$g36.Append("<text x='$($L-4)' y='$($yb+10)' font-size='9' text-anchor='end' fill='#1d4ed8'>${rm36}mm</text><text x='$($L-4)' y='$($yb+$hb)' font-size='9' text-anchor='end' fill='#1d4ed8'>0</text>")
+ `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
  [void]$g36.Append("<text x='$($W-$R+4)' y='$($yb+10)' font-size='9' fill='#15803d'>$pa1</text><text x='$($W-$R+4)' y='$($yb+$hb)' font-size='9' fill='#15803d'>$pa0</text>")
+ `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
  [void]$g36.Append("<text x='$($L-4)' y='$($yc+10)' font-size='9' text-anchor='end' fill='#ea580c'>${bm36}km/h</text><text x='$($L-4)' y='$($yc+$hc)' font-size='9' text-anchor='end' fill='#ea580c'>0</text>")
+ `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
  [void]$g36.Append("<text x='$($L-4)' y='$($yd+10)' font-size='9' text-anchor='end' fill='#475569'>100%</text><text x='$($L-4)' y='$($yd+$hd)' font-size='9' text-anchor='end' fill='#475569'>0%</text>")
 
 
@@ -280,18 +287,21 @@ try {
 
  
  $qT='';$q5='';$eHi36='';$eLo36='';$qN48='';$wlk48=[Text.StringBuilder]::new();$qPr='';$qB="$L,$($yc+$hc) ";$qF='';$qP='';$qZ='';$qW='';$qC='';$qM='';$qPv=''
- $hv36=[Text.StringBuilder]::new();$ar36=[Text.StringBuilder]::new();$lb36=[Text.StringBuilder]::new();$soD36=[ordered]@{}
+ $pSd36=''; $maxSd36=0.0;$hv36=[Text.StringBuilder]::new();$ar36=[Text.StringBuilder]::new();$lb36=[Text.StringBuilder]::new();$soD36=[ordered]@{}
  for($i=0;$i -lt $n36;$i++){
   $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$gx=[math]::Round($L+($i/$c36*$pw36),1)
   $dk36=$dt.AddMinutes(-1).ToString('yyyy-MM-dd')
   if(!$soD36.Contains($dk36)){$soD36[$dk36]=@{I0=$i;I1=$i;M=0.0;Pv=0.0}}
   $soD36[$dk36].I1=$i
   if($dt.Hour -eq 0){
-   [void]$g36.Append("<line x1='$gx' y1='$ya' x2='$gx' y2='$($yd+$hd)' stroke='#64748b' stroke-width='1.1'/><text x='$($gx+3)' y='11' font-size='11' font-weight='700' fill='#0f172a'>$($dt.ToString('ddd dd.MM.',$de))</text><text x='$gx' y='$($H36-6)' font-size='10' font-weight='700' text-anchor='middle' fill='#0f172a'>00</text>")
+   `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<line x1='$gx' y1='$ya' x2='$gx' y2='$($yd+$hd)' stroke='#64748b' stroke-width='1.1'/><text x='$($gx+3)' y='11' font-size='11' font-weight='700' fill='#0f172a'>$($dt.ToString('ddd dd.MM.',$de))</text><text x='$gx' y='$($H36-6)' font-size='10' font-weight='700' text-anchor='middle' fill='#0f172a'>00</text>")
   }elseif($dt.Hour % 3 -eq 0){
-   [void]$g36.Append("<line x1='$gx' y1='$ya' x2='$gx' y2='$($yd+$hd)' stroke='#e2e8f0' stroke-dasharray='2,2'/><text x='$gx' y='$($H36-6)' font-size='9.5' text-anchor='middle' fill='#475569'>$($dt.ToString('HH'))</text>")
+   `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<line x1='$gx' y1='$ya' x2='$gx' y2='$($yd+$hd)' stroke='#e2e8f0' stroke-dasharray='2,2'/><text x='$gx' y='$($H36-6)' font-size='9.5' text-anchor='middle' fill='#475569'>$($dt.ToString('HH'))</text>")
   }else{
-   [void]$g36.Append("<line x1='$gx' y1='$ya' x2='$gx' y2='$($yd+$hd)' stroke='#f8fafc'/>")
+   `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<line x1='$gx' y1='$ya' x2='$gx' y2='$($yd+$hd)' stroke='#f8fafc'/>")
   }
   $ddA=if($d['DD'] -and $i -lt $d['DD'].Count){$d['DD'][$i]}else{''}
   if(![string]::IsNullOrWhiteSpace($ddA) -and $ddA -ne '-'){
@@ -302,12 +312,15 @@ try {
   $lv48=@((At 'Nh' $i ''),(At 'Nm' $i ''),(At 'Nl' $i ''))
   for($k=0;$k -lt 3;$k++){if($null -ne $lv48[$k]){$ok=[math]::Round($lv48[$k]/100*8);$gr=245-$ok*21;$tc=if($ok -ge 6){"#fff"}else{"#1e293b"};[void]$wlk48.Append("<rect x='$([math]::Round($gx-9,1))' y='$(0+$k*16)' width='18' height='16' fill='rgb($gr,$gr,$gr)' stroke='#cbd5e1' stroke-width='0.4'/><text x='$gx' y='$(0+$k*16+12)' font-size='10' font-weight='600' text-anchor='middle' fill='$tc'>$ok</text>")}}
   if($dt.Hour -eq 0){[void]$wlk48.Append("<line x1='$gx' y1='0' x2='$gx' y2='122' stroke='#64748b'/><text x='$($gx+3)' y='11' font-size='10' font-weight='700' fill='#0f172a'>$($dt.ToString('ddd dd.MM.',$de))</text>")}
-  $t2=At 'TTT' $i 'C'; $et36=At 'E_TTT' $i ''; if($null -ne $t2 -and $null -ne $et36){$eHi36+="$gx,$([math]::Round($ya+$ha-(($t2+$et36-$ta0)/($ta1-$ta0)*$ha),1)) ";$eLo36="$gx,$([math]::Round($ya+$ha-(($t2-$et36-$ta0)/($ta1-$ta0)*$ha),1)) "+$eLo36}; if($null -ne $t2){$ty=[math]::Round($ya+$ha-(($t2-$ta0)/($ta1-$ta0)*$ha),1);$qT+="$gx,$ty ";if($dt.Hour % 3 -eq 0){[void]$g36.Append("<text x='$gx' y='$([math]::Max($ya+11,$ty-5))' font-size='9.5' font-weight='700' text-anchor='middle' fill='#dc2626'>$(F $t2)</text>")}}
+  $t2=At 'TTT' $i 'C'; $et36=At 'E_TTT' $i ''; if($null -ne $t2 -and $null -ne $et36){$eHi36+="$gx,$([math]::Round($ya+$ha-(($t2+$et36-$ta0)/($ta1-$ta0)*$ha),1)) ";$eLo36="$gx,$([math]::Round($ya+$ha-(($t2-$et36-$ta0)/($ta1-$ta0)*$ha),1)) "+$eLo36}; if($null -ne $t2){$ty=[math]::Round($ya+$ha-(($t2-$ta0)/($ta1-$ta0)*$ha),1);$qT+="$gx,$ty ";if($dt.Hour % 3 -eq 0){`n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<text x='$gx' y='$([math]::Max($ya+11,$ty-5))' font-size='9.5' font-weight='700' text-anchor='middle' fill='#dc2626'>$(F $t2)</text>")}}
   $t5=At 'T5cm' $i 'C';if($null -ne $t5){$q5+="$gx,$([math]::Round($ya+$ha-(($t5-$ta0)/($ta1-$ta0)*$ha),1)) "}
   $prH=At 'PPPP' $i 'P';if($null -ne $prH){$qPr+="$gx,$([math]::Round($yb+$hb-(($prH-$pa0)/($pa1-$pa0)*$hb),1)) "}
-  $rrH=(Fb @('RR1c','RR3c') $i '').V;$snH=(Fb @('RRS1c','RRS3c') $i '').V;$bw36=[math]::Max(12,[math]::Round($hw36*0.76,1))
-  if($rrH -gt 0){$bhR=[math]::Min($hb,[math]::Round($rrH/$rm36*$hb,1));[void]$g36.Append("<rect x='$([math]::Round($gx-$bw36/2,1))' y='$([math]::Round($yb+$hb-$bhR,1))' width='$bw36' height='$bhR' fill='#3b82f6' opacity='0.78'/><text x='$gx' y='$([math]::Max($yb+10,[math]::Round($yb+$hb-$bhR-2,1)))' font-size='9' font-weight='700' text-anchor='middle' fill='#1d4ed8'>$(F $rrH)</text>")}
-  if($snH -gt 0){$bhS=[math]::Min($hb,[math]::Round($snH/$rm36*$hb,1));[void]$g36.Append("<rect x='$([math]::Round($gx-$bw36/2,1))' y='$([math]::Round($yb+$hb-$bhS,1))' width='$bw36' height='$bhS' fill='#9333ea' opacity='0.82'/><text x='$gx' y='$([math]::Max($yb+10,[math]::Round($yb+$hb-$bhS-2,1)))' font-size='9' font-weight='700' text-anchor='middle' fill='#7e22ce'>$(F $snH)</text>")}
+  $sdV36=$sdMap[$dt.ToString('yyyy-MM-ddTHH')]; if($null -ne $sdV36 -and $sdV36 -gt $maxSd36){$maxSd36=$sdV36}; $rrH=(Fb @('RR1c','RR3c') $i '').V;$snH=(Fb @('RRS1c','RRS3c') $i '').V;$bw36=[math]::Max(12,[math]::Round($hw36*0.76,1))
+  if($rrH -gt 0){$bhR=[math]::Min($hb,[math]::Round($rrH/$rm36*$hb,1));`n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<rect x='$([math]::Round($gx-$bw36/2,1))' y='$([math]::Round($yb+$hb-$bhR,1))' width='$bw36' height='$bhR' fill='#3b82f6' opacity='0.78'/><text x='$gx' y='$([math]::Max($yb+10,[math]::Round($yb+$hb-$bhR-2,1)))' font-size='9' font-weight='700' text-anchor='middle' fill='#1d4ed8'>$(F $rrH)</text>")}
+  if($snH -gt 0){$bhS=[math]::Min($hb,[math]::Round($snH/$rm36*$hb,1));`n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<rect x='$([math]::Round($gx-$bw36/2,1))' y='$([math]::Round($yb+$hb-$bhS,1))' width='$bw36' height='$bhS' fill='#9333ea' opacity='0.82'/><text x='$gx' y='$([math]::Max($yb+10,[math]::Round($yb+$hb-$bhS-2,1)))' font-size='9' font-weight='700' text-anchor='middle' fill='#7e22ce'>$(F $snH)</text>")}
   $wpH=(Fb @('wwP','wwP3','wwPh') $i 'I').V;if($null -ne $wpH){$qP+="$gx,$([math]::Round($yb+$hb-($wpH/100*$hb),1)) "}
   $wzH=(Fb @('wwZ','wwZ3','wwZh') $i 'I').V
   if($null -ne $wzH){
@@ -324,7 +337,8 @@ try {
   $soM=At 'SunD1' $i 'M'
   if($null -ne $soM -and $soM -gt 0){
    $soD36[$dk36].M+=$soM;$sh=[math]::Min($hd,[math]::Round($soM*2.5/60*$hd,1));$sy=[math]::Round($yd+$hd-$sh,1)
-   [void]$g36.Append("<rect x='$([math]::Round($gx-$bw36/2,1))' y='$sy' width='$bw36' height='$sh' fill='#f59e0b' opacity='0.6'/>")
+   `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
+ [void]$g36.Append("<rect x='$([math]::Round($gx-$bw36/2,1))' y='$sy' width='$bw36' height='$sh' fill='#f59e0b' opacity='0.6'/>")
    [void]$lb36.Append("<text x='$gx' y='$([math]::Max($yd+35,$sy-2))' font-size='8.5' font-weight='700' text-anchor='middle' fill='#92400e'>${soM}m</text>")
   }
   if($pvKwp -gt 0){
@@ -355,6 +369,7 @@ try {
  }
  $qB+="$($W-$R),$($yc+$hc)"
  $pvPoly=if($pvKwp -gt 0){"<polyline fill='none' stroke='#16a34a' stroke-width='2.3' points='$qPv'/>"}else{""}
+ `n if($maxSd36 -gt 0){ $sdMaxS=[math]::Max(5,[math]::Ceiling($maxSd36)); $pSd36=''; for($k=0;$k -lt $c36;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$c36*$pw36),1); $gyS=[math]::Round($yb+$hb-([math]::Min($sdMaxS,$vS)/$sdMaxS*$hb),1); $pSd36+="$gxS,$gyS " } }; if($pSd36){ [void]$lb36.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd36'/><text x='$($W-$R-4)' y='$($yb+11)' font-size='9' font-weight='700' text-anchor='end' fill='#7c3aed'>Decke bis $(F $maxSd36) cm</text>") } }; 
  [void]$g36.Append("<polygon fill='#fdba74' opacity='0.5' points='$qB'/><polyline fill='none' stroke='#ea580c' stroke-width='1.5' points='$($qB.Substring($qB.IndexOf(' ')+1,$qB.LastIndexOf(' ')-$qB.IndexOf(' ')-1))'/>"+
   "<polyline fill='none' stroke='#7c2d12' stroke-width='1.6' points='$qF'/>$($ar36.ToString())"+
   "<polyline fill='none' stroke='#64748b' stroke-width='1.3' stroke-dasharray='3,2' points='$qP'/>"+
@@ -454,7 +469,7 @@ try {
  }
  $rrArr=New-Object double[] $ts.Count; $rrRun=0.0
  for($i=0;$i -lt $ts.Count;$i++){
-  $rStep=(Fb @('RR1c','RR3c') $i '').V; $sStep=(Fb @('RRS1c','RRS3c') $i '').V
+  $sdV10=$sdMap[$dt.ToString('yyyy-MM-ddTHH')]; if($null -ne $sdV10 -and $sdV10 -gt $maxSd10){$maxSd10=$sdV10}; $rStep=(Fb @('RR1c','RR3c') $i '').V; $sStep=(Fb @('RRS1c','RRS3c') $i '').V
   $addStep=[math]::Max($(if($null -ne $rStep){$rStep}else{0.0}),$(if($null -ne $sStep){$sStep}else{0.0}))
   $rrRun+=$addStep; $rrArr[$i]=[math]::Round($rrRun,1)
  }
@@ -493,7 +508,7 @@ try {
   $js="var c=document.getElementById('cl');c.setAttribute('x1','$gx');c.setAttribute('x2','$gx');c.style.display='inline';showTip('10',$gx,'$tip',$W)"
   [void]$hv.Append("<rect x='$([math]::Round($gx-$hw/2,1))' y='$y1' width='$hw' height='$($y4+$h4-$y1)' fill='transparent' pointer-events='all' onmouseover=`"$js`"/>")
  }
- $rxAx=$W-$R+4
+ $pSd10=''; $maxSd10=0.0;if($maxSd10 -gt 0){ $sdMax10=[math]::Max(5,[math]::Ceiling($maxSd10)); $pSd10=''; for($k=0;$k -lt $ts.Count;$k++){ $dtS=([datetimeoffset]::Parse($ts[$k])).ToLocalTime(); $vS=$sdMap[$dtS.ToString('yyyy-MM-ddTHH')]; if($null -ne $vS){ $gxS=[math]::Round($L+($k/$cnt*$pw),1); $gyS=[math]::Round($y2+$h2-([math]::Min($sdMax10,$vS)/$sdMax10*$h2),1); $pSd10+="$gxS,$gyS " } }; if($pSd10){ [void]$cumLb.Append("<polyline fill='none' stroke='#7c3aed' stroke-width='1.8' stroke-dasharray='4,3' points='$pSd10'/><text x='$($L+4)' y='$($y2+11)' font-size='9' font-weight='700' fill='#7c3aed'>Decke bis $(F $maxSd10) cm</text>") } }; $rxAx=$W-$R+4
  [void]$cumLb.Append("<text x='$rxAx' y='$($y2+10)' font-size='9' font-weight='700' fill='#1d4ed8'>$([math]::Round($rrCumMax,0))mm</text><text x='$rxAx' y='$([math]::Round($y2+$h2/2+3,1))' font-size='9' fill='#1d4ed8'>$([math]::Round($rrCumMax/2,0))</text><text x='$rxAx' y='$($y2+$h2)' font-size='9' fill='#1d4ed8'>0</text>")
  $pB+="$($W-$R),$($y3+$h3)"
  $pvPoly10=if($pvKwp -gt 0){"<polyline fill='none' stroke='#16a34a' stroke-width='2.0' points='$pPv10'/>"}else{""}
@@ -570,7 +585,7 @@ try {
   "<b style='color:#ea580c'>&#9608; Windb&ouml;en (km/h)</b></div><h3>Tageswerte</h3>"+
   "<table class='s'><thead><tr><th>Tag</th><th class='c'>Wetter (ww)</th>"+
   "<th>Min (&deg;C)</th><th>Max (&deg;C)</th><th>Max B&ouml;e (km/h)</th>"+
-  "<th>Regen (%)</th><th>Regen (mm)</th><th>Schnee (mm)</th>"+
+  "<th>Regen (%)</th><th>Regen (mm)</th><th>Schnee (mm)</th><th>Decke (cm)</th>"+
   "<th>Sonne (Std.)</th>$pvTh</tr></thead><tbody>")
  foreach($k in $days.Keys){
   $st=$days[$k];$rS=[math]::Round($st.R,1);$sS2=[math]::Round($st.S,1)
