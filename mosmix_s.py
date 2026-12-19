@@ -118,17 +118,131 @@ for sid, cfg in STATIONS.items():
 
     fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
     d_keys = sorted(days.keys())
-    d0 = days[d_keys[0]] if len(d_keys) > 0 else None
-    d1 = days[d_keys[1]] if len(d_keys) > 1 else None
-    def sum_txt(dy, lbl):
-        if not dy: return ""
-        w_s = " &rarr; ".join(dy["ww"][:4]) if dy["ww"] else "wechselhaft"
-        return f"<div><b>{lbl} ({dy['l']}):</b> {w_s} &bull; <b>{f1(dy['min'])}&deg; bis {f1(dy['max'])}&deg;C</b> &bull; B&ouml;en bis <b>{f1(dy['fx'],0)} km/h</b> &bull; Regen <b>{f1(dy['rr'])} mm</b> &bull; Sonne <b>{f1(dy['so'])} Std.</b></div>"
+    def day_report(dk, prefix, is_today):
+        if not dk or dk not in days: return ""
+        dy = days[dk]
+        d_rows = [r for r in rows if r[0].strftime("%Y-%m-%d") == dk]
+        w_morn, w_aft, r_types, r_phases, neb_phases = "", "", [], [], []
+        n_morn, n_aft, wd_cnt = [], [], {}
+        max_boe, max_rr_h, max_cl_low = 0.0, 0.0, 0.0
+        for r in d_rows:
+            dt, t2, rh, wd, ff, fx, pr, so, rr, sn, vis, cl, cl_low, wt_txt, pv = r
+            h = dt.hour
+            if cl is not None:
+                if 6 <= h <= 12: n_morn.append(cl)
+                if 13 <= h <= 19: n_aft.append(cl)
+            if cl_low is not None: max_cl_low = max(max_cl_low, cl_low)
+            ph = "fr&uuml;h" if h < 6 else ("vormittags" if h < 12 else ("nachmittags" if h < 18 else "abends/nachts"))
+            fut = (not is_today) or (dt >= now.replace(minute=0, second=0, microsecond=0))
+            if fut and ("Nebel" in wt_txt or (vis is not None and vis < 1.2)) and ph not in neb_phases:
+                neb_phases.append(ph)
+            if rr > max_rr_h: max_rr_h = rr
+            if fut and (rr > 0.05 or sn > 0.05) and ph not in r_phases:
+                r_phases.append(ph)
+            if wt_txt != "-":
+                if 6 <= h <= 12 and not w_morn: w_morn = wt_txt.lower()
+                if 13 <= h <= 18 and not w_aft: w_aft = wt_txt.lower()
+                if any(k in wt_txt for k in ("Spr&uuml;hregen","Regen","Starkregen","Schauer","Schneeregen","Glatteis","Gewitter")) and wt_txt not in r_types:
+                    r_types.append(wt_txt)
+            if wd != "-": wd_cnt[wd] = wd_cnt.get(wd, 0) + 1
+            if fx is not None and fx > max_boe: max_boe = fx
+
+        avg_m = sum(n_morn)/len(n_morn) if n_morn else None
+        avg_a = sum(n_aft)/len(n_aft) if n_aft else None
+        w_trend = ""
+        if avg_m is not None and avg_a is not None:
+            if (avg_a - avg_m) >= 25: w_trend = "zunehmende Bew&ouml;lkung"
+            elif (avg_m - avg_a) >= 25: w_trend = "zunehmende Auflockerung"
+
+        top_wd = max(wd_cnt, key=wd_cnt.get) if wd_cnt else ""
+        aus_wd = f" aus {top_wd}" if top_wd else ""
+        w_all = " sp&auml;ter ".join(dy["ww"][:4]).lower() if dy["ww"] else "wechselhaft"
+        use_split = (not is_today) or (now.hour < 13)
+        if use_split and w_morn and w_aft and w_trend and "nebel" not in w_morn and "nebel" not in w_aft:
+            verlauf = f"vormittags {w_morn}, nachmittags {w_trend} ({w_aft})"
+        elif use_split and w_morn and w_aft and w_morn != w_aft:
+            verlauf = f"vormittags {w_morn}, nachmittags {w_aft}"
+        elif use_split and w_morn and w_aft:
+            verlauf = f"ganzt&auml;gig {w_morn}"
+        elif use_split and w_morn:
+            verlauf = f"&uuml;berwiegend {w_morn}"
+        elif w_trend:
+            verlauf = f"im weiteren Verlauf {w_trend} ({w_all})"
+        else:
+            verlauf = f"im weiteren Verlauf {w_all}"
+        if neb_phases and "nebel" not in verlauf:
+            verlauf += f", {' und '.join(neb_phases)} neblig"
+
+        wann_rr = f"vor allem {' und '.join(r_phases)} " if 0 < len(r_phases) < 4 else ("ganzt&auml;gig " if len(r_phases) == 4 else "zeitweise ")
+        r_sum, s_sum = round(dy["rr"], 1), round(dy["sn"], 1)
+        r_joined = "/".join(r_types)
+        if "Glatteis" in r_joined:
+            n_str = f"Vorsicht: Es f&auml;llt {wann_rr}gefrierender Regen mit Glatteisgefahr ({f1(r_sum)} mm)."
+        elif r_sum > 0 and s_sum > 0:
+            n_str = f"Es f&auml;llt {wann_rr}teils Schneeregen, teils Schnee ({f1(r_sum)} mm Regen, {f1(s_sum)} mm Schnee)."
+        elif s_sum > 0:
+            n_str = f"Es f&auml;llt {wann_rr}etwas Schnee ({f1(s_sum)} mm)."
+        elif r_sum > 0:
+            if "Starkregen" in r_joined or max_rr_h >= 5.0:
+                n_str = f"Es f&auml;llt {wann_rr}kr&auml;ftiger Regen bzw. Starkregen ({f1(r_sum)} mm)."
+            elif "Gewitter" in r_joined:
+                n_str = f"Es ziehen {wann_rr}einzelne Gewitter mit kr&auml;ftigen Schauern durch ({f1(r_sum)} mm)."
+            elif "Schauer" in r_joined:
+                n_str = f"Es ziehen {wann_rr}einzelne Schauer durch ({f1(r_sum)} mm)."
+            elif "Spr&uuml;hregen" in r_joined and r_sum < 1.5:
+                n_str = f"Es f&auml;llt {wann_rr}leichter Spr&uuml;hregen ({f1(r_sum)} mm)."
+            elif r_sum < 0.6:
+                n_str = f"Vereinzelt f&auml;llt {wann_rr}etwas leichter Regen bzw. Nieselregen ({f1(r_sum)} mm)."
+            elif r_sum >= 8.0:
+                n_str = f"Es f&auml;llt {wann_rr}l&auml;nger anhaltender, ergiebiger Regen ({f1(r_sum)} mm)."
+            else:
+                n_str = f"Es f&auml;llt {wann_rr}leichter bis m&auml;&szlig;iger Regen ({f1(r_sum)} mm)."
+        elif max_cl_low >= 80:
+            n_str = "Es bleibt weitgehend trocken, aus dichten tiefen Wolken ist aber lokal leichter Spr&uuml;h-/Nieselregen m&ouml;glich."
+        else:
+            n_str = "Es bleibt weitgehend trocken."
+
+        so_str = f" Die Sonne scheint rund {f1(dy['so'])} Stunden." if dy["so"] >= 0.5 else ""
+        if max_boe >= 60: w_str = f"st&uuml;rmischem Wind{aus_wd} (B&ouml;en bis {f1(max_boe,0)} km/h)"
+        elif max_boe >= 40: w_str = f"frischem bis starkem Wind{aus_wd} (B&ouml;en bis {f1(max_boe,0)} km/h)"
+        else: w_str = f"schwachem bis m&auml;&szlig;igem Wind{aus_wd} (B&ouml;en bis {f1(max_boe,0)} km/h)"
+        t_str = f"Die Temperaturen gehen bis zur Nacht auf {f1(dy['min'])} &deg;C zur&uuml;ck." if (is_today and now.hour >= 15) else f"H&ouml;chstwerte um {f1(dy['max'])} &deg;C, nachts Tiefstwerte um {f1(dy['min'])} &deg;C."
+        return f"<div><b>{prefix} ({dy['l']}):</b> Es wird {verlauf}. {n_str}{so_str} Es weht {w_str}. {t_str}</div>"
+
+    s_heute = day_report(d_keys[0] if len(d_keys) > 0 else None, "Heute", True)
+    s_morgen = day_report(d_keys[1] if len(d_keys) > 1 else None, "Morgen", False)
+
+    gefahren, min_luft, max_boe36, boe_zeit, boe_wd, min_vis, neb_zeit = [], 99.0, 0.0, "", "", 99.0, ""
+    kamin_von, kamin_bis, kamin_grund = "", "", ""
+    for r in fut[:36]:
+        dt, t2, rh, wd, ff, fx, pr, so, rr, sn, vis, cl, cl_low, wt_txt, pv = r
+        hh = dt.strftime("%a %H:%M")
+        if t2 is not None and t2 < min_luft: min_luft = t2
+        if fx is not None and fx >= 50 and fx > max_boe36:
+            max_boe36, boe_zeit, boe_wd = fx, hh, (f" aus {wd}" if wd != "-" else "")
+        if vis is not None and vis < 1.0 and vis < min_vis:
+            min_vis, neb_zeit = vis, hh
+        if sid == "L409" and t2 is not None and ff is not None:
+            is_inv = (pr is not None and pr >= 1030 and ff <= 11 and ((rh is not None and rh >= 90) or (vis is not None and vis < 1.5)))
+            is_warm = (t2 >= 10.0 and ff <= 12)
+            if is_inv or is_warm:
+                if not kamin_von:
+                    kamin_von = hh
+                    kamin_grund = "Hochdruck-Inversion / Nebel &amp; schwacher Wind" if is_inv else "milde Luft &amp; schwacher Wind"
+                kamin_bis = hh
+    if min_luft <= 0:
+        gefahren.append(f"<b style='color:#1d4ed8'>Luftfrost bis {f1(min_luft)} &deg;C</b>")
+    if max_boe36 >= 50:
+        gefahren.append(f"<b style='color:#c2410c'>Starke bis st&uuml;rmische B&ouml;en bis {f1(max_boe36,0)} km/h{boe_wd}</b> (Spitze um {boe_zeit} Uhr)")
+    if min_vis < 1.0:
+        gefahren.append(f"<b style='color:#475569'>Dichter Nebel / Sichtweite unter {f1(min_vis)} km</b> (Schwerpunkt um {neb_zeit} Uhr)")
+    s_gef = f"<div style='margin-top:5px'><b>Gefahren-Check (n&auml;chste 36 Std.):</b> {' &bull; '.join(gefahren)}.</div>" if gefahren else "<div style='margin-top:5px'><b>Gefahren-Check (n&auml;chste 36 Std.):</b> Keine besonderen Wettergefahren (kein Frost oder Sturm) in Sicht.</div>"
+    s_kamin = f"<div style='margin-top:4px;color:#7c2d12'><b>Kaminzug-Check:</b> Lockfeuer im Edelstahlschornstein empfohlen ({kamin_von} &ndash; {kamin_bis} Uhr, {kamin_grund}).</div>" if kamin_von else ""
     pv_box = ""
-    if cfg["kwp"] > 0 and d0 and d1:
-        bat_pct = min(100, round((d1["pv"] / 18.0) * 100))
-        pv_box = f"<div style='margin-top:4px;color:#15803d'><b>PV-Prognose:</b> Heute ca. <b>{f1(d0['pv'])} kWh</b>, morgen ca. <b>{f1(d1['pv'])} kWh</b> (~<b>{bat_pct} %</b> Speicherladung).</div>"
-    box = f"<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:9px 12px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.55'>{sum_txt(d0,'Heute')}{sum_txt(d1,'Morgen')}{pv_box}</div>"
+    if cfg["kwp"] > 0 and len(d_keys) > 1:
+        bat_pct = min(100, round((days[d_keys[1]]["pv"] / 18.0) * 100))
+        pv_box = f"<div style='margin-top:5px;color:#15803d'><b>PV-Prognose:</b> Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh</b>, morgen ca. <b>{f1(days[d_keys[1]]['pv'])} kWh</b> (~<b>{bat_pct} %</b> Speicherladung).</div>"
+    box = f"<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:10px 14px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.6'>{s_heute}<div style='margin-top:4px'>{s_morgen}</div>{s_gef}{s_kamin}{pv_box}</div>"
     nav = "<div style='margin-bottom:8px'><a href='index.html' style='display:inline-block;padding:5px 10px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600;font-size:13px'>&larr; Wetter-Cockpit</a></div>"
     g48 = fut[:48]
     W, L, R = 1100, 62, 62; pw = W-L-R; y1,h1,y2,h2,y3,h3 = 34,185,240,120,382,115; H = y3+h3+34
@@ -205,7 +319,7 @@ for sid, cfg in STATIONS.items():
     svg.append("<g id='ttG' style='display:none;pointer-events:none'><rect id='ttR' x='0' y='36' width='225' height='108' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text id='tt1' x='8' y='54' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text id='tt2' x='8' y='71' font-size='11' fill='#0f172a'></text><text id='tt3' x='8' y='87' font-size='11' fill='#0f172a'></text><text id='tt4' x='8' y='103' font-size='11' fill='#0f172a'></text><text id='tt5' x='8' y='119' font-size='11' fill='#0f172a'></text><text id='tt6' x='8' y='135' font-size='11' font-weight='700' fill='#15803d'></text></g>")
     svg.append(f"<rect x='{L}' y='{y1-10}' width='{pw}' height='{y3+h3-y1+10}' fill='transparent' style='cursor:crosshair' onmousemove='mvS(evt)' ontouchmove='mvS(evt)' onmouseleave='document.getElementById(\"crs\").style.display=\"none\";document.getElementById(\"ttG\").style.display=\"none\"'/></svg>")
     leg = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne (Min)</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen (mm)</b> &nbsp; <b style='color:#64748b'>&#9473; Wolken (%)</b> &nbsp; <b style='color:#0284c7'>&#9473; Wind</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b>" + (" &nbsp; <b style='color:#16a34a'>&#9473; PV (kW)</b>" if cfg["kwp"]>0 else "") + "</div>"
-    hv = f"<div id='hvS' style='background:#eff6ff;border:1px solid #93c5fd;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;color:#1e3a8a'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Stundenwerte...</div><script>const tS=[{','.join(tips)}];function mvS(e){{const s=document.getElementById('svgS'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*(1100/r.width);let i=Math.round((x-62)/({pw}/Math.max(1,tS.length-1)));i=Math.max(0,Math.min(tS.length-1,i));const gx=62+i*({pw}/Math.max(1,tS.length-1)),c=document.getElementById('crs');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='block';const txt=tS[i];const d=document.createElement('textarea');d.innerHTML=txt;const cl=d.value;document.getElementById('hvS').textContent=cl;const pts=cl.split(' | '),g=document.getElementById('ttG'),bx=(gx>800?gx-235:gx+10);g.setAttribute('transform','translate('+bx+',0)');g.style.display='block';document.getElementById('tt1').textContent=(pts[0]||'')+' \u2013 '+(pts[1]||'');document.getElementById('tt2').textContent=(pts[2]||'')+' | '+(pts[3]||'');document.getElementById('tt3').textContent=pts[4]||'';document.getElementById('tt4').textContent=(pts[5]||'')+' | '+(pts[6]||'');document.getElementById('tt5').textContent=pts[7]||'';document.getElementById('tt6').textContent=pts[8]||'';}}</script>"
+    hv = f"<div id='hvS' style='position:sticky;left:0;white-space:normal;background:#eff6ff;border:1px solid #93c5fd;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;color:#1e3a8a'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Stundenwerte...</div><script>const tS=[{','.join(tips)}];function mvS(e){{const s=document.getElementById('svgS'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*(1100/r.width);let i=Math.round((x-62)/({pw}/Math.max(1,tS.length-1)));i=Math.max(0,Math.min(tS.length-1,i));const gx=62+i*({pw}/Math.max(1,tS.length-1)),c=document.getElementById('crs');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='block';const txt=tS[i];const d=document.createElement('textarea');d.innerHTML=txt;const cl=d.value;document.getElementById('hvS').textContent=cl;const pts=cl.split(' | '),g=document.getElementById('ttG'),bx=(gx>800?gx-235:gx+10);g.setAttribute('transform','translate('+bx+',0)');g.style.display='block';document.getElementById('tt1').textContent=(pts[0]||'')+' \u2013 '+(pts[1]||'');document.getElementById('tt2').textContent=(pts[2]||'')+' | '+(pts[3]||'');document.getElementById('tt3').textContent=pts[4]||'';document.getElementById('tt4').textContent=(pts[5]||'')+' | '+(pts[6]||'');document.getElementById('tt5').textContent=pts[7]||'';document.getElementById('tt6').textContent=pts[8]||'';}}</script>"
     gfx = f"{leg}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg)}</div>{hv}"
     d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
