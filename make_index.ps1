@@ -28,6 +28,7 @@ $html = @"
   a.btn:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
   a.radar { background: #f0fdf4; border-color: #86efac; color: #166534; }
   a.rev { background: #fefce8; border-color: #fde047; color: #854d0e; }
+  a.txt { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
   span.tag { font-size: 11px; font-weight: 500; color: #64748b; }
 </style>
 </head>
@@ -41,6 +42,7 @@ $html = @"
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="mosmix_s_driedorf.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">1h-Update</span></a>
+        <a class="btn txt" href="text_driedorf.html" target="_blank">48h-Textbericht (ohne Grafiken) <span class="tag">Mobil</span></a>
         <a class="btn" href="mosmix_driedorf_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uLdk" target="_blank">Regenradar Lahn-Dill <span class="tag">Live</span></a>
@@ -55,6 +57,7 @@ $html = @"
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="mosmix_s_gmain.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">1h-Update</span></a>
+        <a class="btn txt" href="text_gmain.html" target="_blank">48h-Textbericht (ohne Grafiken) <span class="tag">Mobil</span></a>
         <a class="btn" href="mosmix_gmain_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
         <a class="btn radar" href="$uBgl" target="_blank">Regenradar BGL <span class="tag">Live</span></a>
