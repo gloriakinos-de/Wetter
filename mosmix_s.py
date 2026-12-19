@@ -126,7 +126,7 @@ for sid, cfg in STATIONS.items():
         n_morn, n_aft, wd_cnt = [], [], {}
         max_boe, max_rr_h, max_cl_low = 0.0, 0.0, 0.0
         for r in d_rows:
-            dt, t2, rh, wd, ff, fx, pr, so, rr, sn, vis, cl, cl_low, wt_txt, pv = r
+            dt, t2, rh, wd, ff, fx, pr, so, rr, sn, _1, _2, _3, _4, _5, vis, cl, cl_low, wt_txt, pv = r
             h = dt.hour
             if cl is not None:
                 if 6 <= h <= 12: n_morn.append(cl)
@@ -215,7 +215,7 @@ for sid, cfg in STATIONS.items():
     gefahren, min_luft, max_boe36, boe_zeit, boe_wd, min_vis, neb_zeit = [], 99.0, 0.0, "", "", 99.0, ""
     kamin_von, kamin_bis, kamin_grund = "", "", ""
     for r in fut[:36]:
-        dt, t2, rh, wd, ff, fx, pr, so, rr, sn, vis, cl, cl_low, wt_txt, pv = r
+        dt, t2, rh, wd, ff, fx, pr, so, rr, sn, _1, _2, _3, _4, _5, vis, cl, cl_low, wt_txt, pv = r
         hh = dt.strftime("%a %H:%M")
         if t2 is not None and t2 < min_luft: min_luft = t2
         if fx is not None and fx >= 50 and fx > max_boe36:
