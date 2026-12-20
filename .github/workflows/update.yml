@@ -85,3 +85,93 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+name: Wetter Update
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Berlin
+      NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
+      NETATMO_CLIENT_SECRET: ${{ secrets.NETATMO_CLIENT_SECRET }}
+      NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bisherige Seiten und Rueckblicke aus Cache laden
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+          restore-keys: wetter-site-cache-
+
+      - name: Wetterdaten abrufen und HTML bauen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Path 'site' -Force | Out-Null
+
+          function Run-Retry($cmd) {
+            for ($i = 1; $i -le 3; $i++) {
+              try {
+                & ([ScriptBlock]::Create($cmd))
+                if ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) { return }
+              } catch {}
+              Write-Host "Versuch $i fehlgeschlagen, warte 6s..." -ForegroundColor Yellow
+              Start-Sleep -Seconds 6
+            }
+          }
+
+          Run-Retry './Mosmix_Driedorf.ps1'
+          Run-Retry './Mosmix_Gmain.ps1'
+          Run-Retry './Mosmix_Driedorf_kurz.ps1'
+          Run-Retry './Mosmix_Gmain_kurz.ps1'
+          Run-Retry './langfrist_Driedorf.ps1'
+          Run-Retry './Langfrist_Gmain.ps1'
+
+          $h = (Get-Date).Hour
+          if (($h -ge 5 -and $h -le 8) -or !(Test-Path 'site/rueckblick_04_driedorf.html')) {
+            if (Test-Path 'site/mosmix_driedorf.html') { Copy-Item 'site/mosmix_driedorf.html' 'site/rueckblick_04_driedorf.html' -Force }
+            if (Test-Path 'site/mosmix_gmain.html') { Copy-Item 'site/mosmix_gmain.html' 'site/rueckblick_04_gmain.html' -Force }
+          }
+          if (($h -ge 11 -and $h -le 13) -or !(Test-Path 'site/rueckblick_10_driedorf.html')) {
+            if (Test-Path 'site/mosmix_driedorf.html') { Copy-Item 'site/mosmix_driedorf.html' 'site/rueckblick_10_driedorf.html' -Force }
+            if (Test-Path 'site/mosmix_gmain.html') { Copy-Item 'site/mosmix_gmain.html' 'site/rueckblick_10_gmain.html' -Force }
+          }
+
+          python3 mosmix_s.py
+          ./make_index.ps1
+          python3 netatmo.py
+
+      - name: Alle Seiten im Cache sichern
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Kurze Pause fuer GitHub Pages API
+        shell: bash
+        run: sleep 5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
