@@ -359,6 +359,36 @@ for sid, cfg in STATIONS.items():
     html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So ")]: html=html.replace(e,g)
     open(cfg["out"], "w", encoding="utf-8").write(html)
+    cur_r = fut[0] if fut else (rows[-1] if rows else None)
+    if cur_r:
+        pv_info = f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>" if (cfg["kwp"] > 0 and d_keys) else ""
+        line1 = f"<b>{f1(cur_r[1])} &deg;C</b> &bull; {cur_r[18]} &bull; Wind {cur_r[3]} {f1(cur_r[4],0)} km/h{pv_info}"
+        alerts = []
+        for idx_d, dk in enumerate(d_keys[:3]):
+            lbl_d = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else "&Uuml;bermorgen")
+            dr = [x for x in fut if x[0].strftime("%Y-%m-%d") == dk]
+            if not dr: continue
+            sn_d = round(sum(x[9] for x in dr), 1)
+            rr_d = round(sum(x[8] for x in dr), 1)
+            fx_d = max([x[5] for x in dr if x[5] is not None] + [0.0])
+            tn_d = min([x[1] for x in dr if x[1] is not None] + [99.0])
+            if any("Glatteis" in x[18] for x in dr): alerts.append((1, f"&#9888; {lbl_d} Gefahr durch gefrierenden Regen / Glatteis!"))
+            if sn_d >= 5.0: alerts.append((2, f"&#9888; {lbl_d} Gefahr durch starken Schneefall ({f1(sn_d)} mm)!"))
+            elif sn_d >= 1.5: alerts.append((4, f"&#10052; {lbl_d} Schneefall ({f1(sn_d)} mm)"))
+            if fx_d >= 65: alerts.append((2, f"&#9888; {lbl_d} Sturmgefahr (B&ouml;en bis {f1(fx_d,0)} km/h)!"))
+            elif fx_d >= 50: alerts.append((4, f"&#128168; {lbl_d} st&uuml;rmische B&ouml;en bis {f1(fx_d,0)} km/h"))
+            if any("Gewitter" in x[18] for x in dr): alerts.append((3, f"&#9889; {lbl_d} Gewittergefahr!"))
+            if rr_d >= 20.0: alerts.append((3, f"&#127783; {lbl_d} Dauerregen ({f1(rr_d)} mm)"))
+            if tn_d <= -5.0: alerts.append((4, f"&#10052; {lbl_d} m&auml;&szlig;iger Frost bis {f1(tn_d)} &deg;C"))
+            elif tn_d <= 0.0: alerts.append((5, f"&#10052; {lbl_d} leichter Frost bis {f1(tn_d)} &deg;C"))
+        alerts.sort(key=lambda a: a[0])
+        if alerts:
+            top_a = alerts[0]
+            bg_a = "#fef2f2;border-color:#fca5a5;color:#991b1b" if top_a[0] <= 3 else "#fffbeb;border-color:#fcd34d;color:#92400e"
+            line2 = f"<div style='margin-top:5px;padding:4px 8px;border-radius:5px;border:1px solid;background:{bg_a};font-weight:700;font-size:12.5px'>{top_a[1]}</div>"
+        else:
+            line2 = "<div style='margin-top:5px;padding:4px 8px;border-radius:5px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px'>N&auml;chste 72h: Keine besonderen Wettergefahren</div>"
+        idx_boxes[cfg["name"]] = f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px'>{line1}{line2}</div>"
     txt_out = cfg["out"].replace("mosmix_s_", "text_")
     def phase_report(title_lbl, sub_rows):
         if not sub_rows: return ""
@@ -454,36 +484,6 @@ for sid, cfg in STATIONS.items():
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So "),("Monday","Montag"),("Tuesday","Dienstag"),("Wednesday","Mittwoch"),("Thursday","Donnerstag"),("Friday","Freitag"),("Saturday","Samstag"),("Sunday","Sonntag")]:
         txt_html = txt_html.replace(e, g)
     open(txt_out, "w", encoding="utf-8").write(txt_html)
-    cur_r = fut[0] if fut else (rows[-1] if rows else None)
-    if cur_r:
-        pv_info = f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>" if (cfg["kwp"] > 0 and d_keys) else ""
-        line1 = f"<b>{f1(cur_r[1])} &deg;C</b> &bull; {cur_r[18]} &bull; Wind {cur_r[3]} {f1(cur_r[4],0)} km/h{pv_info}"
-        alerts = []
-        for idx_d, dk in enumerate(d_keys[:3]):
-            lbl_d = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else "&Uuml;bermorgen")
-            dr = [x for x in fut if x[0].strftime("%Y-%m-%d") == dk]
-            if not dr: continue
-            sn_d = round(sum(x[9] for x in dr), 1)
-            rr_d = round(sum(x[8] for x in dr), 1)
-            fx_d = max([x[5] for x in dr if x[5] is not None] + [0.0])
-            tn_d = min([x[1] for x in dr if x[1] is not None] + [99.0])
-            if any("Glatteis" in x[18] for x in dr): alerts.append((1, f"&#9888; {lbl_d} Gefahr durch gefrierenden Regen / Glatteis!"))
-            if sn_d >= 5.0: alerts.append((2, f"&#9888; {lbl_d} Gefahr durch starken Schneefall ({f1(sn_d)} mm)!"))
-            elif sn_d >= 1.5: alerts.append((4, f"&#10052; {lbl_d} Schneefall ({f1(sn_d)} mm)"))
-            if fx_d >= 65: alerts.append((2, f"&#9888; {lbl_d} Sturmgefahr (B&ouml;en bis {f1(fx_d,0)} km/h)!"))
-            elif fx_d >= 50: alerts.append((4, f"&#128168; {lbl_d} st&uuml;rmische B&ouml;en bis {f1(fx_d,0)} km/h"))
-            if any("Gewitter" in x[18] for x in dr): alerts.append((3, f"&#9889; {lbl_d} Gewittergefahr!"))
-            if rr_d >= 20.0: alerts.append((3, f"&#127783; {lbl_d} Dauerregen ({f1(rr_d)} mm)"))
-            if tn_d <= -5.0: alerts.append((4, f"&#10052; {lbl_d} m&auml;&szlig;iger Frost bis {f1(tn_d)} &deg;C"))
-            elif tn_d <= 0.0: alerts.append((5, f"&#10052; {lbl_d} leichter Frost bis {f1(tn_d)} &deg;C"))
-        alerts.sort(key=lambda a: a[0])
-        if alerts:
-            top_a = alerts[0]
-            bg_a = "#fef2f2;border-color:#fca5a5;color:#991b1b" if top_a[0] <= 3 else "#fffbeb;border-color:#fcd34d;color:#92400e"
-            line2 = f"<div style='margin-top:5px;padding:4px 8px;border-radius:5px;border:1px solid;background:{bg_a};font-weight:700;font-size:12.5px'>{top_a[1]}</div>"
-        else:
-            line2 = "<div style='margin-top:5px;padding:4px 8px;border-radius:5px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px'>N&auml;chste 72h: Keine besonderen Wettergefahren</div>"
-        idx_boxes[cfg["name"]] = f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px'>{line1}{line2}</div>"
 
 if os.path.exists("site/index.html") and idx_boxes:
     idx_html = open("site/index.html", "r", encoding="utf-8").read()
