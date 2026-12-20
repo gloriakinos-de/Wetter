@@ -9,7 +9,7 @@ RTOK = os.environ.get("NETATMO_REFRESH_TOKEN", "").strip()
 
 TOKEN_CACHE = "site/.netatmo_token.json"
 if os.path.exists(TOKEN_CACHE):
-        try:
+    try:
         c = json.load(open(TOKEN_CACHE, "r", encoding="utf-8"))
         if c.get("refresh_token"):
             RTOK = c["refresh_token"].strip()
