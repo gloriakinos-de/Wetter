@@ -75,8 +75,8 @@ for dev in devices:
     co2 = dash_main.get("CO2")
     ts_utc = dash_main.get("time_utc")
 
-    temp_out, hum_out, rain_1h, rain_24h, gust_str = None, None, None, None, None
-    out_id = None
+    temp_out, hum_out, rain_1h, rain_24h, wind_str, gust_str = None, None, None, None, None, None
+    out_id, rain_id, wind_id = None, None, None
 
     for mod in dev.get("modules", []):
         mtype = mod.get("type", "")
@@ -87,9 +87,12 @@ for dev in devices:
             hum_out = md.get("Humidity")
             if md.get("time_utc"): ts_utc = md.get("time_utc")
         elif mtype == "NAModule3":
+            rain_id = mod.get("_id")
             rain_1h = md.get("sum_rain_1")
             rain_24h = md.get("sum_rain_24")
         elif mtype == "NAModule2":
+            wind_id = mod.get("_id")
+            wind_str = md.get("WindStrength")
             gust_str = md.get("GustStrength")
 
     t_str = datetime.fromtimestamp(ts_utc, TZ).strftime("%H:%M") if ts_utc else "-"
@@ -102,41 +105,52 @@ for dev in devices:
     if (not is_fav) and temp_in is not None:
         parts.append(f"Innen: {f1(temp_in)} &deg;C" + (f" ({int(co2)} ppm)" if co2 else ""))
 
-    live_cards[target] = (
-        f"<div style='background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px;color:#14532d'>"
-        f"<div style='font-size:11.5px;color:#166534;margin-bottom:2px'><b>Netatmo Live ({st_name})</b> &bull; Messung {t_str} Uhr</div>"
-        f"<div>{' &bull; '.join(parts)}</div></div>"
-    )
+    if (not is_fav) or (target == "Bayerisch Gmain" and target not in live_cards):
+        live_cards[target] = (
+            f"<div class='netatmo-live' style='background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px;color:#14532d'>"
+            f"<div style='font-size:11.5px;color:#166534;margin-bottom:2px'><b>Netatmo Live &ndash; {target}</b> &bull; Messung {t_str} Uhr</div>"
+            f"<div>{' &bull; '.join(parts)}</div></div>"
+        )
 
     if not is_fav:
         rows_hist = []
         try:
             beg = int(time.time()) - 14 * 86400
-            q_main = f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev['_id'])}&scale=1day&type=Pressure,Temperature&date_begin={beg}&optimize=false"
-            m_main = get_json(q_main).get("body", {})
-            m_out = {}
-            if out_id:
-                q_out = f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev['_id'])}&module_id={urllib.parse.quote(out_id)}&scale=1day&type=Temperature,min_temp,max_temp,Humidity&date_begin={beg}&optimize=false"
-                m_out = get_json(q_out).get("body", {})
-            all_ts = sorted(set(list(m_main.keys()) + list(m_out.keys())), reverse=True)
+            did = urllib.parse.quote(dev["_id"])
+            m_main = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=1day&type=Pressure,Temperature&date_begin={beg}&optimize=false").get("body", {})
+            m_out = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=1day&type=Temperature,min_temp,max_temp,Humidity&date_begin={beg}&optimize=false").get("body", {}) if out_id else {}
+            m_rain = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=1day&type=sum_rain&date_begin={beg}&optimize=false").get("body", {}) if rain_id else {}
+            m_wind = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=1day&type=WindStrength,GustStrength,max_wind_str&date_begin={beg}&optimize=false").get("body", {}) if wind_id else {}
+
+            all_ts = sorted(set(list(m_main.keys()) + list(m_out.keys()) + list(m_rain.keys()) + list(m_wind.keys())), reverse=True)
             for k in all_ts:
                 dt_s = datetime.fromtimestamp(int(k), TZ).strftime("%a %d.%m.%Y")
                 for e, g in [("Mon","Mo"),("Tue","Di"),("Wed","Mi"),("Thu","Do"),("Fri","Fr"),("Sat","Sa"),("Sun","So")]:
                     dt_s = dt_s.replace(e, g)
                 ov = m_out.get(k, [None, None, None, None])
                 mv = m_main.get(k, [None, None])
-                rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(ov[1])}</td><td>{f1(ov[2])}</td><td>{f1(ov[0])}</td><td>{f1(ov[3],0)}</td><td>{f1(mv[0],1)}</td><td>{f1(mv[1])}</td></tr>")
+                rv = m_rain.get(k, [None])
+                wv = m_wind.get(k, [None, None, None])
+                max_g = wv[2] if (len(wv) > 2 and wv[2] is not None) else (wv[1] if len(wv) > 1 else None)
+                rows_hist.append(
+                    f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
+                    f"<td>{f1(ov[1])}</td><td>{f1(ov[2])}</td><td>{f1(ov[0])}</td>"
+                    f"<td>{f1(ov[3],0)}</td><td>{f1(rv[0])}</td><td>{f1(max_g,0)}</td>"
+                    f"<td>{f1(mv[0],1)}</td><td>{f1(mv[1])}</td></tr>"
+                )
         except Exception as ex:
-            rows_hist.append(f"<tr><td colspan='7'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
+            rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
 
         hist_sections.append(
             f"<h3>Eigene Station: {st_name} ({target})</h3>"
-            f"<table><thead><tr><th style='text-align:left'>Tag</th><th>Min Au&szlig;en (&deg;C)</th><th>Max Au&szlig;en (&deg;C)</th><th>Schnitt (&deg;C)</th><th>Feuchte (%)</th><th>Druck (hPa)</th><th>Innen (&deg;C)</th></tr></thead>"
+            f"<table><thead><tr><th style='text-align:left'>Tag</th><th>Min (&deg;C)</th><th>Max (&deg;C)</th><th>Schnitt (&deg;C)</th><th>Feuchte (%)</th><th>Regen (mm)</th><th>Max B&ouml;e (km/h)</th><th>Druck (hPa)</th><th>Innen (&deg;C)</th></tr></thead>"
             f"<tbody>{''.join(rows_hist)}</tbody></table>"
         )
 
 if os.path.exists("site/index.html") and live_cards:
     idx = open("site/index.html", "r", encoding="utf-8").read()
+    import re
+    idx = re.sub(r"<div class='netatmo-live'.*?</div></div>\s*", "", idx)
     for tgt, card_html in live_cards.items():
         m = f"<h2>{tgt}</h2>"
         if m in idx:
@@ -146,7 +160,7 @@ if os.path.exists("site/index.html") and live_cards:
 now_s = datetime.now(TZ).strftime("%d.%m.%Y %H:%M Uhr")
 hist_html = (
     "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-    "<title>Netatmo Historie</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:860px}"
+    "<title>Netatmo Historie</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:920px}"
     "h2{color:#1e3a8a;margin:6px 0}h3{color:#1e40af;margin:16px 0 6px}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}"
     "th{background:#166534;color:#fff;padding:7px 9px;text-align:right}td{padding:6px 9px;text-align:right;border-bottom:1px solid #e2e8f0}"
     "tr:nth-child(even){background:#f8fafc}</style></head><body>"
