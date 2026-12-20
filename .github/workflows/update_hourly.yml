@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Europe/Berlin
+      NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
+      NETATMO_CLIENT_SECRET: ${{ secrets.NETATMO_CLIENT_SECRET }}
+      NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,68 +27,14 @@ jobs:
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
 
-      - name: Stuendlichen MOSMIX_S und Startseite aktualisieren
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-          ./make_index.ps1
-          python3 mosmix_s.py
-
-      - name: Alle Seiten im Cache sichern
-        uses: actions/cache/save@v4
-        with:
-          path: site
-          key: wetter-site-cache-${{ github.run_id }}
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
-
-      - name: Kurze Pause fuer GitHub Pages API
-        shell: bash
-        run: sleep 5
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-name: Wetter Stuendlich
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    env:
-      TZ: Europe/Berlin
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Bisherige Seiten und Rueckblicke aus Cache laden
-        uses: actions/cache/restore@v4
-        with:
-          path: site
-          key: wetter-site-cache-${{ github.run_id }}
-          restore-keys: wetter-site-cache-
-
-      - name: Stuendlichen MOSMIX_S und Startseite aktualisieren
+      - name: Stuendlichen MOSMIX_S, Netatmo und Startseite aktualisieren
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
           python3 mosmix_s.py
           ./make_index.ps1
+          python3 netatmo.py
 
       - name: Alle Seiten im Cache sichern
         uses: actions/cache/save@v4
