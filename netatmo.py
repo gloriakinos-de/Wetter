@@ -130,13 +130,13 @@ for dev in devices:
         if gust_str is not None: rec["gust"] = int(gust_str) if rec["gust"] is None else max(rec["gust"], int(gust_str))
         g_data[dk] = rec
         json.dump({k: g_data[k] for k in sorted(g_data.keys())[-14:]}, open(g_cache, "w", encoding="utf-8"))
-            rows_hist = []
+        rows_hist = []
         for k in sorted(g_data.keys(), reverse=True):
             r = g_data[k]; dt_s = datetime.strptime(k, "%Y-%m-%d").strftime("%d.%m.%Y")
             t_avg = (sum(r["temps"])/len(r["temps"])) if r.get("temps") else None
             rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(r.get('min'))}</td><td>{f1(r.get('max'))}</td><td>{f1(t_avg)}</td><td>{f1(r.get('hum'),0)}</td><td>{f1(r.get('rain'))}</td><td>{f1(r.get('gust'),0)}</td><td>{f1(r.get('press'),1)}</td></tr>")
     else:
-        rows_hist = []
+    rows_hist = []
         try:
         beg = int(time.time()) - 14 * 86400
         did = urllib.parse.quote(dev["_id"])
