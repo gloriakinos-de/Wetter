@@ -32,6 +32,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
+          ./make_index.ps1
           python3 netatmo.py
 
       - name: Seiten im Cache sichern
