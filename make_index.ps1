@@ -106,6 +106,7 @@ $html = @"
         <a class="btn radar" href="$uNetHome" target="_blank">Netatmo Dashboard <span class="tag">Login</span></a>
         <a class="btn rev" href="rueckblick_04_driedorf.html" target="_blank">R&uuml;ckblick 04-Uhr-Lauf <span class="tag">Vergleich</span></a>
         <a class="btn rev" href="rueckblick_10_driedorf.html" target="_blank">R&uuml;ckblick 10-Uhr-Lauf <span class="tag">Vergleich</span></a>
+        <a class="btn radar" href="netatmo_historie.html" target="_blank">Netatmo Historie (14 Tage) <span class="tag">Archiv</span></a>
       </div>
     </div>
     <div class="card">
