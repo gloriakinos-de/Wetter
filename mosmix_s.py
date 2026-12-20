@@ -109,6 +109,7 @@ with zipfile.ZipFile(KMZ) as zf:
                 if len(found) == len(STATIONS): break
 
 now = datetime.now(TZ)
+idx_boxes = {}
 for sid, cfg in STATIONS.items():
     if sid not in found: continue
     d = found[sid]; sd_map = get_snow_depth(cfg["lat"], cfg["lon"])
@@ -454,96 +455,9 @@ for sid, cfg in STATIONS.items():
         txt_html = txt_html.replace(e, g)
     open(txt_out, "w", encoding="utf-8").write(txt_html)
     cur_r = fut[0] if fut else (rows[-1] if rows else None)
-    if cur_r and os.path.exists("site/index.html"):
-        pv_info = f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>" if (cfg["kwp"] > 0 and d_keys) else ""
-        line1 = f"<b>{f1(cur_r[1])} &deg;C</b> &bull; {cur_r[18]} &bull; Wind {cur_r[3]} {f1(cur_r[4],0)} km/h{pv_info}"
-        alerts = []
-        for idx_d, dk in enumerate(d_keys[:3]):
-            lbl_d = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else "&Uuml;bermorgen")
-            dr = [x for x in fut if x[0].strftime("%Y-%m-%d") == dk]
-            if not dr: continue
-            sn_d = round(sum(x[9] for x in dr), 1)
-            rr_d = round(sum(x[8] for x in dr), 1)
-            fx_d = max([x[5] for x in dr if x[5] is not None] + [0.0])
-            tn_d = min([x[1] for x in dr if x[1] is not None] + [99.0])
-            if any("Glatteis" in x[18] for x in dr): alerts.append((1, f"&#9888; {lbl_d} Gefahr durch gefrierenden Regen / Glatteis!"))
-            if sn_d >= 5.0: alerts.append((2, f"&#9888; {lbl_d} Gefahr durch starken Schneefall ({f1(sn_d)} mm)!"))
-            elif sn_d >= 1.5: alerts.append((4, f"&#10052; {lbl_d} Schneefall ({f1(sn_d)} mm)"))
-            if fx_d >= 65: alerts.append((2, f"&#9888; {lbl_d} Sturmgefahr (B&ouml;en bis {f1(fx_d,0)} km/h)!"))
-            elif fx_d >= 50: alerts.append((4, f"&#128168; {lbl_d} st&uuml;rmische B&ouml;en bis {f1(fx_d,0)} km/h"))
-            if any("Gewitter" in x[18] for x in dr): alerts.append((3, f"&#9889; {lbl_d} Gewittergefahr!"))
-            if rr_d >= 20.0: alerts.append((3, f"&#127783; {lbl_d} Dauerregen ({f1(rr_d)} mm)"))
-            if tn_d <= -5.0: alerts.append((4, f"&#10052; {lbl_d} m&auml;&szlig;iger Frost bis {f1(tn_d)} &deg;C"))
-            elif tn_d <= 0.0: alerts.append((5, f"&#10052; {lbl_d} leichter Frost bis {f1(tn_d)} &deg;C"))
-        alerts.sort(key=lambda a: a[0])
-        if alerts:
-            top_a = alerts[0]
-            bg_a = "#fef2f2;border-color:#fca5a5;color:#991b1b" if top_a[0] <= 3 else "#fffbeb;border-color:#fcd34d;color:#92400e"
-            line2 = f"<div style='margin-top:5px;padding:4px 8px;border-radius:5px;border:1px solid;background:{bg_a};font-weight:700;font-size:12.5px'>{top_a[1]}</div>"
-        else:
-            line2 = "<div style='margin-top:5px;padding:4px 8px;border-radius:5px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px'>N&auml;chste 72h: Keine besonderen Wettergefahren</div>"
-        box_idx = f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px'>{line1}{line2}</div>"
-        idx_html = open("site/index.html", "r", encoding="utf-8").read()
-        marker = f"<h2>{cfg['name']}</h2>"
-        if marker in idx_html:
-            idx_html = idx_html.replace(marker, marker + "\n      " + box_idx, 1)
-            open("site/index.html", "w", encoding="utf-8").write(idx_html)
-    # --- Live-Vorschau & 72h-Gefahren-Einzeiler in site/index.html eintragen ---
-    cur_r = fut[0] if fut else (rows[-1] if rows else None)
     if cur_r:
         pv_info = f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>" if (cfg["kwp"] > 0 and d_keys) else ""
         line1 = f"<b>{f1(cur_r[1])} &deg;C</b> &bull; {cur_r[18]} &bull; Wind {cur_r[3]} {f1(cur_r[4],0)} km/h{pv_info}"
-
-        alerts = []
-        for idx_d, dk in enumerate(d_keys[:3]):
-            lbl_d = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else "Ãœbermorgen")
-            dr = [x for x in fut if x[0].strftime("%Y-%m-%d") == dk]
-            if not dr: continue
-            sn_d = round(sum(x[9] for x in dr), 1)
-            rr_d = round(sum(x[8] for x in dr), 1)
-            fx_d = max([x[5] for x in dr if x[5] is not None] + [0.0])
-            tn_d = min([x[1] for x in dr if x[1] is not None] + [99.0])
-            has_glatt = any("Glatteis" in x[18] for x in dr)
-            has_gew = any("Gewitter" in x[18] for x in dr)
-            if has_glatt:
-                alerts.append((1, f"&#9888; {lbl_d} Gefahr durch gefrierenden Regen / Glatteis!"))
-            if sn_d >= 5.0:
-                alerts.append((2, f"&#9888; {lbl_d} Gefahr durch starken Schneefall ({f1(sn_d)} mm)!"))
-            elif sn_d >= 1.5:
-                alerts.append((4, f"&#10052; {lbl_d} Schneefall ({f1(sn_d)} mm)"))
-            if fx_d >= 65:
-                alerts.append((2, f"&#9888; {lbl_d} Sturmgefahr (BÃ¶en bis {f1(fx_d,0)} km/h)!"))
-            elif fx_d >= 50:
-                alerts.append((4, f"&#128168; {lbl_d} stÃ¼rmische BÃ¶en bis {f1(fx_d,0)} km/h"))
-            if has_gew:
-                alerts.append((3, f"&#9889; {lbl_d} Gewittergefahr!"))
-            if rr_d >= 20.0:
-                alerts.append((3, f"&#127783; {lbl_d} Dauerregen ({f1(rr_d)} mm)"))
-            if tn_d <= -5.0:
-                alerts.append((4, f"&#10052; {lbl_d} mÃ¤ÃŸiger Frost bis {f1(tn_d)} Â°C"))
-            elif tn_d <= 0.0:
-                alerts.append((5, f"&#10052; {lbl_d} leichter Frost bis {f1(tn_d)} Â°C"))
-
-        alerts.sort(key=lambda a: a[0])
-        if alerts:
-            top_a = alerts[0]
-            bg_a = "#fef2f2;border-color:#fca5a5;color:#991b1b" if top_a[0] <= 3 else "#fffbeb;border-color:#fcd34d;color:#92400e"
-            line2 = f"<div style='margin-top:5px;padding:4px 8px;border-radius:5px;border:1px solid;background:{bg_a};font-weight:700;font-size:12.5px'>{top_a[1]}</div>"
-        else:
-            line2 = "<div style='margin-top:5px;padding:4px 8px;border-radius:5px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px'>NÃ¤chste 72h: Keine besonderen Wettergefahren</div>"
-
-        box_idx = f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px'>{line1}{line2}</div>"
-        if os.path.exists("site/index.html"):
-            idx_html = open("site/index.html", "r", encoding="utf-8").read()
-            marker = f"<h2>{cfg['name']}</h2>"
-            if marker in idx_html:
-                idx_html = idx_html.replace(marker, marker + "\n      " + box_idx, 1)
-                open("site/index.html", "w", encoding="utf-8").write(idx_html)
-
-    cur_r = fut[0] if fut else (rows[-1] if rows else None)
-    if cur_r and os.path.exists("site/index.html"):
-        pv_info = f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>" if (cfg["kwp"] > 0 and d_keys) else ""
-        line1 = f"<b>{f1(cur_r[1])} &deg;C</b> &bull; {cur_r[18]} &bull; Wind {cur_r[3]} {f1(cur_r[4],0)} km/h{pv_info}"
         alerts = []
         for idx_d, dk in enumerate(d_keys[:3]):
             lbl_d = "Heute" if idx_d == 0 else ("Morgen" if idx_d == 1 else "&Uuml;bermorgen")
@@ -569,9 +483,12 @@ for sid, cfg in STATIONS.items():
             line2 = f"<div style='margin-top:5px;padding:4px 8px;border-radius:5px;border:1px solid;background:{bg_a};font-weight:700;font-size:12.5px'>{top_a[1]}</div>"
         else:
             line2 = "<div style='margin-top:5px;padding:4px 8px;border-radius:5px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12px'>N&auml;chste 72h: Keine besonderen Wettergefahren</div>"
-        box_idx = f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px'>{line1}{line2}</div>"
-        idx_html = open("site/index.html", "r", encoding="utf-8").read()
-        marker = f"<h2>{cfg['name']}</h2>"
+        idx_boxes[cfg["name"]] = f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px'>{line1}{line2}</div>"
+
+if os.path.exists("site/index.html") and idx_boxes:
+    idx_html = open("site/index.html", "r", encoding="utf-8").read()
+    for st_name, b_html in idx_boxes.items():
+        marker = f"<h2>{st_name}</h2>"
         if marker in idx_html:
-            idx_html = idx_html.replace(marker, marker + "\n      " + box_idx, 1)
-            open("site/index.html", "w", encoding="utf-8").write(idx_html)
+            idx_html = idx_html.replace(marker, marker + "\n      " + b_html, 1)
+    open("site/index.html", "w", encoding="utf-8").write(idx_html)
