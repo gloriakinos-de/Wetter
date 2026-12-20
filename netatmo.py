@@ -1,0 +1,158 @@
+import os, json, time, urllib.request, urllib.parse
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Europe/Berlin")
+CID = os.environ.get("NETATMO_CLIENT_ID", "").strip()
+CSEC = os.environ.get("NETATMO_CLIENT_SECRET", "").strip()
+RTOK = os.environ.get("NETATMO_REFRESH_TOKEN", "").strip()
+
+TOKEN_CACHE = "site/.netatmo_token.json"
+if os.path.exists(TOKEN_CACHE):
+    try:
+        c = json.load(open(TOKEN_CACHE, "r", encoding="utf-8"))
+        if c.get("refresh_token"):
+            RTOK = c["refresh_token"].strip()
+    except Exception:
+        pass
+
+if not (CID and CSEC and RTOK):
+    print("Netatmo Secrets fehlen - ueberspringe Netatmo.")
+    raise SystemExit(0)
+
+def post_form(url, data):
+    body = urllib.parse.urlencode(data).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+try:
+    host = "api." + "netatmo" + ".com"
+    tok = post_form(f"https://{host}/oauth2/token", {
+        "grant_type": "refresh_token",
+        "refresh_token": RTOK,
+        "client_id": CID,
+        "client_secret": CSEC
+    })
+except Exception as e:
+    print("Netatmo Token-Fehler:", e)
+    raise SystemExit(0)
+
+access_token = tok.get("access_token")
+new_refresh = tok.get("refresh_token", RTOK)
+os.makedirs("site", exist_ok=True)
+json.dump({"refresh_token": new_refresh, "updated": datetime.now(TZ).isoformat()}, open(TOKEN_CACHE, "w", encoding="utf-8"))
+
+def get_json(url):
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {access_token}"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+st_data = get_json(f"https://{host}/api/getstationsdata?get_favorites=true")
+devices = st_data.get("body", {}).get("devices", [])
+if not devices:
+    print("Keine Netatmo-Stationen gefunden.")
+    raise SystemExit(0)
+
+def f1(v, d=1):
+    if v is None: return "-"
+    return f"{round(float(v), d):.{d}f}".replace(".", ",")
+
+live_cards = {}
+hist_sections = []
+
+for dev in devices:
+    st_name = dev.get("station_name") or dev.get("home_name") or "Netatmo"
+    is_fav = bool(dev.get("favorite", False))
+    place = dev.get("place", {})
+    loc = place.get("location", [0, 0])
+    lon, lat = (loc[0], loc[1]) if len(loc) >= 2 else (0, 0)
+    target = "Driedorf" if abs(lat - 50.63) < 1.5 else ("Bayerisch Gmain" if abs(lat - 47.72) < 1.5 else "Driedorf")
+
+    dash_main = dev.get("dashboard_data", {})
+    press = dash_main.get("Pressure")
+    temp_in = dash_main.get("Temperature")
+    co2 = dash_main.get("CO2")
+    ts_utc = dash_main.get("time_utc")
+
+    temp_out, hum_out, rain_1h, rain_24h, gust_str = None, None, None, None, None
+    out_id = None
+
+    for mod in dev.get("modules", []):
+        mtype = mod.get("type", "")
+        md = mod.get("dashboard_data", {})
+        if mtype == "NAModule1":
+            out_id = mod.get("_id")
+            temp_out = md.get("Temperature")
+            hum_out = md.get("Humidity")
+            if md.get("time_utc"): ts_utc = md.get("time_utc")
+        elif mtype == "NAModule3":
+            rain_1h = md.get("sum_rain_1")
+            rain_24h = md.get("sum_rain_24")
+        elif mtype == "NAModule2":
+            gust_str = md.get("GustStrength")
+
+    t_str = datetime.fromtimestamp(ts_utc, TZ).strftime("%H:%M") if ts_utc else "-"
+    parts = []
+    if temp_out is not None: parts.append(f"Au&szlig;en: <b>{f1(temp_out)} &deg;C</b>")
+    if hum_out is not None: parts.append(f"Feuchte: <b>{int(hum_out)} %</b>")
+    if press is not None: parts.append(f"Druck: <b>{f1(press,1)} hPa</b>")
+    if rain_24h is not None: parts.append(f"Regen 24h: <b>{f1(rain_24h)} mm</b>")
+    if gust_str is not None: parts.append(f"B&ouml;en: <b>{int(gust_str)} km/h</b>")
+    if (not is_fav) and temp_in is not None:
+        parts.append(f"Innen: {f1(temp_in)} &deg;C" + (f" ({int(co2)} ppm)" if co2 else ""))
+
+    live_cards[target] = (
+        f"<div style='background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:8px 10px;margin-bottom:10px;font-size:13px;color:#14532d'>"
+        f"<div style='font-size:11.5px;color:#166534;margin-bottom:2px'><b>Netatmo Live ({st_name})</b> &bull; Messung {t_str} Uhr</div>"
+        f"<div>{' &bull; '.join(parts)}</div></div>"
+    )
+
+    if not is_fav:
+        rows_hist = []
+        try:
+            beg = int(time.time()) - 14 * 86400
+            q_main = f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev['_id'])}&scale=1day&type=Pressure,Temperature&date_begin={beg}&optimize=false"
+            m_main = get_json(q_main).get("body", {})
+            m_out = {}
+            if out_id:
+                q_out = f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev['_id'])}&module_id={urllib.parse.quote(out_id)}&scale=1day&type=Temperature,min_temp,max_temp,Humidity&date_begin={beg}&optimize=false"
+                m_out = get_json(q_out).get("body", {})
+            all_ts = sorted(set(list(m_main.keys()) + list(m_out.keys())), reverse=True)
+            for k in all_ts:
+                dt_s = datetime.fromtimestamp(int(k), TZ).strftime("%a %d.%m.%Y")
+                for e, g in [("Mon","Mo"),("Tue","Di"),("Wed","Mi"),("Thu","Do"),("Fri","Fr"),("Sat","Sa"),("Sun","So")]:
+                    dt_s = dt_s.replace(e, g)
+                ov = m_out.get(k, [None, None, None, None])
+                mv = m_main.get(k, [None, None])
+                rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(ov[1])}</td><td>{f1(ov[2])}</td><td>{f1(ov[0])}</td><td>{f1(ov[3],0)}</td><td>{f1(mv[0],1)}</td><td>{f1(mv[1])}</td></tr>")
+        except Exception as ex:
+            rows_hist.append(f"<tr><td colspan='7'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
+
+        hist_sections.append(
+            f"<h3>Eigene Station: {st_name} ({target})</h3>"
+            f"<table><thead><tr><th style='text-align:left'>Tag</th><th>Min Au&szlig;en (&deg;C)</th><th>Max Au&szlig;en (&deg;C)</th><th>Schnitt (&deg;C)</th><th>Feuchte (%)</th><th>Druck (hPa)</th><th>Innen (&deg;C)</th></tr></thead>"
+            f"<tbody>{''.join(rows_hist)}</tbody></table>"
+        )
+
+if os.path.exists("site/index.html") and live_cards:
+    idx = open("site/index.html", "r", encoding="utf-8").read()
+    for tgt, card_html in live_cards.items():
+        m = f"<h2>{tgt}</h2>"
+        if m in idx:
+            idx = idx.replace(m, m + "\n      " + card_html, 1)
+    open("site/index.html", "w", encoding="utf-8").write(idx)
+
+now_s = datetime.now(TZ).strftime("%d.%m.%Y %H:%M Uhr")
+hist_html = (
+    "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>Netatmo Historie</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:860px}"
+    "h2{color:#1e3a8a;margin:6px 0}h3{color:#1e40af;margin:16px 0 6px}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}"
+    "th{background:#166534;color:#fff;padding:7px 9px;text-align:right}td{padding:6px 9px;text-align:right;border-bottom:1px solid #e2e8f0}"
+    "tr:nth-child(even){background:#f8fafc}</style></head><body>"
+    "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
+    f"<h2>Netatmo Stations-Historie (letzte 14 Tage)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:12px'>Abgerufen: <b>{now_s}</b></div>"
+    f"{''.join(hist_sections)}</body></html>"
+)
+open("site/netatmo_historie.html", "w", encoding="utf-8").write(hist_html)
+print(f"Netatmo Live & Historie OK ({len(live_cards)} Stationen gefunden).")
