@@ -9,7 +9,7 @@ RTOK = os.environ.get("NETATMO_REFRESH_TOKEN", "").strip()
 
 TOKEN_CACHE = "site/.netatmo_token.json"
 if os.path.exists(TOKEN_CACHE):
-    try:
+        try:
         c = json.load(open(TOKEN_CACHE, "r", encoding="utf-8"))
         if c.get("refresh_token"):
             RTOK = c["refresh_token"].strip()
@@ -80,7 +80,7 @@ for dev in devices:
     co2 = dash_main.get("CO2")
     ts_utc = dash_main.get("time_utc")
 
-    temp_out, hum_out, rain_24h, gust_str = None, None, None, None
+    temp_out, min_out, max_out, hum_out, rain_1h, rain_24h, gust_str = None, None, None, None, None, None, None
     out_id, rain_id, wind_id = None, None, None
 
     for mod in dev.get("modules", []):
@@ -88,23 +88,23 @@ for dev in devices:
         md = mod.get("dashboard_data", {})
         if mtype == "NAModule1":
             out_id = mod.get("_id")
-            temp_out = md.get("Temperature")
+            temp_out = md.get("Temperature"); min_out = md.get("min_temp"); max_out = md.get("max_temp")
             hum_out = md.get("Humidity")
             if md.get("time_utc"): ts_utc = md.get("time_utc")
         elif mtype == "NAModule3":
             rain_id = mod.get("_id")
-            rain_24h = md.get("sum_rain_24")
+            rain_1h = md.get("sum_rain_1"); rain_24h = md.get("sum_rain_24")
         elif mtype == "NAModule2":
             wind_id = mod.get("_id")
             gust_str = md.get("GustStrength")
 
     t_str = datetime.fromtimestamp(ts_utc, TZ).strftime("%H:%M") if ts_utc else "-"
     parts = []
-    if temp_out is not None: parts.append(f"Au&szlig;en: <b>{f1(temp_out)} &deg;C</b>")
+    if temp_out is not None: mm = f" (Min {f1(min_out)}&deg; / Max {f1(max_out)}&deg;)" if (min_out is not None and max_out is not None) else ""; parts.append(f"Au&szlig;en: <b>{f1(temp_out)} &deg;C</b>{mm}")
     if hum_out is not None: parts.append(f"Feuchte: <b>{int(hum_out)} %</b>")
     if press is not None: parts.append(f"Druck: <b>{f1(press,1)} hPa</b>")
-    if rain_24h is not None: parts.append(f"Regen 24h: <b>{f1(rain_24h)} mm</b>")
-    if gust_str is not None: parts.append(f"B&ouml;en: <b>{int(gust_str)} km/h</b>")
+    if rain_1h is not None or rain_24h is not None: parts.append(f"Regen: <b>{f1(rain_1h)} mm/h</b> ({f1(rain_24h)} mm/24h)")
+    if gust_str is not None: parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h</b>")
     if (not is_fav) and temp_in is not None:
         parts.append(f"Innen: {f1(temp_in)} &deg;C" + (f" ({int(co2)} ppm)" if co2 else ""))
 
@@ -112,13 +112,32 @@ for dev in devices:
         f"<a href='{hist_file}' target='_blank' style='display:block;text-decoration:none;background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#14532d'>"
         f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#166534;margin-bottom:3px'>"
         f"<span><b>Netatmo Live &ndash; {target}</b> &bull; Messung {t_str} Uhr</span>"
-        f"<span style='font-weight:700'>14-Tage-Historie &rarr;</span></div>"
+        f"</div>"
         f"<div>{' &bull; '.join(parts)}</div></a>"
     )
 
-    # Historische Tageswerte (14 Tage) fuer Driedorf UND Bayerisch Gmain abrufen
-    rows_hist = []
-    try:
+    if is_fav:
+        g_cache = "site/.gmain_hist.json"
+        g_data = json.load(open(g_cache, "r", encoding="utf-8")) if os.path.exists(g_cache) else {}
+        dk = datetime.now(TZ).strftime("%Y-%m-%d")
+        rec = g_data.get(dk, {"temps": [], "min": min_out, "max": max_out, "hum": hum_out, "press": press, "rain": rain_24h, "gust": gust_str})
+        if temp_out is not None: rec["temps"].append(float(temp_out))
+        if min_out is not None: rec["min"] = float(min_out) if rec["min"] is None else min(rec["min"], float(min_out))
+        if max_out is not None: rec["max"] = float(max_out) if rec["max"] is None else max(rec["max"], float(max_out))
+        if hum_out is not None: rec["hum"] = int(hum_out)
+        if press is not None: rec["press"] = float(press)
+        if rain_24h is not None: rec["rain"] = float(rain_24h) if rec["rain"] is None else max(rec["rain"], float(rain_24h))
+        if gust_str is not None: rec["gust"] = int(gust_str) if rec["gust"] is None else max(rec["gust"], int(gust_str))
+        g_data[dk] = rec
+        json.dump({k: g_data[k] for k in sorted(g_data.keys())[-14:]}, open(g_cache, "w", encoding="utf-8"))
+            rows_hist = []
+        for k in sorted(g_data.keys(), reverse=True):
+            r = g_data[k]; dt_s = datetime.strptime(k, "%Y-%m-%d").strftime("%d.%m.%Y")
+            t_avg = (sum(r["temps"])/len(r["temps"])) if r.get("temps") else None
+            rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(r.get('min'))}</td><td>{f1(r.get('max'))}</td><td>{f1(t_avg)}</td><td>{f1(r.get('hum'),0)}</td><td>{f1(r.get('rain'))}</td><td>{f1(r.get('gust'),0)}</td><td>{f1(r.get('press'),1)}</td></tr>")
+    else:
+        rows_hist = []
+        try:
         beg = int(time.time()) - 14 * 86400
         did = urllib.parse.quote(dev["_id"])
         m_main = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=1day&type=Pressure,Temperature&date_begin={beg}&optimize=false").get("body", {})
@@ -143,8 +162,8 @@ for dev in devices:
                 f"<td>{f1(ov[3],0)}</td><td>{f1(rv[0])}</td><td>{f1(max_g,0)}</td>"
                 f"<td>{f1(mv[0],1)}</td>{in_td}</tr>"
             )
-    except Exception as ex:
-        rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
+        except Exception as ex:
+            rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
 
     in_th = "<th>Innen (&deg;C)</th>" if not is_fav else ""
     hist_html = (
