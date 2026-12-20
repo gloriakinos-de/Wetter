@@ -136,7 +136,7 @@ for dev in devices:
             t_avg = (sum(r["temps"])/len(r["temps"])) if r.get("temps") else None
             rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(r.get('min'))}</td><td>{f1(r.get('max'))}</td><td>{f1(t_avg)}</td><td>{f1(r.get('hum'),0)}</td><td>{f1(r.get('rain'))}</td><td>{f1(r.get('gust'),0)}</td><td>{f1(r.get('press'),1)}</td></tr>")
     else:
-    rows_hist = []
+        rows_hist = []
         try:
         beg = int(time.time()) - 14 * 86400
         did = urllib.parse.quote(dev["_id"])
