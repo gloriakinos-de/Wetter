@@ -121,7 +121,8 @@ for dev in devices:
         g_data = json.load(open(g_cache, "r", encoding="utf-8")) if os.path.exists(g_cache) else {}
         dk = datetime.now(TZ).strftime("%Y-%m-%d")
         rec = g_data.get(dk, {"temps": [], "min": min_out, "max": max_out, "hum": hum_out, "press": press, "rain": rain_24h, "gust": gust_str})
-        rec.setdefault("full_pts", []).append([now_dt.strftime("%H:%M"), temp_out, hum_out, press, rain_1h, gust_str]); if temp_out is not None: rec["temps"].append(float(temp_out))
+        rec.setdefault("full_pts", []).append([now_dt.strftime("%H:%M"), temp_out, hum_out, press, rain_1h, gust_str])
+        if temp_out is not None: rec["temps"].append(float(temp_out))
         if min_out is not None: rec["min"] = float(min_out) if rec["min"] is None else min(rec["min"], float(min_out))
         if max_out is not None: rec["max"] = float(max_out) if rec["max"] is None else max(rec["max"], float(max_out))
         if hum_out is not None: rec["hum"] = int(hum_out)
