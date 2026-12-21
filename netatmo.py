@@ -48,7 +48,14 @@ def get_json(url):
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 
-st_data = get_json(f"https://{host}/api/getstationsdata?get_favorites=true")
+try:
+    st_data = get_json(f'https://{host}/api/getstationsdata?get_favorites=true')
+except Exception:
+    time.sleep(3)
+    try:
+        st_data = get_json(f'https://{host}/api/getstationsdata?get_favorites=true')
+    except Exception as e:
+        print('Netatmo Server 503 - ueberspringe:', e); raise SystemExit(0)
 devices = st_data.get("body", {}).get("devices", [])
 if not devices:
     print("Keine Netatmo-Stationen gefunden.")
@@ -192,14 +199,19 @@ for dev in devices:
         if os.path.exists(g_cache_r):
             try:
                 gd_r = json.load(open(g_cache_r, "r", encoding="utf-8")).get(today_key, {})
-                for pt in gd_r.get("full_pts", []):
-                    day_full.append((pt[0], pt[1], pt[2], pt[3], pt[4], pt[5]))
+                f_pts = gd_r.get("full_pts", [])
+                if len(f_pts) < 2 and gd_r.get("pts"):
+                    for pt in gd_r.get("pts", []):
+                        day_full.append((pt[0], pt[1], None, None, None, None))
+                for pt in f_pts:
+                    if not day_full or day_full[-1][0] != pt[0]:
+                        day_full.append((pt[0], pt[1], pt[2], pt[3], pt[4], pt[5]))
             except Exception:
                 pass
 
     chart_svg = ""
     if len(day_full) >= 2:
-        W_c, H_c, L_c, R_c, T_c, B_c = 820, 295, 44, 42, 16, 26
+        W_c, H_c, L_c, R_c, T_c, B_c = 820, 310, 52, 50, 22, 28
         pw_c = W_c - L_c - R_c
         h1_c, gap_c, h2_c = 135, 18, 95
         y1_c, y2_c = T_c, T_c + h1_c + gap_c
@@ -244,22 +256,22 @@ for dev in devices:
                 p_gust.append(f"{gx:.1f},{gy_w:.1f}")
 
             if idx_p % step_l == 0 or idx_p == n_pts - 1:
-                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-7}' font-size='10' text-anchor='middle' fill='#475569'>{hh}</text>")
+                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-7}' font-size='11' font-weight='600' text-anchor='middle' fill='#334155'>{hh}</text>")
 
             t_s = f"{hh} Uhr | Temp: {f1(tv)} Â°C | Feuchte: {f1(hv,0)} % | Druck: {f1(pv,1)} hPa"
             if rv is not None: t_s += f" | Regen: {f1(rv)} mm"
             if wv is not None: t_s += f" | BÃ¶e: {f1(wv,0)} km/h"
-            tips_c.append(json.dumps(t_s))
+            tips_c.append(json.dumps(t_s, ensure_ascii=False))
 
         grid_c = []
         for frac in [0.0, 0.5, 1.0]:
             yv = ymin_t + frac * (ymax_t - ymin_t)
             yy = y1_c + h1_c - frac * h1_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='10' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;</text><text x='{W_c-R_c+5}' y='{yy+3:.1f}' font-size='10' fill='#0284c7'>{int(frac*100)}%</text>")
+            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='11.5' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='11.5' font-weight='700' fill='#0284c7'>{int(frac*100)}%</text>")
         for frac in [0.0, 1.0]:
             pv_l = pmin_c + frac * (pmax_c - pmin_c)
             yy2 = y2_c + h2_c - frac * h2_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='10' text-anchor='end' fill='#15803d'>{int(round(pv_l))}</text><text x='{W_c-R_c+5}' y='{yy2+3:.1f}' font-size='10' fill='#ea580c'>{int(frac*wmax_c)}</text>")
+            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='11.5' font-weight='700' text-anchor='end' fill='#15803d'>{int(round(pv_l))} hPa</text><text x='{W_c-R_c+6}' y='{yy2+4:.1f}' font-size='11.5' font-weight='700' fill='#ea580c'>{int(frac*wmax_c)} km/h</text>")
 
         zero_l = ""
         if ymin_t <= 0 <= ymax_t:
