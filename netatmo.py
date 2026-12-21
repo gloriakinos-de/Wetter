@@ -121,7 +121,7 @@ for dev in devices:
         g_data = json.load(open(g_cache, "r", encoding="utf-8")) if os.path.exists(g_cache) else {}
         dk = datetime.now(TZ).strftime("%Y-%m-%d")
         rec = g_data.get(dk, {"temps": [], "min": min_out, "max": max_out, "hum": hum_out, "press": press, "rain": rain_24h, "gust": gust_str})
-        if temp_out is not None: rec["temps"].append(float(temp_out))
+        if temp_out is not None: rec["temps"].append(float(temp_out)); rec.setdefault("pts", []).append([now_dt.strftime("%H:%M"), float(temp_out)])
         if min_out is not None: rec["min"] = float(min_out) if rec["min"] is None else min(rec["min"], float(min_out))
         if max_out is not None: rec["max"] = float(max_out) if rec["max"] is None else max(rec["max"], float(max_out))
         if hum_out is not None: rec["hum"] = int(hum_out)
@@ -165,7 +165,6 @@ for dev in devices:
         except Exception as ex:
             rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
 
-    # Tagesgrafik fuer heute bauen
     day_pts = []
     if not is_fav and out_id:
         try:
@@ -183,9 +182,12 @@ for dev in devices:
         if os.path.exists(g_cache_r):
             try:
                 gd_r = json.load(open(g_cache_r, "r", encoding="utf-8")).get(today_key, {})
-                t_list = gd_r.get("temps", [])
-                for idx_pt, val_t in enumerate(t_list):
-                    day_pts.append((f"#{idx_pt+1}", float(val_t)))
+                pts_r = gd_r.get("pts", [])
+                if pts_r:
+                    day_pts = [(pt[0], float(pt[1])) for pt in pts_r]
+                else:
+                    for idx_pt, val_t in enumerate(gd_r.get("temps", [])):
+                        day_pts.append((f"#{idx_pt+1}", float(val_t)))
             except Exception:
                 pass
 
@@ -198,8 +200,7 @@ for dev in devices:
         ymax_c = max(vals_only) + 0.8
         if ymax_c - ymin_c < 2.0:
             ymin_c -= 1.0; ymax_c += 1.0
-        poly_c = []
-        lbls_c = []
+        poly_c, lbls_c = [], []
         step_l = max(1, len(day_pts) // 8)
         for idx_p, (lbl_p, val_p) in enumerate(day_pts):
             gx = L_c + (idx_p / max(1, len(day_pts) - 1)) * pw_c
@@ -222,6 +223,8 @@ for dev in devices:
             f"{''.join(y_ticks)}{zero_l}<polyline fill='none' stroke='#dc2626' stroke-width='2.3' points='{' '.join(poly_c)}'/>"
             f"{''.join(lbls_c)}</svg>"
         )
+    elif len(day_pts) == 1:
+        chart_svg = f"<div style='background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:8px 11px;margin:8px 0;font-size:13px;color:#475569'>Tagesverlauf heute: Bisher 1 Messpunkt ({day_pts[0][0]} Uhr: <b>{f1(day_pts[0][1])} &deg;C</b>) &ndash; Kurve erscheint ab dem 2. Messlauf.</div>"
     in_th = "<th>Innen (&deg;C)</th>" if not is_fav else ""
     hist_html = (
         "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
