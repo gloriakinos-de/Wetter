@@ -59,7 +59,7 @@ def f1(v, d=1):
     return f"{round(float(v), d):.{d}f}".replace(".", ",")
 
 live_cards = {}
-now_s = datetime.now(TZ).strftime("%d.%m.%Y %H:%M Uhr")
+now_dt = datetime.now(TZ); today_key = now_dt.strftime("%Y-%m-%d"); now_s = now_dt.strftime("%d.%m.%Y %H:%M Uhr")
 
 for dev in devices:
     is_fav = bool(dev.get("favorite", False))
