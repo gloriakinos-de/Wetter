@@ -96,7 +96,7 @@ for dev in devices:
             rain_1h = md.get("sum_rain_1"); rain_24h = md.get("sum_rain_24")
         elif mtype == "NAModule2":
             wind_id = mod.get("_id")
-            gust_str = md.get("GustStrength")
+            gust_str = md.get("GustStrength"); max_gust_today = md.get("max_wind_str")
 
     t_str = datetime.fromtimestamp(ts_utc, TZ).strftime("%H:%M") if ts_utc else "-"
     parts = []
@@ -104,7 +104,7 @@ for dev in devices:
     if hum_out is not None: parts.append(f"Feuchte: <b>{int(hum_out)} %</b>")
     if press is not None: parts.append(f"Druck: <b>{f1(press,1)} hPa</b>")
     if rain_1h is not None or rain_24h is not None: parts.append(f"Regen: <b>{f1(rain_1h)} mm/h</b> ({f1(rain_24h)} mm/24h)")
-    if gust_str is not None: parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h</b>")
+    if gust_str is not None: mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h</b>{mg_s}")
     if (not is_fav) and temp_in is not None:
         parts.append(f"Innen: {f1(temp_in)} &deg;C" + (f" ({int(co2)} ppm)" if co2 else ""))
 
@@ -134,7 +134,7 @@ for dev in devices:
         for k in sorted(g_data.keys(), reverse=True):
             r = g_data[k]; dt_s = datetime.strptime(k, "%Y-%m-%d").strftime("%d.%m.%Y")
             t_avg = (sum(r["temps"])/len(r["temps"])) if r.get("temps") else None
-            rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(r.get('min'))}</td><td>{f1(r.get('max'))}</td><td>{f1(t_avg)}</td><td>{f1(r.get('hum'),0)}</td><td>{f1(r.get('rain'))}</td><td>{f1(r.get('gust'),0)}</td><td>{f1(r.get('press'),1)}</td></tr>")
+            rows_hist.append(f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td><td>{f1(r.get('min'))}</td><td>{f1(r.get('max'))}</td><td>{f1(r.get('hum'),0)}</td><td>{f1(r.get('rain'))}</td><td>{f1(r.get('gust'),0)}</td><td>{f1(r.get('press'),1)}</td></tr>")
     else:
         rows_hist = []
         try:
@@ -158,13 +158,70 @@ for dev in devices:
                 in_td = f"<td>{f1(mv[1])}</td>" if not is_fav else ""
                 rows_hist.append(
                     f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
-                    f"<td>{f1(ov[1])}</td><td>{f1(ov[2])}</td><td>{f1(ov[0])}</td>"
+                    f"<td>{f1(ov[1])}</td><td>{f1(ov[2])}</td>"
                     f"<td>{f1(ov[3],0)}</td><td>{f1(rv[0])}</td><td>{f1(max_g,0)}</td>"
                     f"<td>{f1(mv[0],1)}</td>{in_td}</tr>"
                 )
         except Exception as ex:
             rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
 
+    # Tagesgrafik fuer heute bauen
+    day_pts = []
+    if not is_fav and out_id:
+        try:
+            start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+            q_td = f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev['_id'])}&module_id={urllib.parse.quote(out_id)}&scale=30min&type=Temperature&date_begin={start_today}&optimize=false"
+            m_td = get_json(q_td).get("body", {})
+            for ts_k in sorted(m_td.keys(), key=lambda x: int(x)):
+                val_t = m_td[ts_k][0] if m_td[ts_k] else None
+                if val_t is not None:
+                    day_pts.append((datetime.fromtimestamp(int(ts_k), TZ).strftime("%H:%M"), float(val_t)))
+        except Exception:
+            pass
+    elif is_fav:
+        g_cache_r = "site/.gmain_hist.json"
+        if os.path.exists(g_cache_r):
+            try:
+                gd_r = json.load(open(g_cache_r, "r", encoding="utf-8")).get(today_key, {})
+                t_list = gd_r.get("temps", [])
+                for idx_pt, val_t in enumerate(t_list):
+                    day_pts.append((f"#{idx_pt+1}", float(val_t)))
+            except Exception:
+                pass
+
+    chart_svg = ""
+    if len(day_pts) >= 2:
+        W_c, H_c, L_c, R_c, T_c, B_c = 760, 175, 42, 18, 16, 26
+        pw_c, ph_c = W_c - L_c - R_c, H_c - T_c - B_c
+        vals_only = [pt[1] for pt in day_pts]
+        ymin_c = min(vals_only) - 0.8
+        ymax_c = max(vals_only) + 0.8
+        if ymax_c - ymin_c < 2.0:
+            ymin_c -= 1.0; ymax_c += 1.0
+        poly_c = []
+        lbls_c = []
+        step_l = max(1, len(day_pts) // 8)
+        for idx_p, (lbl_p, val_p) in enumerate(day_pts):
+            gx = L_c + (idx_p / max(1, len(day_pts) - 1)) * pw_c
+            gy = T_c + ph_c - ((val_p - ymin_c) / (ymax_c - ymin_c)) * ph_c
+            poly_c.append(f"{gx:.1f},{gy:.1f}")
+            if idx_p % step_l == 0 or idx_p == len(day_pts) - 1:
+                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-8}' font-size='10' text-anchor='middle' fill='#475569'>{lbl_p}</text>")
+        y_ticks = []
+        for frac in [0.0, 0.5, 1.0]:
+            yv = ymin_c + frac * (ymax_c - ymin_c)
+            yy = T_c + ph_c - frac * ph_c
+            y_ticks.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='10' text-anchor='end' fill='#475569'>{f1(yv)}&deg;</text>")
+        zero_l = ""
+        if ymin_c <= 0 <= ymax_c:
+            y0_c = T_c + ph_c - ((0 - ymin_c) / (ymax_c - ymin_c)) * ph_c
+            zero_l = f"<line x1='{L_c}' y1='{y0_c:.1f}' x2='{W_c-R_c}' y2='{y0_c:.1f}' stroke='#0284c7' stroke-width='1.2' stroke-dasharray='4,3'/>"
+        chart_svg = (
+            f"<h3>Tagesverlauf heute ({now_dt.strftime('%d.%m.%Y')})</h3>"
+            f"<svg viewBox='0 0 {W_c} {H_c}' style='width:100%;max-width:{W_c}px;background:#fff;border:1px solid #cbd5e1;border-radius:7px'>"
+            f"{''.join(y_ticks)}{zero_l}<polyline fill='none' stroke='#dc2626' stroke-width='2.3' points='{' '.join(poly_c)}'/>"
+            f"{''.join(lbls_c)}</svg>"
+        )
     in_th = "<th>Innen (&deg;C)</th>" if not is_fav else ""
     hist_html = (
         "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -174,7 +231,7 @@ for dev in devices:
         "tr:nth-child(even){background:#f8fafc}</style></head><body>"
         "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
         f"<h2>Netatmo 14-Tage-Historie &ndash; {target}</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_s}</b></div>"
-        f"<table><thead><tr><th style='text-align:left'>Tag</th><th>Min (&deg;C)</th><th>Max (&deg;C)</th><th>Schnitt (&deg;C)</th><th>Feuchte (%)</th><th>Regen (mm)</th><th>Max B&ouml;e (km/h)</th><th>Druck (hPa)</th>{in_th}</tr></thead>"
+        f"{chart_svg}<h3>14-Tage-R&uuml;ckblick</h3><table><thead><tr><th style='text-align:left'>Tag</th><th>Min (&deg;C)</th><th>Max (&deg;C)</th><th>Feuchte (%)</th><th>Regen (mm)</th><th>Max B&ouml;e (km/h)</th><th>Druck (hPa)</th>{in_th}</tr></thead>"
         f"<tbody>{''.join(rows_hist)}</tbody></table></body></html>"
     )
     open(f"site/{hist_file}", "w", encoding="utf-8").write(hist_html)
