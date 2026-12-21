@@ -211,9 +211,9 @@ for dev in devices:
 
     chart_svg = ""
     if len(day_full) >= 2:
-        W_c, H_c, L_c, R_c, T_c, B_c = 820, 310, 52, 50, 22, 28
+        W_c, H_c, L_c, R_c, T_c, B_c = 840, 380, 58, 56, 24, 32
         pw_c = W_c - L_c - R_c
-        h1_c, gap_c, h2_c = 135, 18, 95
+        h1_c, gap_c, h2_c = 170, 24, 130
         y1_c, y2_c = T_c, T_c + h1_c + gap_c
 
         ts_v = [x[1] for x in day_full if x[1] is not None]
@@ -250,44 +250,44 @@ for dev in devices:
                 p_press.append(f"{gx:.1f},{gy_p:.1f}")
             if rv is not None and float(rv) > 0:
                 bh = min(h2_c, (float(rv) / rmax_c) * h2_c)
-                bars_r.append(f"<rect x='{gx - bw_c/2:.1f}' y='{y2_c + h2_c - bh:.1f}' width='{bw_c:.1f}' height='{bh:.1f}' fill='#3b82f6' opacity='0.7'/>")
+                bars_r.append(f"<rect x='{gx - bw_c/2:.1f}' y='{y2_c + h2_c - bh:.1f}' width='{bw_c:.1f}' height='{bh:.1f}' fill='#1d4ed8' opacity='0.7'/>")
             if wv is not None:
                 gy_w = y2_c + h2_c - (min(wmax_c, float(wv)) / wmax_c) * h2_c
                 p_gust.append(f"{gx:.1f},{gy_w:.1f}")
 
             if idx_p % step_l == 0 or idx_p == n_pts - 1:
-                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-7}' font-size='11' font-weight='600' text-anchor='middle' fill='#334155'>{hh}</text>")
+                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-7}' font-size='12.5' font-weight='600' text-anchor='middle' fill='#334155'>{hh}</text>")
 
-            t_s = f"{hh} Uhr | Temp: {f1(tv)} Â°C | Feuchte: {f1(hv,0)} % | Druck: {f1(pv,1)} hPa"
+            t_s = f"{hh} Uhr | Temp: {f1(tv)} \u00b0C | Feuchte: {f1(hv,0)} % | Druck: {f1(pv,1)} hPa"
             if rv is not None: t_s += f" | Regen: {f1(rv)} mm"
-            if wv is not None: t_s += f" | BÃ¶e: {f1(wv,0)} km/h"
-            tips_c.append(json.dumps(t_s, ensure_ascii=False))
+            if wv is not None: t_s += f" | B\u00f6e: {f1(wv,0)} km/h"
+            tips_c.append(json.dumps(t_s))
 
         grid_c = []
         for frac in [0.0, 0.5, 1.0]:
             yv = ymin_t + frac * (ymax_t - ymin_t)
             yy = y1_c + h1_c - frac * h1_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='11.5' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='11.5' font-weight='700' fill='#0284c7'>{int(frac*100)}%</text>")
+            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='13' font-weight='700' fill='#0891b2'>{int(frac*100)}%</text>")
         for frac in [0.0, 1.0]:
             pv_l = pmin_c + frac * (pmax_c - pmin_c)
             yy2 = y2_c + h2_c - frac * h2_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='11.5' font-weight='700' text-anchor='end' fill='#15803d'>{int(round(pv_l))} hPa</text><text x='{W_c-R_c+6}' y='{yy2+4:.1f}' font-size='11.5' font-weight='700' fill='#ea580c'>{int(frac*wmax_c)} km/h</text>")
+            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#15803d'>{int(round(pv_l))} hPa</text><text x='{W_c-R_c+6}' y='{yy2+4:.1f}' font-size='13' font-weight='700' fill='#9333ea'>{int(frac*wmax_c)} km/h</text>")
 
         zero_l = ""
         if ymin_t <= 0 <= ymax_t:
             y0_c = y1_c + h1_c - ((0 - ymin_t) / (ymax_t - ymin_t)) * h1_c
             zero_l = f"<line x1='{L_c}' y1='{y0_c:.1f}' x2='{W_c-R_c}' y2='{y0_c:.1f}' stroke='#0284c7' stroke-width='1.2' stroke-dasharray='4,3'/>"
 
-        leg_c = "<div style='font-size:12px;margin:4px 0'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#0284c7'>&#9476; Feuchte (%)</b> &nbsp; <b style='color:#15803d'>&#9473; Druck (hPa)</b> &nbsp; <b style='color:#3b82f6'>&#9608; Regen (mm)</b> &nbsp; <b style='color:#ea580c'>&#9473; Windb&ouml;e (km/h)</b></div>"
+        leg_c = "<div style='font-size:12px;margin:4px 0'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#0891b2'>&#9476; Feuchte (%)</b> &nbsp; <b style='color:#15803d'>&#9473; Druck (hPa)</b> &nbsp; <b style='color:#1d4ed8'>&#9608; Regen (mm)</b> &nbsp; <b style='color:#9333ea'>&#9473; Windb&ouml;e (km/h)</b></div>"
         chart_svg = (
             f"<h3>Tagesverlauf heute ({now_dt.strftime('%d.%m.%Y')})</h3>{leg_c}"
             f"<div id='hvN' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Messwerte...</div>"
-            f"<svg id='svgN' viewBox='0 0 {W_c} {H_c}' style='width:100%;max-width:{W_c}px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;touch-action:pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
+            f"<svg id='svgN' viewBox='0 0 {W_c} {H_c}' style='width:100%;min-height:260px;max-width:{W_c}px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;touch-action:pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
             f"{''.join(grid_c)}{zero_l}{''.join(bars_r)}"
-            f"<polyline fill='none' stroke='#0284c7' stroke-width='1.5' stroke-dasharray='4,2' points='{' '.join(p_hum)}'/>"
-            f"<polyline fill='none' stroke='#dc2626' stroke-width='2.3' points='{' '.join(p_temp)}'/>"
-            f"<polyline fill='none' stroke='#15803d' stroke-width='2.0' points='{' '.join(p_press)}'/>"
-            f"<polyline fill='none' stroke='#ea580c' stroke-width='1.8' points='{' '.join(p_gust)}'/>"
+            f"<polyline fill='none' stroke='#0891b2' stroke-width='2.0' stroke-dasharray='4,2' points='{' '.join(p_hum)}'/>"
+            f"<polyline fill='none' stroke='#dc2626' stroke-width='2.8' points='{' '.join(p_temp)}'/>"
+            f"<polyline fill='none' stroke='#15803d' stroke-width='2.5' points='{' '.join(p_press)}'/>"
+            f"<polyline fill='none' stroke='#9333ea' stroke-width='2.4' points='{' '.join(p_gust)}'/>"
             f"<line id='clN' x1='0' y1='{y1_c}' x2='0' y2='{y2_c+h2_c}' stroke='#0f172a' stroke-dasharray='3,2' style='display:none'/>"
             f"{''.join(lbls_c)}</svg>"
             f"<script>const tN=[{','.join(tips_c)}];function mvN(e){{const s=document.getElementById('svgN'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*({W_c}/r.width);let idx=Math.round((x-{L_c})/({pw_c}/Math.max(1,tN.length-1)));idx=Math.max(0,Math.min(tN.length-1,idx));const gx={L_c}+idx*({pw_c}/Math.max(1,tN.length-1));const l=document.getElementById('clN');l.setAttribute('x1',gx);l.setAttribute('x2',gx);l.style.display='inline';document.getElementById('hvN').textContent=tN[idx];}}</script>"
