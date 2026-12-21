@@ -48,9 +48,7 @@ if os.path.exists("site/mosmix_s_driedorf.html"):
 
 # 2. Mit E3/DC Portal verbinden (Live-Status + 14 Tage Tageswerte)
 try:
-    conn = E3DC(E3DC.CONNECT_WEB, username=USER, password=PASS, serialNumber=SERIAL, isPasswordMd5=False, configuration={"maxRetries": 1})
-    except Exception:
-        conn = E3DC(E3DC.CONNECT_WEB, username=USER, password=PASS, serialNumber=SERIAL.split('-')[-1].strip(), isPasswordMd5=False, configuration={'maxRetries': 1})
+    `conn = E3DC(E3DC.CONNECT_WEB, username=USER, password=PASS, serialNumber=SERIAL, isPasswordMd5=False, configuration={"maxRetries": 1})
     live = conn.poll(keepAlive=False)
 except Exception as e:
     print("E3DC Verbindungsfehler:", e)
