@@ -40,7 +40,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-          pip install -q --break-system-packages git+https://github.com
+          git clone -q https://github.com /tmp/pye3dc
+          pip install -q --break-system-packages /tmp/pye3dc
           ./make_index.ps1
           python3 netatmo.py
           python3 e3dc_sync.py
