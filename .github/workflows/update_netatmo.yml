@@ -3,6 +3,10 @@ name: Netatmo & E3DC Live
 on:
   workflow_dispatch:
 
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pages: write
@@ -11,6 +15,7 @@ permissions:
 jobs:
   netatmo-only:
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     env:
       TZ: Europe/Berlin
       NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
@@ -35,10 +40,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-          pip install -q python-e3dc
+          pip install -q git+https://github.com
           ./make_index.ps1
           python3 netatmo.py
-          python3 e3dc.py
+          python3 e3dc_sync.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
