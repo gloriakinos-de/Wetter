@@ -121,7 +121,7 @@ for dev in devices:
         g_data = json.load(open(g_cache, "r", encoding="utf-8")) if os.path.exists(g_cache) else {}
         dk = datetime.now(TZ).strftime("%Y-%m-%d")
         rec = g_data.get(dk, {"temps": [], "min": min_out, "max": max_out, "hum": hum_out, "press": press, "rain": rain_24h, "gust": gust_str})
-        if temp_out is not None: rec["temps"].append(float(temp_out)); rec.setdefault("pts", []).append([now_dt.strftime("%H:%M"), float(temp_out)])
+        rec.setdefault("full_pts", []).append([now_dt.strftime("%H:%M"), temp_out, hum_out, press, rain_1h, gust_str]); if temp_out is not None: rec["temps"].append(float(temp_out))
         if min_out is not None: rec["min"] = float(min_out) if rec["min"] is None else min(rec["min"], float(min_out))
         if max_out is not None: rec["max"] = float(max_out) if rec["max"] is None else max(rec["max"], float(max_out))
         if hum_out is not None: rec["hum"] = int(hum_out)
@@ -165,66 +165,122 @@ for dev in devices:
         except Exception as ex:
             rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
 
-    day_pts = []
-    if not is_fav and out_id:
+    # Tagesverlauf-Daten (Zeit, Temp, Feuchte, Druck, Regen, Boe) sammeln
+    day_full = []
+    if not is_fav:
         try:
             start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
-            q_td = f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev['_id'])}&module_id={urllib.parse.quote(out_id)}&scale=30min&type=Temperature&date_begin={start_today}&optimize=false"
-            m_td = get_json(q_td).get("body", {})
-            for ts_k in sorted(m_td.keys(), key=lambda x: int(x)):
-                val_t = m_td[ts_k][0] if m_td[ts_k] else None
-                if val_t is not None:
-                    day_pts.append((datetime.fromtimestamp(int(ts_k), TZ).strftime("%H:%M"), float(val_t)))
+            did = urllib.parse.quote(dev["_id"])
+            m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=30min&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
+            m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=30min&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
+            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=30min&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
+            m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=30min&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
+
+            all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
+            for k in all_k:
+                hh = datetime.fromtimestamp(int(k), TZ).strftime("%H:%M")
+                tv = m_to.get(k, [None, None])
+                pv = m_pr.get(k, [None])
+                rv = m_rn.get(k, [None])
+                wv = m_wn.get(k, [None])
+                day_full.append((hh, tv[0], tv[1], pv[0], rv[0], wv[0]))
         except Exception:
             pass
-    elif is_fav:
+    else:
         g_cache_r = "site/.gmain_hist.json"
         if os.path.exists(g_cache_r):
             try:
                 gd_r = json.load(open(g_cache_r, "r", encoding="utf-8")).get(today_key, {})
-                pts_r = gd_r.get("pts", [])
-                if pts_r:
-                    day_pts = [(pt[0], float(pt[1])) for pt in pts_r]
-                else:
-                    for idx_pt, val_t in enumerate(gd_r.get("temps", [])):
-                        day_pts.append((f"#{idx_pt+1}", float(val_t)))
+                for pt in gd_r.get("full_pts", []):
+                    day_full.append((pt[0], pt[1], pt[2], pt[3], pt[4], pt[5]))
             except Exception:
                 pass
 
     chart_svg = ""
-    if len(day_pts) >= 2:
-        W_c, H_c, L_c, R_c, T_c, B_c = 760, 175, 42, 18, 16, 26
-        pw_c, ph_c = W_c - L_c - R_c, H_c - T_c - B_c
-        vals_only = [pt[1] for pt in day_pts]
-        ymin_c = min(vals_only) - 0.8
-        ymax_c = max(vals_only) + 0.8
-        if ymax_c - ymin_c < 2.0:
-            ymin_c -= 1.0; ymax_c += 1.0
-        poly_c, lbls_c = [], []
-        step_l = max(1, len(day_pts) // 8)
-        for idx_p, (lbl_p, val_p) in enumerate(day_pts):
-            gx = L_c + (idx_p / max(1, len(day_pts) - 1)) * pw_c
-            gy = T_c + ph_c - ((val_p - ymin_c) / (ymax_c - ymin_c)) * ph_c
-            poly_c.append(f"{gx:.1f},{gy:.1f}")
-            if idx_p % step_l == 0 or idx_p == len(day_pts) - 1:
-                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-8}' font-size='10' text-anchor='middle' fill='#475569'>{lbl_p}</text>")
-        y_ticks = []
+    if len(day_full) >= 2:
+        W_c, H_c, L_c, R_c, T_c, B_c = 820, 295, 44, 42, 16, 26
+        pw_c = W_c - L_c - R_c
+        h1_c, gap_c, h2_c = 135, 18, 95
+        y1_c, y2_c = T_c, T_c + h1_c + gap_c
+
+        ts_v = [x[1] for x in day_full if x[1] is not None]
+        pr_v = [x[3] for x in day_full if x[3] is not None]
+        rn_v = [x[4] for x in day_full if x[4] is not None]
+        wn_v = [x[5] for x in day_full if x[5] is not None]
+
+        ymin_t = (min(ts_v) - 1.0) if ts_v else -5.0
+        ymax_t = (max(ts_v) + 1.0) if ts_v else 15.0
+        if ymax_t - ymin_t < 2.0: ymin_t -= 1.0; ymax_t += 1.0
+
+        pmin_c = (min(pr_v) - 1.5) if pr_v else 995.0
+        pmax_c = (max(pr_v) + 1.5) if pr_v else 1030.0
+        if pmax_c - pmin_c < 3.0: pmin_c -= 1.5; pmax_c += 1.5
+
+        rmax_c = max([float(v) for v in rn_v] + [2.0])
+        wmax_c = max([float(v) for v in wn_v] + [40.0])
+
+        p_temp, p_hum, p_press, p_gust, bars_r, lbls_c, tips_c = [], [], [], [], [], [], []
+        n_pts = len(day_full)
+        bw_c = max(4.0, (pw_c / max(1, n_pts)) * 0.55)
+        step_l = max(1, n_pts // 9)
+
+        for idx_p, (hh, tv, hv, pv, rv, wv) in enumerate(day_full):
+            gx = L_c + (idx_p / max(1, n_pts - 1)) * pw_c
+            if tv is not None:
+                gy = y1_c + h1_c - ((float(tv) - ymin_t) / (ymax_t - ymin_t)) * h1_c
+                p_temp.append(f"{gx:.1f},{gy:.1f}")
+            if hv is not None:
+                gy_h = y1_c + h1_c - (min(100.0, max(0.0, float(hv))) / 100.0) * h1_c
+                p_hum.append(f"{gx:.1f},{gy_h:.1f}")
+            if pv is not None:
+                gy_p = y2_c + h2_c - ((float(pv) - pmin_c) / (pmax_c - pmin_c)) * h2_c
+                p_press.append(f"{gx:.1f},{gy_p:.1f}")
+            if rv is not None and float(rv) > 0:
+                bh = min(h2_c, (float(rv) / rmax_c) * h2_c)
+                bars_r.append(f"<rect x='{gx - bw_c/2:.1f}' y='{y2_c + h2_c - bh:.1f}' width='{bw_c:.1f}' height='{bh:.1f}' fill='#3b82f6' opacity='0.7'/>")
+            if wv is not None:
+                gy_w = y2_c + h2_c - (min(wmax_c, float(wv)) / wmax_c) * h2_c
+                p_gust.append(f"{gx:.1f},{gy_w:.1f}")
+
+            if idx_p % step_l == 0 or idx_p == n_pts - 1:
+                lbls_c.append(f"<text x='{gx:.1f}' y='{H_c-7}' font-size='10' text-anchor='middle' fill='#475569'>{hh}</text>")
+
+            t_s = f"{hh} Uhr | Temp: {f1(tv)} Â°C | Feuchte: {f1(hv,0)} % | Druck: {f1(pv,1)} hPa"
+            if rv is not None: t_s += f" | Regen: {f1(rv)} mm"
+            if wv is not None: t_s += f" | BÃ¶e: {f1(wv,0)} km/h"
+            tips_c.append(json.dumps(t_s))
+
+        grid_c = []
         for frac in [0.0, 0.5, 1.0]:
-            yv = ymin_c + frac * (ymax_c - ymin_c)
-            yy = T_c + ph_c - frac * ph_c
-            y_ticks.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='10' text-anchor='end' fill='#475569'>{f1(yv)}&deg;</text>")
+            yv = ymin_t + frac * (ymax_t - ymin_t)
+            yy = y1_c + h1_c - frac * h1_c
+            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='10' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;</text><text x='{W_c-R_c+5}' y='{yy+3:.1f}' font-size='10' fill='#0284c7'>{int(frac*100)}%</text>")
+        for frac in [0.0, 1.0]:
+            pv_l = pmin_c + frac * (pmax_c - pmin_c)
+            yy2 = y2_c + h2_c - frac * h2_c
+            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='10' text-anchor='end' fill='#15803d'>{int(round(pv_l))}</text><text x='{W_c-R_c+5}' y='{yy2+3:.1f}' font-size='10' fill='#ea580c'>{int(frac*wmax_c)}</text>")
+
         zero_l = ""
-        if ymin_c <= 0 <= ymax_c:
-            y0_c = T_c + ph_c - ((0 - ymin_c) / (ymax_c - ymin_c)) * ph_c
+        if ymin_t <= 0 <= ymax_t:
+            y0_c = y1_c + h1_c - ((0 - ymin_t) / (ymax_t - ymin_t)) * h1_c
             zero_l = f"<line x1='{L_c}' y1='{y0_c:.1f}' x2='{W_c-R_c}' y2='{y0_c:.1f}' stroke='#0284c7' stroke-width='1.2' stroke-dasharray='4,3'/>"
+
+        leg_c = "<div style='font-size:12px;margin:4px 0'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#0284c7'>&#9476; Feuchte (%)</b> &nbsp; <b style='color:#15803d'>&#9473; Druck (hPa)</b> &nbsp; <b style='color:#3b82f6'>&#9608; Regen (mm)</b> &nbsp; <b style='color:#ea580c'>&#9473; Windb&ouml;e (km/h)</b></div>"
         chart_svg = (
-            f"<h3>Tagesverlauf heute ({now_dt.strftime('%d.%m.%Y')})</h3>"
-            f"<svg viewBox='0 0 {W_c} {H_c}' style='width:100%;max-width:{W_c}px;background:#fff;border:1px solid #cbd5e1;border-radius:7px'>"
-            f"{''.join(y_ticks)}{zero_l}<polyline fill='none' stroke='#dc2626' stroke-width='2.3' points='{' '.join(poly_c)}'/>"
+            f"<h3>Tagesverlauf heute ({now_dt.strftime('%d.%m.%Y')})</h3>{leg_c}"
+            f"<div id='hvN' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Messwerte...</div>"
+            f"<svg id='svgN' viewBox='0 0 {W_c} {H_c}' style='width:100%;max-width:{W_c}px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;touch-action:pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
+            f"{''.join(grid_c)}{zero_l}{''.join(bars_r)}"
+            f"<polyline fill='none' stroke='#0284c7' stroke-width='1.5' stroke-dasharray='4,2' points='{' '.join(p_hum)}'/>"
+            f"<polyline fill='none' stroke='#dc2626' stroke-width='2.3' points='{' '.join(p_temp)}'/>"
+            f"<polyline fill='none' stroke='#15803d' stroke-width='2.0' points='{' '.join(p_press)}'/>"
+            f"<polyline fill='none' stroke='#ea580c' stroke-width='1.8' points='{' '.join(p_gust)}'/>"
+            f"<line id='clN' x1='0' y1='{y1_c}' x2='0' y2='{y2_c+h2_c}' stroke='#0f172a' stroke-dasharray='3,2' style='display:none'/>"
             f"{''.join(lbls_c)}</svg>"
+            f"<script>const tN=[{','.join(tips_c)}];function mvN(e){{const s=document.getElementById('svgN'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*({W_c}/r.width);let idx=Math.round((x-{L_c})/({pw_c}/Math.max(1,tN.length-1)));idx=Math.max(0,Math.min(tN.length-1,idx));const gx={L_c}+idx*({pw_c}/Math.max(1,tN.length-1));const l=document.getElementById('clN');l.setAttribute('x1',gx);l.setAttribute('x2',gx);l.style.display='inline';document.getElementById('hvN').textContent=tN[idx];}}</script>"
         )
-    elif len(day_pts) == 1:
-        chart_svg = f"<div style='background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:8px 11px;margin:8px 0;font-size:13px;color:#475569'>Tagesverlauf heute: Bisher 1 Messpunkt ({day_pts[0][0]} Uhr: <b>{f1(day_pts[0][1])} &deg;C</b>) &ndash; Kurve erscheint ab dem 2. Messlauf.</div>"
+    elif len(day_full) == 1:
+        chart_svg = f"<div style='background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:8px 11px;margin:8px 0;font-size:13px;color:#475569'>Tagesverlauf heute: Bisher 1 Messpunkt ({day_full[0][0]} Uhr) &ndash; Kurve erscheint ab dem 2. Messlauf.</div>"
     in_th = "<th>Innen (&deg;C)</th>" if not is_fav else ""
     hist_html = (
         "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
