@@ -138,30 +138,30 @@ for dev in devices:
     else:
         rows_hist = []
         try:
-        beg = int(time.time()) - 14 * 86400
-        did = urllib.parse.quote(dev["_id"])
-        m_main = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=1day&type=Pressure,Temperature&date_begin={beg}&optimize=false").get("body", {})
-        m_out = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=1day&type=Temperature,min_temp,max_temp,Humidity&date_begin={beg}&optimize=false").get("body", {}) if out_id else {}
-        m_rain = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=1day&type=sum_rain&date_begin={beg}&optimize=false").get("body", {}) if rain_id else {}
-        m_wind = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=1day&type=WindStrength,GustStrength,max_wind_str&date_begin={beg}&optimize=false").get("body", {}) if wind_id else {}
+            beg = int(time.time()) - 14 * 86400
+            did = urllib.parse.quote(dev["_id"])
+            m_main = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=1day&type=Pressure,Temperature&date_begin={beg}&optimize=false").get("body", {})
+            m_out = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=1day&type=Temperature,min_temp,max_temp,Humidity&date_begin={beg}&optimize=false").get("body", {}) if out_id else {}
+            m_rain = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=1day&type=sum_rain&date_begin={beg}&optimize=false").get("body", {}) if rain_id else {}
+            m_wind = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=1day&type=WindStrength,GustStrength,max_wind_str&date_begin={beg}&optimize=false").get("body", {}) if wind_id else {}
 
-        all_ts = sorted(set(list(m_main.keys()) + list(m_out.keys()) + list(m_rain.keys()) + list(m_wind.keys())), reverse=True)
-        for k in all_ts:
-            dt_s = datetime.fromtimestamp(int(k), TZ).strftime("%a %d.%m.%Y")
-            for e, g in [("Mon","Mo"),("Tue","Di"),("Wed","Mi"),("Thu","Do"),("Fri","Fr"),("Sat","Sa"),("Sun","So")]:
-                dt_s = dt_s.replace(e, g)
-            ov = m_out.get(k, [None, None, None, None])
-            mv = m_main.get(k, [None, None])
-            rv = m_rain.get(k, [None])
-            wv = m_wind.get(k, [None, None, None])
-            max_g = wv[2] if (len(wv) > 2 and wv[2] is not None) else (wv[1] if len(wv) > 1 else None)
-            in_td = f"<td>{f1(mv[1])}</td>" if not is_fav else ""
-            rows_hist.append(
-                f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
-                f"<td>{f1(ov[1])}</td><td>{f1(ov[2])}</td><td>{f1(ov[0])}</td>"
-                f"<td>{f1(ov[3],0)}</td><td>{f1(rv[0])}</td><td>{f1(max_g,0)}</td>"
-                f"<td>{f1(mv[0],1)}</td>{in_td}</tr>"
-            )
+            all_ts = sorted(set(list(m_main.keys()) + list(m_out.keys()) + list(m_rain.keys()) + list(m_wind.keys())), reverse=True)
+            for k in all_ts:
+                dt_s = datetime.fromtimestamp(int(k), TZ).strftime("%a %d.%m.%Y")
+                for e, g in [("Mon","Mo"),("Tue","Di"),("Wed","Mi"),("Thu","Do"),("Fri","Fr"),("Sat","Sa"),("Sun","So")]:
+                    dt_s = dt_s.replace(e, g)
+                ov = m_out.get(k, [None, None, None, None])
+                mv = m_main.get(k, [None, None])
+                rv = m_rain.get(k, [None])
+                wv = m_wind.get(k, [None, None, None])
+                max_g = wv[2] if (len(wv) > 2 and wv[2] is not None) else (wv[1] if len(wv) > 1 else None)
+                in_td = f"<td>{f1(mv[1])}</td>" if not is_fav else ""
+                rows_hist.append(
+                    f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
+                    f"<td>{f1(ov[1])}</td><td>{f1(ov[2])}</td><td>{f1(ov[0])}</td>"
+                    f"<td>{f1(ov[3],0)}</td><td>{f1(rv[0])}</td><td>{f1(max_g,0)}</td>"
+                    f"<td>{f1(mv[0],1)}</td>{in_td}</tr>"
+                )
         except Exception as ex:
             rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
 
