@@ -1,3 +1,5 @@
+import socket
+socket.setdefaulttimeout(15)
 import os, json, re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -58,7 +60,7 @@ house_w = live.get("consumption", {}).get("house", 0)
 grid_w = live.get("production", {}).get("grid", 0)  # positiv = Bezug, negativ = Einspeisung
 
 # Tageswerte der letzten 14 Tage abrufen (get_db_data mit timespan="DAY")
-for d_back in range(14):
+for d_back in range(7):
     day_dt = (now_dt - timedelta(days=d_back)).replace(hour=0, minute=0, second=0, microsecond=0)
     dk = day_dt.strftime("%Y-%m-%d")
     try:
