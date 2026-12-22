@@ -92,7 +92,16 @@ def get_e3dc(ep):
         return json.loads(r.read().decode("utf-8"))
 
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
-print("STATUS-RAW:", json.dumps(status)[:450])
+print("POWERMETERS:", json.dumps(status.get("powermeters")))
+for ep_t in [
+    f"https://{h_api}/storages/{SERIAL}/powermeters",
+    f"https://{h_api}/storages/{SERIAL}/measurements?from={today_k}T00:00:00Z&to={today_k}T23:59:59Z",
+    f"https://{h_api}/storages/{SERIAL}/values?from={today_k}T00:00:00Z"
+]:
+    try:
+        print("TREFFER-ZAEHLER:", ep_t, json.dumps(get_e3dc(ep_t))[:400])
+    except Exception:
+        pass
 
 soc = status.get("SOC")
 pv_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"])
@@ -103,7 +112,7 @@ bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2",
 rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0})
 now_ts = int(now_dt.timestamp())
 last_ts = rec.get("last_ts")
-if last_ts and 60 <= (now_ts - last_ts) <= 7200:
+if last_ts and 60 <= (now_ts - last_ts) <= 14400:
     dt_h = (now_ts - last_ts) / 3600.0
     rec["ist"] = round(float(rec.get("ist", 0.0)) + max(0.0, pv_w) / 1000.0 * dt_h, 2)
     rec["haus"] = round(float(rec.get("haus", 0.0)) + max(0.0, house_w) / 1000.0 * dt_h, 2)
@@ -116,18 +125,20 @@ rec["last_ts"] = now_ts
 hist = {k: hist[k] for k in sorted(hist.keys())[-30:]}
 json.dump(hist, open(HIST_FILE, "w", encoding="utf-8"))
 
-ist_td = f"{f1(rec.get('ist'))} kWh"
-fc_td = f"{f1(rec.get('fc'))} kWh" if rec.get("fc") is not None else "-"
-bez_td = f"{f1(rec.get('bezug', 0))} kWh"
-ein_td = f"{f1(rec.get('einsp', 0))} kWh"
-grid_txt = f"Netz: <b>{int(round(grid_w))} W</b>"
-bat_txt = f"Bat.: <b>{int(round(bat_w))} W</b>"
+ist_td = f"{f1(rec.get('ist'), 1)} kWh"
+fc_td = f"{f1(rec.get('fc'), 1)} kWh" if rec.get("fc") is not None else "-"
+bez_td = f"{f1(rec.get('bezug', 0), 2)} kWh"
+ein_td = f"{f1(rec.get('einsp', 0), 2)} kWh"
+gw_i = int(round(grid_w))
+grid_txt = f"Netzbezug: <b>{gw_i} W</b>" if gw_i > 15 else (f"Einspeisung: <b>{abs(gw_i)} W</b>" if gw_i < -15 else f"Netz: <b>{gw_i} W</b> (ausgeglichen)")
+bw_i = int(round(bat_w))
+bat_txt = f"l&auml;dt {bw_i} W" if bw_i > 20 else (f"entl&auml;dt {abs(bw_i)} W" if bw_i < -20 else "Standby")
 
 e3dc_box = (
     f"<a class='e3dc-live' href='e3dc_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fefce8;border:1px solid #fde047;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#713f12'>"
-    f"<div style='font-size:11.5px;color:#854d0e;margin-bottom:3px'><b>E3/DC Hauskraftwerk</b> &bull; Speicher: <b>{int(soc) if soc is not None else '-'} %</b> ({bat_txt}) &bull; Stand {now_dt.strftime('%H:%M')} Uhr</div>"
-    f"<div>PV: <b>{int(round(pv_w))} W</b> &bull; Haus: <b>{int(round(house_w))} W</b> &bull; {grid_txt}</div>"
-    f"<div style='margin-top:2px;font-size:12.5px'>Tagessumme &ndash; PV: <b>{ist_td}</b> (04h-Prognose: {fc_td}) &bull; Bezug: <b>{bez_td}</b> &bull; Einsp.: <b>{ein_td}</b></div></a>"
+    f"<div style='font-size:11.5px;color:#854d0e;margin-bottom:3px'><b>E3/DC S10 Hauskraftwerk</b> &bull; Speicher: <b>{int(soc) if soc is not None else '-'} %</b> ({bat_txt}) &bull; Messung {now_dt.strftime('%H:%M')} Uhr</div>"
+    f"<div>Momentan: PV <b>{int(round(pv_w))} W</b> &bull; Haus <b>{int(round(house_w))} W</b> &bull; {grid_txt}</div>"
+    f"<div style='margin-top:2px;font-size:12.5px'>Heute bisher: PV-Ertrag <b>{ist_td}</b> (04h-Prognose: {fc_td}) &bull; Netzbezug: <b>{bez_td}</b> &bull; Einspeisung: <b>{ein_td}</b></div></a>"
 )
 open("site/.e3dc_box.html", "w", encoding="utf-8").write(e3dc_box)
 
@@ -155,7 +166,7 @@ for dk in sorted(hist.keys(), reverse=True):
     rows_html.append(
         f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
         f"<td>{f1(fc_v)}</td><td><b>{f1(ist_v)}</b></td><td>{diff_s}</td>"
-        f"<td>{f1(r.get('bezug'))}</td><td>{f1(r.get('einsp'))}</td><td>{f1(r.get('haus'))}</td></tr>"
+        f"<td>{f1(r.get('bezug'), 2)}</td><td>{f1(r.get('einsp'), 2)}</td><td>{f1(r.get('haus'), 1)}</td></tr>"
     )
 
 v_html = (
@@ -167,7 +178,7 @@ v_html = (
     "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
     f"<h2>E3/DC PV-Prognose (04-Uhr-Lauf) vs. Ist-Ertrag &amp; Netzbilanz (kWh)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_dt.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>"
     "<table><thead><tr><th style='text-align:left'>Tag</th><th>04h-Prognose (kWh)</th><th>PV-Ist (kWh)</th><th>Differenz</th><th>Netzbezug (kWh)</th><th>Einspeisung (kWh)</th><th>Verbrauch (kWh)</th></tr></thead>"
-    f"<tbody>{''.join(rows_html)}</tbody></table></body></html>"
+    f"<tbody>{''.join(rows_html)}</tbody></table><div style="font-size:12px;color:#64748b;margin-top:8px">Hinweis: Die Tageswerte (kWh) werden fortlaufend aus den 15-Minuten-Messungen berechnet. Solange der Speicher den Hausbedarf deckt, liegt der Netzbezug nahe 0,00 kWh.</div></body></html>"
 )
 open("site/e3dc_vergleich.html", "w", encoding="utf-8").write(v_html)
 print(f"E3/DC Live & Vergleich OK (SOC {soc}%, PV {int(round(pv_w))}W).")
