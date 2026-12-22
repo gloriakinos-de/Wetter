@@ -46,7 +46,10 @@ with sync_playwright() as p:
             user_inputs.first.fill(USER)
         page.locator("input[type='password']").first.fill(PASS)
         page.locator("button[type='submit'], input[type='submit']").first.click()
-        page.wait_for_timeout(12000)
+        page.wait_for_timeout(8000)
+        print('URL nach Login:', page.url, 'Titel:', page.title())
+        page.goto(f'https://{h_web}/storages/{SERIAL}', wait_until='networkidle', timeout=30000)
+        page.wait_for_timeout(8000)
     except Exception as ex:
         print("Login-Schritt Hinweis:", ex)
 
