@@ -113,7 +113,12 @@ for ep_t in [
 soc = status.get("SOC")
 pv_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"])
 house_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_C_L1", "POWER_C_L2", "POWER_C_L3"])
-grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
+pms = status.get("powermeters") or []
+root_pm = next((m for m in pms if m.get("id") == 0 or m.get("deviceType") == "Root"), None)
+if root_pm:
+    grid_w = float(root_pm.get("L1", 0) or 0) + float(root_pm.get("L2", 0) or 0) + float(root_pm.get("L3", 0) or 0)
+else:
+    grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
 
 rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0})
