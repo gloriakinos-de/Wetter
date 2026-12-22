@@ -383,7 +383,7 @@ if os.path.exists("site/index.html") and live_cards:
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
             print(f"Netatmo Thermostate OK ({len(room_items)} Raeume).")
     except Exception as ex_th:
-        print("Netatmo Thermostate Hinweis:", ex_th)
+        print("Netatmo Thermostate Hinweis:", ex_th, ex_th.read().decode("utf-8","ignore") if hasattr(ex_th,"read") else "")
         if os.path.exists("site/.netatmo_therm_box.html"):
             therm_box = open("site/.netatmo_therm_box.html", "r", encoding="utf-8").read()
 
