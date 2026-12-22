@@ -170,8 +170,18 @@ for dev in devices:
                     f"<td>{f1(ov[3],0)}</td><td>{f1(rv[0])}</td><td>{f1(max_g,0)}</td>"
                     f"<td>{f1(mv[0],1)}</td>{in_td}</tr>"
                 )
+            if rows_hist:
+                json.dump({"rows": rows_hist, "ts": now_s}, open("site/.driedorf_hist_cache.json", "w", encoding="utf-8"))
         except Exception as ex:
-            rows_hist.append(f"<tr><td colspan='9'>Historie derzeit nicht abrufbar ({ex})</td></tr>")
+            if os.path.exists("site/.driedorf_hist_cache.json"):
+                try:
+                    c_d = json.load(open("site/.driedorf_hist_cache.json", "r", encoding="utf-8"))
+                    rows_hist = c_d.get("rows", [])
+                    rows_hist.insert(0, f"<tr><td colspan='8' style='text-align:left;font-size:12px;color:#854d0e;background:#fefce8'>Hinweis: Netatmo-Server kurzzeitig ausgelastet (503) &ndash; zeige zwischengespeicherten Stand vom {c_d.get('ts','')}</td></tr>")
+                except Exception:
+                    rows_hist.append(f"<tr><td colspan='8' style='text-align:left;color:#b91c1c'>Historie derzeit nicht abrufbar ({html.escape(str(ex))})</td></tr>")
+            else:
+                rows_hist.append(f"<tr><td colspan='8' style='text-align:left;color:#b91c1c'>Historie derzeit nicht abrufbar ({html.escape(str(ex))})</td></tr>")
 
     # Tagesverlauf-Daten (Zeit, Temp, Feuchte, Druck, Regen, Boe) sammeln
     day_full = []
@@ -210,6 +220,12 @@ for dev in devices:
                 pass
 
     chart_svg = ""
+    if not is_fav:
+        if len(day_full) >= 2:
+            json.dump(day_full, open("site/.driedorf_day_cache.json", "w", encoding="utf-8"))
+        elif os.path.exists("site/.driedorf_day_cache.json"):
+            try: day_full = json.load(open("site/.driedorf_day_cache.json", "r", encoding="utf-8"))
+            except Exception: pass
     if len(day_full) >= 2:
         W_c, H_c, L_c, R_c, T_c, B_c = 840, 380, 58, 56, 24, 32
         pw_c = W_c - L_c - R_c
