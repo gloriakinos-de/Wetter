@@ -344,51 +344,46 @@ if os.path.exists("site/index.html") and live_cards:
         if "<h2>Driedorf</h2>" in idx:
             idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + e_box, 1)
 
-    # --- Netatmo Thermostate (Energy API) ---
+    # --- Netatmo Thermostate (/api/getthermostatsdata) ---
     therm_box = ""
     try:
-        hd = get_json(f"https://{host}/api/homesdata")
-        homes = hd.get("body", {}).get("homes", [])
-        mode_map = {"schedule": "Zeitplan", "manual": "Manuell", "away": "Abwesend", "hg": "Frostschutz", "off": "Aus"}
+        td = get_json(f"https://{host}/api/getthermostatsdata")
+        devs = td.get("body", {}).get("devices", [])
+        mode_map = {"schedule": "Zeitplan", "manual": "Manuell", "away": "Abwesend", "hg": "Frostschutz", "off": "Aus", "program": "Zeitplan"}
         room_items = []
-        for hm in homes:
-            hid = hm.get("id")
-            hname = str(hm.get("name", "")).strip()
-            if not hid or hname.lower() == "ersatz":
+        for dev in devs:
+            sname = str(dev.get("station_name", "")).strip()
+            if sname.lower() == "ersatz":
                 continue
-            try:
-                rooms_map = {r["id"]: str(r.get("name", "")).strip() for r in hm.get("rooms", [])}
-                hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
-                h_body = hs.get("body", {}).get("home", {})
-                if "bad" in hname.lower():
-                    print("HOMESTATUS-RAW:", hname, json.dumps(h_body)[:450])
-                for rm in h_body.get("rooms", []):
-                    t_ist = rm.get("therm_measured_temperature")
-                    t_soll = rm.get("therm_setpoint_temperature")
-                    if t_ist is None and t_soll is None:
-                        continue
-                    r_raw = rooms_map.get(rm.get("id"), "")
-                    if hname and (not r_raw or (r_raw.lower() == "wohnzimmer" and hname.lower() != "wohnzimmer")):
-                        disp_name = hname
-                    elif hname and r_raw and hname.lower() != r_raw.lower():
-                        disp_name = f"{hname} ({r_raw})"
-                    else:
-                        disp_name = r_raw or hname or "Thermostat"
-                    hpwr = rm.get("heating_power_request")
-                    rmode = mode_map.get(rm.get("therm_setpoint_mode", ""), rm.get("therm_setpoint_mode", ""))
-                    ist_s = f"{float(t_ist):.1f}".replace(".", ",") + " &deg;C" if t_ist is not None else "-"
-                    soll_s = f"{float(t_soll):.1f}".replace(".", ",") + " &deg;C" if t_soll is not None else "-"
-                    if hpwr is not None and int(hpwr) > 0:
-                        st_badge = f"<span style='color:#c2410c;font-weight:700'>&#128293; {int(hpwr)}%</span>"
-                    else:
-                        st_badge = "<span style='color:#64748b'>aus</span>"
-                    room_items.append(
-                        f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
-                        f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))})</span></span>"
-                        f"<span>Ist <b>{ist_s}</b> &bull; Soll {soll_s} &bull; {st_badge}</span></div>"
-                    )
-            except Exception as ex_hm:
-                print(f"Thermostat-Home '{hname}' uebersprungen:", ex_hm)
+            for mod in dev.get("modules", []):
+                mname = str(mod.get("module_name", "")).strip()
+                if mname.lower() == "ersatz":
+                    continue
+                if sname and (not mname or mname.lower() in ("thermostat", "wohnzimmer") and sname.lower() != mname.lower()):
+                    disp_name = sname
+                elif sname and mname and sname.lower() != mname.lower():
+                    disp_name = f"{sname} ({mname})"
+                else:
+                    disp_name = mname or sname or "Thermostat"
+                meas = mod.get("measured", {})
+                t_ist = meas.get("temperature")
+                t_soll = meas.get("setpoint_temp")
+                if t_ist is None and t_soll is None:
+                    continue
+                boiler = mod.get("boiler_status")
+                sp_mode = mod.get("setpoint", {}).get("setpoint_mode", "")
+                rmode = mode_map.get(sp_mode, sp_mode)
+                ist_s = f"{float(t_ist):.1f}".replace(".", ",") + " &deg;C" if t_ist is not None else "-"
+                soll_s = f"{float(t_soll):.1f}".replace(".", ",") + " &deg;C" if t_soll is not None else "-"
+                if boiler:
+                    st_badge = "<span style='color:#c2410c;font-weight:700'>&#128293; heizt</span>"
+                else:
+                    st_badge = "<span style='color:#64748b'>aus</span>"
+                room_items.append(
+                    f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
+                    f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))})</span></span>"
+                    f"<span>Ist <b>{ist_s}</b> &bull; Soll {soll_s} &bull; {st_badge}</span></div>"
+                )
         if room_items:
             therm_box = (
                 f"<div class='netatmo-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
@@ -398,7 +393,7 @@ if os.path.exists("site/index.html") and live_cards:
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
             print(f"Netatmo Thermostate OK ({len(room_items)} Raeume).")
     except Exception as ex_th:
-        print("Netatmo Thermostate Fehler:", ex_th)
+        print("Netatmo Thermostate Fehler:", ex_th, ex_th.read().decode("utf-8", "ignore") if hasattr(ex_th, "read") else "")
 
     if not therm_box and os.path.exists("site/.netatmo_therm_box.html"):
         therm_box = open("site/.netatmo_therm_box.html", "r", encoding="utf-8").read()
