@@ -15,7 +15,7 @@ permissions:
 jobs:
   netatmo-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     env:
       TZ: Europe/Berlin
       NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
@@ -34,6 +34,12 @@ jobs:
           path: site
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
+
+      - name: Playwright & Chromium einrichten
+        shell: bash
+        run: |
+          pip install -q --break-system-packages playwright
+          playwright install chromium
 
       - name: Netatmo, E3DC & Startseite aktualisieren
         shell: pwsh
