@@ -8,6 +8,7 @@ TZ = ZoneInfo("Europe/Berlin")
 USER = os.environ.get("E3DC_USER", "").strip()
 PASS = os.environ.get("E3DC_PASS", "").strip()
 SERIAL = os.environ.get("E3DC_SERIAL", "").strip()
+RSCP_PASS = os.environ.get("E3DC_RSCP_PASS", "").strip()
 
 if not (USER and PASS):
     print("E3DC Secrets fehlen - ueberspringe E3DC.")
@@ -48,7 +49,7 @@ if os.path.exists("site/mosmix_s_driedorf.html"):
 
 # 2. Mit E3/DC Portal verbinden (Live-Status + 14 Tage Tageswerte)
 try:
-    conn = E3DC(E3DC.CONNECT_WEB, username=USER, password=PASS, serialNumber=SERIAL, isPasswordMd5=False, configuration={"maxRetries": 1})
+    conn = E3DC(E3DC.CONNECT_WEB, username=USER, password=PASS, rscpPassword=RSCP_PASS, serialNumber=SERIAL if SERIAL else None, isPasswordMd5=False)
     live = conn.poll(keepAlive=False)
 except Exception as e:
     print("E3DC Verbindungsfehler:", e)
