@@ -360,6 +360,8 @@ if os.path.exists("site/index.html") and live_cards:
                 rooms_map = {r["id"]: str(r.get("name", "")).strip() for r in hm.get("rooms", [])}
                 hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
                 h_body = hs.get("body", {}).get("home", {})
+                if "bad" in hname.lower():
+                    print("HOMESTATUS-RAW:", hname, json.dumps(h_body)[:450])
                 for rm in h_body.get("rooms", []):
                     t_ist = rm.get("therm_measured_temperature")
                     t_soll = rm.get("therm_setpoint_temperature")
