@@ -121,11 +121,11 @@ else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
 
-rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0, "bat_in": 0.0, "bat_out": 0.0, "soc_min": None, "soc_max": None})
+rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0, "bat_in": 0.0, "bat_out": 0.0, 'soc_min': None, 'soc_max': None})
 if soc is not None:
     s_i = int(round(float(soc)))
-    if rec.get("soc_min") is None or s_i < int(rec["soc_min"]): rec["soc_min"] = s_i
-    if rec.get("soc_max") is None or s_i > int(rec["soc_max"]): rec["soc_max"] = s_i
+    if rec.get('soc_min') is None or s_i < int(rec['soc_min']): rec['soc_min'] = s_i
+    if rec.get('soc_max') is None or s_i > int(rec['soc_max']): rec['soc_max'] = s_i
 now_ts = int(now_dt.timestamp())
 last_ts = rec.get("last_ts")
 if last_ts and 60 <= (now_ts - last_ts) <= 14400:
