@@ -87,7 +87,8 @@ if root_pm:
 else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 
-rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0, "bat_in": 0.0, "bat_out": 0.0, "soc_min": None, "soc_max": None})
+rec = hist.setdefault(today_k, {})
+for k_z in ['ist','bezug','einsp','haus','bat_in','bat_out']: rec.setdefault(k_z, 0.0)
 if soc is not None:
     s_i = int(round(float(soc)))
     if rec.get("soc_min") is None or s_i < int(rec["soc_min"]): rec["soc_min"] = s_i
