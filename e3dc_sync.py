@@ -1,5 +1,8 @@
-import os, json, re, urllib.request, urllib.parse, http.cookiejar
+import os, json, re, time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
+TZ = ZoneInfo("Europe/Berlin")
 USER = os.environ.get("E3DC_USER", "").strip()
 PASS = os.environ.get("E3DC_PASS", "").strip()
 SERIAL = os.environ.get("E3DC_SERIAL", "702027010257").replace("S10-", "").strip()
@@ -8,47 +11,47 @@ if not (USER and PASS):
     print("E3DC_USER oder E3DC_PASS fehlt.")
     raise SystemExit(0)
 
-cj = http.cookiejar.CookieJar()
-opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-opener.addheaders = [
-    ("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"),
-    ("Accept", "application/json, text/plain, */*")
-]
+try:
+    from playwright.sync_api import sync_playwright
+except Exception as ex:
+    print("Playwright nicht installiert:", ex)
+    raise SystemExit(0)
 
-h_portal = "my." + "e3dc." + "com"
-h_api = "e3dc." + "e3dc." + "com"
+captured = {}
 
-# 1. Config / Login-Endpunkte von https://e3dc.com pruefen
-for cfg_u in [f"https://{h_portal}/config.json", f"https://{h_portal}/env.js", f"https://{h_api}/users/login", f"https://{h_api}/auth/login"]:
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    ctx = browser.new_context(locale="de-DE")
+    page = ctx.new_page()
+
+    def on_response(resp):
+        u = resp.url
+        if "e3dc.e3dc.com" in u and resp.status == 200:
+            try:
+                ct = resp.headers.get("content-type", "")
+                if "json" in ct:
+                    captured[u] = resp.json()
+            except Exception:
+                pass
+
+    page.on("response", on_response)
+    h_web = "my." + "e3dc." + "com"
+    page.goto(f"https://{h_web}", wait_until="networkidle", timeout=45000)
+
+    # Login-Felder ausfuellen (E-Mail + Passwort)
     try:
-        with opener.open(cfg_u, timeout=15) as r:
-            txt = r.read().decode("utf-8", errors="ignore")
-            print("GET", cfg_u, "->", txt[:300])
+        page.wait_for_selector("input[type='password']", timeout=20000)
+        user_inputs = page.locator("input[type='email'], input[type='text'], input[name*='user'], input[name*='mail']")
+        if user_inputs.count() > 0:
+            user_inputs.first.fill(USER)
+        page.locator("input[type='password']").first.fill(PASS)
+        page.locator("button[type='submit'], input[type='submit']").first.click()
+        page.wait_for_timeout(12000)
     except Exception as ex:
-        print("GET", cfg_u, "->", ex)
+        print("Login-Schritt Hinweis:", ex)
 
-# 2. Direkter HTTPS-Login gegen https://e3dc.com / https://e3dc.com testen
-for login_u in [
-    f"https://{h_api}/users/login",
-    f"https://{h_api}/auth/login",
-    f"https://{h_api}/login",
-    f"https://{h_portal}/api/login"
-]:
-    for payload in [
-        {"email": USER, "password": PASS},
-        {"username": USER, "password": PASS}
-    ]:
-        try:
-            req = urllib.request.Request(login_u, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
-            with opener.open(req, timeout=15) as r:
-                resp_txt = r.read().decode("utf-8", errors="ignore")
-                print("TREFFER Login:", login_u, "->", resp_txt[:300])
-                data = json.loads(resp_txt)
-                tok = data.get("token") or data.get("access_token") or data.get("jwt")
-                if tok:
-                    s_req = urllib.request.Request(f"https://{h_api}/storages/{SERIAL}/status", headers={"Authorization": f"Bearer {tok}"})
-                    with opener.open(s_req, timeout=15) as sr:
-                        print("TREFFER STATUS:", sr.read().decode("utf-8")[:500])
-                break
-        except Exception as ex:
-            print("POST", login_u, "->", ex)
+    browser.close()
+
+print("Abgefangene E3/DC API-Endpunkte:", list(captured.keys()))
+for k, v in captured.items():
+    print("DATEN", k, "->", json.dumps(v)[:450])
