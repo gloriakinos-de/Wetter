@@ -73,7 +73,13 @@ with sync_playwright() as p:
                 break
         page.wait_for_timeout(1000)
 
-    page.goto(f"https://{h_web}/", wait_until="networkidle", timeout=30000)
+    page.goto(f'https://{h_web}/', wait_until='networkidle', timeout=30000)
+    for lbl in ['Historie', 'Auswertung', 'Statistik', 'Verlauf']:
+        loc = page.get_by_text(lbl, exact=False)
+        if loc.count() > 0:
+            loc.first.click()
+            page.wait_for_timeout(4000)
+            break
     page.wait_for_timeout(6000)
     browser.close()
 
