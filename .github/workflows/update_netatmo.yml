@@ -1,4 +1,4 @@
-name: Netatmo & E3DC Live
+name: Netatmo Live
 
 on:
   workflow_dispatch:
@@ -15,23 +15,15 @@ permissions:
 jobs:
   netatmo-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 3
     env:
       TZ: Europe/Berlin
       NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
       NETATMO_CLIENT_SECRET: ${{ secrets.NETATMO_CLIENT_SECRET }}
       NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
-      E3DC_USER: ${{ secrets.E3DC_USER }}
-      E3DC_PASS: ${{ secrets.E3DC_PASS }}
-      E3DC_SERIAL: ${{ secrets.E3DC_SERIAL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Python 3.12 einrichten
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
 
       - name: Bisherige Seiten aus Cache laden
         uses: actions/cache/restore@v4
@@ -40,15 +32,13 @@ jobs:
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
 
-      - name: Netatmo, E3DC & Startseite aktualisieren
+      - name: Netatmo & Startseite aktualisieren
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-          pip install -q pye3dc
           ./make_index.ps1
           python3 netatmo.py
-          python3 e3dc_sync.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
