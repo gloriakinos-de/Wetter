@@ -321,6 +321,11 @@ if os.path.exists("site/index.html") and live_cards:
         idx = idx.replace("<!-- NETATMO_GMAIN -->", live_cards["Bayerisch Gmain"])
     elif "Bayerisch Gmain" in live_cards:
         idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + live_cards["Bayerisch Gmain"], 1)
+    if os.path.exists("site/.e3dc_box.html"):
+        e_box = open("site/.e3dc_box.html", "r", encoding="utf-8").read()
+        idx = re.sub(r"<a class='e3dc-live'.*?</a>\s*", "", idx)
+        if "<h2>Driedorf</h2>" in idx:
+            idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + e_box, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx)
 
 print(f"Netatmo Live & Historie OK ({len(live_cards)} Stationen).")
