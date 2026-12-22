@@ -40,23 +40,12 @@ if fc_val is not None:
 h_web = "my." + "e3dc." + "com"
 h_api = "e3dc." + "e3dc." + "com"
 jwt_token = None
-spa_hits = {}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     ctx = browser.new_context(locale="de-DE")
     page = ctx.new_page()
-
-    def on_response(resp):
-        if h_api in resp.url and resp.status == 200:
-            try:
-                if "json" in resp.headers.get("content-type", ""):
-                    spa_hits[resp.url] = resp.json()
-            except Exception:
-                pass
-
-    page.on("response", on_response)
-    page.goto(f"https://{h_web}", wait_until="networkidle", timeout=45000)
+    page.goto(f"https://{h_web}", wait_until="domcontentloaded", timeout=30000)
 
     page.wait_for_selector("input[type='password']", timeout=20000)
     user_inputs = page.locator("input[type='email'], input[type='text'], input[name*='user'], input[name*='mail']")
@@ -73,25 +62,11 @@ with sync_playwright() as p:
                 break
         page.wait_for_timeout(1000)
 
-    page.goto(f'https://{h_web}/', wait_until='domcontentloaded', timeout=20000)
-    page.wait_for_timeout(4000)
-    for lbl in ['Historie', 'Auswertung', 'Statistik', 'Verlauf']:
-        loc = page.get_by_text(lbl, exact=False)
-        if loc.count() > 0:
-            loc.first.click()
-            page.wait_for_timeout(4000)
-            break
-    page.wait_for_timeout(6000)
     browser.close()
 
 if not jwt_token:
     print("E3/DC SAML-Token nicht erhalten.")
     raise SystemExit(0)
-
-print("Abgefangene E3/DC SPA-URLs:", list(spa_hits.keys()))
-for u_hit, j_hit in spa_hits.items():
-    if "/status" not in u_hit:
-        print("SPA-JSON", u_hit, "->", json.dumps(j_hit)[:350])
 
 def get_e3dc(ep):
     req = urllib.request.Request(ep, headers={"Authorization": f"Bearer {jwt_token}", "Accept": "application/json"})
@@ -99,33 +74,25 @@ def get_e3dc(ep):
         return json.loads(r.read().decode("utf-8"))
 
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
-print("POWERMETERS:", json.dumps(status.get("powermeters")))
-for ep_t in [
-    f"https://{h_api}/storages/{SERIAL}/powermeters",
-    f"https://{h_api}/storages/{SERIAL}/measurements?from={today_k}T00:00:00Z&to={today_k}T23:59:59Z",
-    f"https://{h_api}/storages/{SERIAL}/values?from={today_k}T00:00:00Z"
-]:
-    try:
-        print("TREFFER-ZAEHLER:", ep_t, json.dumps(get_e3dc(ep_t))[:400])
-    except Exception:
-        pass
 
 soc = status.get("SOC")
 pv_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"])
 house_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_C_L1", "POWER_C_L2", "POWER_C_L3"])
+bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
+
 pms = status.get("powermeters") or []
 root_pm = next((m for m in pms if m.get("id") == 0 or m.get("deviceType") == "Root"), None)
 if root_pm:
     grid_w = float(root_pm.get("L1", 0) or 0) + float(root_pm.get("L2", 0) or 0) + float(root_pm.get("L3", 0) or 0)
 else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
-bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
 
-rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0, "bat_in": 0.0, "bat_out": 0.0, 'soc_min': None, 'soc_max': None})
+rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0, "bat_in": 0.0, "bat_out": 0.0, "soc_min": None, "soc_max": None})
 if soc is not None:
     s_i = int(round(float(soc)))
-    if rec.get('soc_min') is None or s_i < int(rec['soc_min']): rec['soc_min'] = s_i
-    if rec.get('soc_max') is None or s_i > int(rec['soc_max']): rec['soc_max'] = s_i
+    if rec.get("soc_min") is None or s_i < int(rec["soc_min"]): rec["soc_min"] = s_i
+    if rec.get("soc_max") is None or s_i > int(rec["soc_max"]): rec["soc_max"] = s_i
+
 now_ts = int(now_dt.timestamp())
 last_ts = rec.get("last_ts")
 if last_ts and 60 <= (now_ts - last_ts) <= 14400:
@@ -145,6 +112,7 @@ rec["last_ts"] = now_ts
 hist = {k: hist[k] for k in sorted(hist.keys())[-30:]}
 json.dump(hist, open(HIST_FILE, "w", encoding="utf-8"))
 
+# Gelbe E3/DC-Live-Box (kompakt)
 ist_td = f"{f1(rec.get('ist'), 1)} kWh"
 fc_td = f"{f1(rec.get('fc'), 1)} kWh" if rec.get("fc") is not None else "-"
 bez_td = f"{f1(rec.get('bezug', 0), 2)} kWh"
@@ -169,6 +137,7 @@ if os.path.exists("site/index.html"):
         idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + e3dc_box, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx)
 
+# Statistik-Tabelle (mit Ladung, Entladung, Max SOC, Min SOC)
 rows_html = []
 for dk in sorted(hist.keys(), reverse=True):
     r = hist[dk]
@@ -183,22 +152,26 @@ for dk in sorted(hist.keys(), reverse=True):
         col = "#15803d" if dv >= 0 else "#b91c1c"
         sgn = "+" if dv > 0 else ""
         diff_s = f"<span style='color:{col};font-weight:700'>{sgn}{f1(dv)} kWh</span>"
+    smax = f"{int(r['soc_max'])} %" if r.get("soc_max") is not None else "-"
+    smin = f"{int(r['soc_min'])} %" if r.get("soc_min") is not None else "-"
     rows_html.append(
         f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
         f"<td>{f1(fc_v)}</td><td><b>{f1(ist_v)}</b></td><td>{diff_s}</td>"
-        f"<td>{f1(r.get('bezug'), 2)}</td><td>{f1(r.get('einsp'), 2)}</td><td>{f1(r.get('haus'), 1)}</td><td>{f1(r.get('bat_in'), 2)}</td><td>{f1(r.get('bat_out'), 2)}</td><td>{f'{int(r[\"soc_max\"])} %' if r.get('soc_max') is not None else '-'}</td><td>{f'{int(r[\"soc_min\"])} %' if r.get('soc_min') is not None else '-'}</td></tr>"
+        f"<td>{f1(r.get('bezug'), 2)}</td><td>{f1(r.get('einsp'), 2)}</td><td>{f1(r.get('haus'), 1)}</td>"
+        f"<td>{f1(r.get('bat_in'), 2)}</td><td>{f1(r.get('bat_out'), 2)}</td><td>{smax}</td><td>{smin}</td></tr>"
     )
 
 v_html = (
     "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-    "<title>E3/DC PV-Vergleich &amp; Netzbilanz</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:920px}"
+    "<title>E3/DC PV-Vergleich &amp; Netzbilanz</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:1050px}"
     "h2{color:#1e3a8a;margin:6px 0}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px;margin-top:10px}"
-    "th{background:#854d0e;color:#fff;padding:7px 9px;text-align:right}td{padding:6px 9px;text-align:right;border-bottom:1px solid #e2e8f0}"
+    "th{background:#854d0e;color:#fff;padding:7px 8px;text-align:right}td{padding:6px 8px;text-align:right;border-bottom:1px solid #e2e8f0}"
     "tr:nth-child(even){background:#f8fafc}</style></head><body>"
     "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
-    f"<h2>E3/DC PV-Prognose (04-Uhr-Lauf) vs. Ist-Ertrag &amp; Netzbilanz (kWh)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_dt.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>"
+    f"<h2>E3/DC PV-Prognose (04-Uhr-Lauf) vs. Ist-Ertrag &amp; Speicherbilanz (kWh)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_dt.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>"
     "<table><thead><tr><th style='text-align:left'>Tag</th><th>04h-Prognose (kWh)</th><th>PV-Ist (kWh)</th><th>Differenz</th><th>Netzbezug (kWh)</th><th>Einspeisung (kWh)</th><th>Verbrauch (kWh)</th><th>Ladung (kWh)</th><th>Entladung (kWh)</th><th>Max SOC</th><th>Min SOC</th></tr></thead>"
-    f"<tbody>{''.join(rows_html)}</tbody></table><div style='font-size:12px;color:#64748b;margin-top:8px'>Hinweis: Die Tageswerte (kWh) werden fortlaufend aus den 15-Minuten-Messungen berechnet. Solange der Speicher den Hausbedarf deckt, liegt der Netzbezug nahe 0,00 kWh.</div></body></html>"
+    f"<tbody>{''.join(rows_html)}</tbody></table>"
+    "<div style='font-size:12px;color:#64748b;margin-top:8px'>Hinweis: Die Tageswerte (kWh) sowie Min/Max SOC (%) werden fortlaufend aus den 15-Minuten-Messungen berechnet.</div></body></html>"
 )
 open("site/e3dc_vergleich.html", "w", encoding="utf-8").write(v_html)
 print(f"E3/DC Live & Vergleich OK (SOC {soc}%, PV {int(round(pv_w))}W).")
