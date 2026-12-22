@@ -1,3 +1,4 @@
+import html
 import os, json, time, urllib.request, urllib.parse
 from datetime import datetime
 from zoneinfo import ZoneInfo
