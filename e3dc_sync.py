@@ -178,7 +178,7 @@ v_html = (
     "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
     f"<h2>E3/DC PV-Prognose (04-Uhr-Lauf) vs. Ist-Ertrag &amp; Netzbilanz (kWh)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_dt.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>"
     "<table><thead><tr><th style='text-align:left'>Tag</th><th>04h-Prognose (kWh)</th><th>PV-Ist (kWh)</th><th>Differenz</th><th>Netzbezug (kWh)</th><th>Einspeisung (kWh)</th><th>Verbrauch (kWh)</th></tr></thead>"
-    f"<tbody>{''.join(rows_html)}</tbody></table><div style="font-size:12px;color:#64748b;margin-top:8px">Hinweis: Die Tageswerte (kWh) werden fortlaufend aus den 15-Minuten-Messungen berechnet. Solange der Speicher den Hausbedarf deckt, liegt der Netzbezug nahe 0,00 kWh.</div></body></html>"
+    f"<tbody>{''.join(rows_html)}</tbody></table><div style='font-size:12px;color:#64748b;margin-top:8px'>Hinweis: Die Tageswerte (kWh) werden fortlaufend aus den 15-Minuten-Messungen berechnet. Solange der Speicher den Hausbedarf deckt, liegt der Netzbezug nahe 0,00 kWh.</div></body></html>"
 )
 open("site/e3dc_vergleich.html", "w", encoding="utf-8").write(v_html)
 print(f"E3/DC Live & Vergleich OK (SOC {soc}%, PV {int(round(pv_w))}W).")
