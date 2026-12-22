@@ -121,7 +121,11 @@ else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
 
-rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0})
+rec = hist.setdefault(today_k, {"ist": 0.0, "bezug": 0.0, "einsp": 0.0, "haus": 0.0, "bat_in": 0.0, "bat_out": 0.0, "soc_min": None, "soc_max": None})
+if soc is not None:
+    s_i = int(round(float(soc)))
+    if rec.get("soc_min") is None or s_i < int(rec["soc_min"]): rec["soc_min"] = s_i
+    if rec.get("soc_max") is None or s_i > int(rec["soc_max"]): rec["soc_max"] = s_i
 now_ts = int(now_dt.timestamp())
 last_ts = rec.get("last_ts")
 if last_ts and 60 <= (now_ts - last_ts) <= 14400:
@@ -132,6 +136,10 @@ if last_ts and 60 <= (now_ts - last_ts) <= 14400:
         rec["bezug"] = round(float(rec.get("bezug", 0.0)) + grid_w / 1000.0 * dt_h, 2)
     else:
         rec["einsp"] = round(float(rec.get("einsp", 0.0)) + abs(grid_w) / 1000.0 * dt_h, 2)
+    if bat_w >= 0:
+        rec["bat_in"] = round(float(rec.get("bat_in", 0.0)) + bat_w / 1000.0 * dt_h, 2)
+    else:
+        rec["bat_out"] = round(float(rec.get("bat_out", 0.0)) + abs(bat_w) / 1000.0 * dt_h, 2)
 rec["last_ts"] = now_ts
 
 hist = {k: hist[k] for k in sorted(hist.keys())[-30:]}
@@ -178,7 +186,7 @@ for dk in sorted(hist.keys(), reverse=True):
     rows_html.append(
         f"<tr><td style='text-align:left;font-weight:600'>{dt_s}</td>"
         f"<td>{f1(fc_v)}</td><td><b>{f1(ist_v)}</b></td><td>{diff_s}</td>"
-        f"<td>{f1(r.get('bezug'), 2)}</td><td>{f1(r.get('einsp'), 2)}</td><td>{f1(r.get('haus'), 1)}</td></tr>"
+        f"<td>{f1(r.get('bezug'), 2)}</td><td>{f1(r.get('einsp'), 2)}</td><td>{f1(r.get('haus'), 1)}</td><td>{f1(r.get('bat_in'), 2)}</td><td>{f1(r.get('bat_out'), 2)}</td><td>{f'{int(r[\"soc_max\"])} %' if r.get('soc_max') is not None else '-'}</td><td>{f'{int(r[\"soc_min\"])} %' if r.get('soc_min') is not None else '-'}</td></tr>"
     )
 
 v_html = (
@@ -189,7 +197,7 @@ v_html = (
     "tr:nth-child(even){background:#f8fafc}</style></head><body>"
     "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
     f"<h2>E3/DC PV-Prognose (04-Uhr-Lauf) vs. Ist-Ertrag &amp; Netzbilanz (kWh)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_dt.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>"
-    "<table><thead><tr><th style='text-align:left'>Tag</th><th>04h-Prognose (kWh)</th><th>PV-Ist (kWh)</th><th>Differenz</th><th>Netzbezug (kWh)</th><th>Einspeisung (kWh)</th><th>Verbrauch (kWh)</th></tr></thead>"
+    "<table><thead><tr><th style='text-align:left'>Tag</th><th>04h-Prognose (kWh)</th><th>PV-Ist (kWh)</th><th>Differenz</th><th>Netzbezug (kWh)</th><th>Einspeisung (kWh)</th><th>Verbrauch (kWh)</th><th>Ladung (kWh)</th><th>Entladung (kWh)</th><th>Max SOC</th><th>Min SOC</th></tr></thead>"
     f"<tbody>{''.join(rows_html)}</tbody></table><div style='font-size:12px;color:#64748b;margin-top:8px'>Hinweis: Die Tageswerte (kWh) werden fortlaufend aus den 15-Minuten-Messungen berechnet. Solange der Speicher den Hausbedarf deckt, liegt der Netzbezug nahe 0,00 kWh.</div></body></html>"
 )
 open("site/e3dc_vergleich.html", "w", encoding="utf-8").write(v_html)
