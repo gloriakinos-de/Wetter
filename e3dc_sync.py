@@ -70,7 +70,8 @@ with sync_playwright() as p:
                 break
         page.wait_for_timeout(1000)
 
-    page.wait_for_timeout(4000)
+    page.goto(f'https://{h_web}/storages/{SERIAL}', wait_until='networkidle', timeout=30000)
+    page.wait_for_timeout(5000)
     browser.close()
 
 if not jwt_token:
@@ -82,7 +83,8 @@ def get_e3dc(ep):
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode("utf-8"))
 
-status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
+print('SPA-URLs:', list(spa_hits.keys()))
+status = get_e3dc(f'https://{h_api}/storages/{SERIAL}/status')
 
 soc = status.get("SOC")
 pv_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"])
@@ -120,15 +122,18 @@ hist = {k: hist[k] for k in sorted(hist.keys())[-30:]}
 json.dump(hist, open(HIST_FILE, "w", encoding="utf-8"))
 
 # 3. Gelbe E3/DC-Live-Box unter Driedorf in site/index.html einbauen
-ist_td = f"{f1(rec.get('ist'))} kWh" if rec.get("ist") is not None else "-"
+ist_td = f"{f1(rec.get('ist'))} kWh" if rec.get("ist") is not None else "0,0 kWh"
 fc_td = f"{f1(rec.get('fc'))} kWh" if rec.get("fc") is not None else "-"
-grid_txt = f"Bezug {int(round(grid_w))} W" if grid_w >= 0 else f"Einspeisung {abs(int(round(grid_w)))} W"
+bez_td = f"{f1(rec.get('bezug', 0))} kWh"
+ein_td = f"{f1(rec.get('einsp', 0))} kWh"
+grid_txt = f"Netz: <b>{int(round(grid_w))} W</b>"
 bat_txt = f"Laden {int(round(bat_w))} W" if bat_w > 20 else (f"Entladen {abs(int(round(bat_w)))} W" if bat_w < -20 else "Standby")
 
 e3dc_box = (
     f"<a class='e3dc-live' href='e3dc_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fefce8;border:1px solid #fde047;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#713f12'>"
     f"<div style='font-size:11.5px;color:#854d0e;margin-bottom:3px'><b>E3/DC Hauskraftwerk</b> &bull; Speicher: <b>{int(soc) if soc is not None else '-'} %</b> ({bat_txt}) &bull; Stand {now_dt.strftime('%H:%M')} Uhr</div>"
-    f"<div>PV: <b>{int(round(pv_w))} W</b> &bull; Haus: <b>{int(round(house_w))} W</b> &bull; {grid_txt} &bull; Heute: <b>{ist_td}</b> (Prognose: {fc_td})</div></a>"
+    f"<div>PV: <b>{int(round(pv_w))} W</b> &bull; Haus: <b>{int(round(house_w))} W</b> &bull; {grid_txt}</div>"
+    f"<div style='margin-top:2px;font-size:12.5px'>Heute PV: <b>{ist_td}</b> (Prognose: {fc_td}) &bull; Bezug: <b>{bez_td}</b> &bull; Einsp.: <b>{ein_td}</b></div></a>"
 )
 
 if os.path.exists("site/index.html"):
