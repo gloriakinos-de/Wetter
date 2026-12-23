@@ -431,10 +431,13 @@ if os.path.exists("site/index.html") and live_cards:
             idx = re.sub(r"<a class='fb-gmain-therm'.*?</a>\s*", '', idx, flags=re.S)
             _fc = open('site/.fb_gmain_box.html', 'r', encoding='utf-8').read()
             idx = re.sub(r'(<a[^>]*netatmo_gmain\.html.*?</a>)', r'\1\n      ' + _fc, idx, count=1, flags=re.S) if 'netatmo_gmain.html' in idx else idx.replace('<h2>Bayerisch Gmain</h2>', '<h2>Bayerisch Gmain</h2>\n      ' + _fc, 1)
-    if live_cards.get("Bayerisch Gmain"):
-        open("site/.netatmo_gm_cache.html", "w", encoding="utf-8").write(live_cards["Bayerisch Gmain"])
-    elif os.path.exists("site/.netatmo_gm_cache.html") and "<h2>Bayerisch Gmain</h2>" in idx and "netatmo_gmain.html" not in idx:
-        idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + open("site/.netatmo_gm_cache.html", "r", encoding="utf-8").read(), 1)
+        _gm_card = live_cards.get("Bayerisch Gmain", "")
+        if _gm_card:
+            open("site/.netatmo_gm_cache.html", "w", encoding="utf-8").write(_gm_card)
+        elif os.path.exists("site/.netatmo_gm_cache.html"):
+            _gm_card = open("site/.netatmo_gm_cache.html", "r", encoding="utf-8").read()
+        if _gm_card and "<h2>Bayerisch Gmain</h2>" in idx and "netatmo_gmain.html" not in idx:
+            idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + _gm_card, 1)
         open("site/index.html", "w", encoding="utf-8").write(idx)
 
 print(f"Netatmo Live & Historie OK ({len(live_cards)} Stationen).")
