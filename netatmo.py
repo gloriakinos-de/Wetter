@@ -417,6 +417,40 @@ if os.path.exists("site/index.html") and live_cards:
             entry = td_rooms.setdefault(r_k, {"min": r_val, "max": r_val})
             if r_val < float(entry["min"]): entry["min"] = round(r_val, 1)
             if r_val > float(entry["max"]): entry["max"] = round(r_val, 1)
+        # Lueckenlose Tageswerte ab 00:00 Uhr direkt aus der Netatmo-Cloud nachladen
+        try:
+            _t0 = int(datetime.now(TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+            for hm in homes:
+                hid = hm.get("id")
+                hname = str(hm.get("name", "")).strip()
+                if not hid or hname.lower() in ("ersatz", "mein haus"):
+                    continue
+                for rm in hm.get("rooms", []):
+                    rid = rm.get("id")
+                    if not rid:
+                        continue
+                    r_raw = str(rm.get("name", "")).strip()
+                    d_n = hname if (hname and (not r_raw or (r_raw.lower() == "wohnzimmer" and hname.lower() != "wohnzimmer"))) else (r_raw or hname)
+                    if "pelletsofen" in d_n.lower():
+                        d_n = "B\u00fcro"
+                    try:
+                        gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
+                        vals_r = [float(v[0]) for v in gm_r.get("body", {}).values() if isinstance(v, list) and v and v[0] is not None]
+                        if vals_r:
+                            e_r = td_rooms.setdefault(d_n, {"min": min(vals_r), "max": max(vals_r)})
+                            e_r["min"] = round(min(float(e_r["min"]), min(vals_r)), 1)
+                            e_r["max"] = round(max(float(e_r["max"]), max(vals_r)), 1)
+                    except Exception:
+                        pass
+            if dr_dev and dr_dev.get("_id"):
+                gm_sz = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dr_dev['_id'])}&scale=30min&type=Temperature&date_begin={_t0}&optimize=false")
+                vals_sz = [float(v[0]) for v in gm_sz.get("body", {}).values() if isinstance(v, list) and v and v[0] is not None]
+                if vals_sz:
+                    e_sz = td_rooms.setdefault("Schlafzimmer", {"min": min(vals_sz), "max": max(vals_sz)})
+                    e_sz["min"] = round(min(float(e_sz["min"]), min(vals_sz)), 1)
+                    e_sz["max"] = round(max(float(e_sz["max"]), max(vals_sz)), 1)
+        except Exception:
+            pass
         rhist = {k: rhist[k] for k in sorted(rhist.keys())[-30:]}
         json.dump(rhist, open(RHIST_FILE, "w", encoding="utf-8"))
 
