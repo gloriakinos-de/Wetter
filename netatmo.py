@@ -403,7 +403,7 @@ if os.path.exists("site/index.html") and live_cards:
         if room_items:
             therm_box = (
                 f"<a class='netatmo-therm' href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
-                f"<div style='font-size:11.5px;color:#9a3412;margin-bottom:4px'><b>Netatmo Raumklima &amp; Heizung</b> ({len(room_items)} R&auml;ume) &bull; Stand {now_s}</div>"
+                f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#9a3412;margin-bottom:4px'><span><b>Netatmo Raumklima &amp; Heizung</b> &bull; {now_s}</span><span onclick="event.preventDefault();window.location.href='thermostat_steuerung.html';" style='background:#ea580c;color:#fff;padding:2px 7px;border-radius:4px;font-weight:600;cursor:pointer'>Sollwert &auml;ndern</span></div>"
                 f"{''.join(room_items)}</a>"
             )
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
