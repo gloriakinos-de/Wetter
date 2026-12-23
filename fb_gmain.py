@@ -83,7 +83,7 @@ open("site/gmain_heizung_vergleich.html", "w", encoding="utf-8").write(f"<!docty
 
 if items:
     opt_r = "".join(f"<option value='{html.escape(a)}'>{html.escape(n)}</option>" for a, n in dev_opts if a)
-    opt_t = "<option value='AUS'>AUS (Frostschutz)</option>" + "".join(f"<option value='{v:.1f}'{' selected' if v==20.0 else ''}>{f1(v)} &deg;C</option>" for v in [15.5,16.0,16.5,17.0,17.5,18.0,18.5,19.0,19.5,20.0,20.5,21.0,21.5])
+    opt_t = "<option value='AUS'>AUS (Frostschutz)</option>" + "".join(f"<option value='{v:.1f}'{' selected' if v==20.0 else ''}>{f1(v)} &deg;C</option>" for v in [x/2.0 for x in range(21, 48)])
     open("site/gmain_steuerung.html", "w", encoding="utf-8").write(
         "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
         "<title>Gmain Heizung steuern</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:15px;max-width:520px}"
