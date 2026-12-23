@@ -116,7 +116,7 @@ for dev in devices:
     if rain_1h is not None or rain_24h is not None: parts.append(f"Regen: <b>{f1(rain_1h)} mm/h</b> ({f1(rain_24h)} mm/24h)")
     if gust_str is not None: mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h</b>{mg_s}")
     if (not is_fav) and temp_in is not None:
-        parts.append(f"Innen: {f1(temp_in)} &deg;C" + (f" ({int(co2)} ppm)" if co2 else ""))
+        dr_indoor_vals = (temp_in, co2)
 
     live_cards[target] = (
         f"<a href='{hist_file}' target='_blank' style='display:block;text-decoration:none;background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#14532d'>"
@@ -375,6 +375,8 @@ if os.path.exists("site/index.html") and live_cards:
                         disp_name = f"{hname} ({r_raw})"
                     else:
                         disp_name = "B\u00fcro" if "pelletsofen" in (r_raw+hname).lower() else (r_raw or hname or "Thermostat")
+                    if "pelletsofen" in disp_name.lower():
+                        disp_name = "B\u00fcro"
                     if t_ist is not None:
                         room_temps_now[disp_name] = float(t_ist)
                     hpwr = rm.get("heating_power_request")
@@ -410,6 +412,14 @@ if os.path.exists("site/index.html") and live_cards:
         # Tages-Min/Max der 5 Innentemperaturen in site/.raum_hist.json fortschreiben
         RHIST_FILE = "site/.raum_hist.json"
         rhist = json.load(open(RHIST_FILE, "r", encoding="utf-8")) if os.path.exists(RHIST_FILE) else {}
+        for _dv in rhist.values():
+            for _ok in [k for k in list(_dv.keys()) if "pelletsofen" in k.lower()]:
+                _oldv = _dv.pop(_ok)
+                if "B\u00fcro" not in _dv:
+                    _dv["B\u00fcro"] = _oldv
+                else:
+                    _dv["B\u00fcro"]["min"] = min(float(_dv["B\u00fcro"]["min"]), float(_oldv["min"]))
+                    _dv["B\u00fcro"]["max"] = max(float(_dv["B\u00fcro"]["max"]), float(_oldv["max"]))
         td_key = datetime.now(TZ).strftime("%Y-%m-%d")
         td_rooms = rhist.setdefault(td_key, {})
         for r_k, r_val in room_temps_now.items():
@@ -456,15 +466,11 @@ if os.path.exists("site/index.html") and live_cards:
         )
         open("site/raumklima_vergleich.html", "w", encoding="utf-8").write(r_html)
 
-        _devs = stations.get("body", {}).get("devices", []) if isinstance(stations, dict) else []
-        _dr = next((d for d in _devs if "gmain" not in str(d.get("station_name","")).lower()), _devs[0] if _devs else None)
-        if _dr and _dr.get("dashboard_data", {}).get("Temperature") is not None:
-            _dd = _dr["dashboard_data"]
-            _ti = float(_dd["Temperature"])
-            room_temps_now["Schlafzimmer"] = _ti
-            _sub = [f"{int(_dd[k])}{' %' if k=='Humidity' else ' ppm'}" for k in ("Humidity","CO2") if _dd.get(k) is not None]
-            _sub_s = f" <span style='font-size:11px;color:#7c2d12'>({', '.join(_sub)})</span>" if _sub else ""
-            room_items.append(f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'><span><b>Schlafzimmer</b>{_sub_s}</span><span>Ist <b>{f1(_ti)} &deg;C</b> &bull; <span style='color:#64748b'>Sensor</span></span></div>")
+        if dr_indoor_vals is not None:
+            _ti, _co2i = dr_indoor_vals
+            room_temps_now["Schlafzimmer"] = float(_ti)
+            _c_s = f" <span style='font-size:11px;color:#7c2d12'>({int(_co2i)} ppm)</span>" if _co2i else ""
+            room_items.append(f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'><span><b>Schlafzimmer</b>{_c_s}</span><span>Ist <b>{f1(_ti)} &deg;C</b> &bull; <span style='color:#64748b'>Sensor</span></span></div>")
         if room_items:
             therm_box = (
                 f"<a class='netatmo-therm' href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
