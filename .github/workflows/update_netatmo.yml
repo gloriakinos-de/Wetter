@@ -24,6 +24,9 @@ jobs:
       E3DC_USER: ${{ secrets.E3DC_USER }}
       E3DC_PASS: ${{ secrets.E3DC_PASS }}
       E3DC_SERIAL: ${{ secrets.E3DC_SERIAL }}
+      FB_GMAIN_URL: ${{ secrets.FB_GMAIN_URL }}
+      FB_GMAIN_USER: ${{ secrets.FB_GMAIN_USER }}
+      FB_GMAIN_PASS: ${{ secrets.FB_GMAIN_PASS }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,7 +44,7 @@ jobs:
           pip install -q --break-system-packages playwright
           playwright install chromium
 
-      - name: Netatmo, E3DC & Startseite aktualisieren
+      - name: Netatmo, E3DC, FRITZ!Box & Startseite aktualisieren
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -49,6 +52,7 @@ jobs:
           ./make_index.ps1
           python3 netatmo.py
           python3 e3dc_sync.py
+          python3 fb_gmain.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
