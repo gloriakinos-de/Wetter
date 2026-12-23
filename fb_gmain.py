@@ -46,11 +46,11 @@ try:
 except Exception as ex:
     print("FRITZ!Box Gmain Fehler:", ex); raise SystemExit(0)
 
-items, now_t = [], {}
+items, now_t, dev_opts = [], {}, []
 for dev in ET.fromstring(dev_xml).findall("device"):
     hkr = dev.find("hkr")
     if hkr is None: continue
-    name = (dev.findtext("name") or "Thermostat").strip()
+    name = (dev.findtext("name") or "Thermostat").strip(); ain = (dev.attrib.get("identifier") or "").strip(); dev_opts.append((ain, name))
     pres = (dev.findtext("present") or "1").strip() == "1"
     bat, ti_r, ts_r = dev.findtext("battery"), hkr.findtext("tist"), hkr.findtext("tsoll")
     t_ist = round(int(ti_r)/2.0, 1) if (ti_r and ti_r.isdigit() and int(ti_r) > 0) else None
@@ -82,7 +82,32 @@ for dk in sorted(rh.keys(), reverse=True):
 open("site/gmain_heizung_vergleich.html", "w", encoding="utf-8").write(f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Gmain Raumtemperaturen</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:980px}}h2{{color:#1e3a8a;margin:6px 0}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:13px;margin-top:10px}}th{{background:#9a3412;color:#fff;padding:7px 8px;text-align:right}}td{{padding:6px 8px;text-align:right;border-bottom:1px solid #e2e8f0}}</style></head><body><div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div><h2>Bayerisch Gmain: Tagestiefst- &amp; Tagesh&ouml;chstwerte (&deg;C)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Stand: <b>{now_s}</b></div><table><thead><tr><th style='text-align:left'>Tag</th>{ths}</tr></thead><tbody>{''.join(rows)}</tbody></table></body></html>")
 
 if items:
-    box = f"<a class='fb-gmain-therm' href='gmain_heizung_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'><div style='font-size:11.5px;color:#9a3412;margin-bottom:4px'><b>FRITZ!Box Heizung &amp; Thermostate</b> ({len(items)} R&auml;ume) &bull; Stand {now_s}</div>{''.join(items)}</a>"
+    opt_r = "".join(f"<option value='{html.escape(a)}'>{html.escape(n)}</option>" for a, n in dev_opts if a)
+    opt_t = "<option value='AUS'>AUS (Frostschutz)</option>" + "".join(f"<option value='{v:.1f}'{' selected' if v==20.0 else ''}>{f1(v)} &deg;C</option>" for v in [15.5,16.0,16.5,17.0,17.5,18.0,18.5,19.0,19.5,20.0,20.5,21.0,21.5])
+    open("site/gmain_steuerung.html", "w", encoding="utf-8").write(
+        "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Gmain Heizung steuern</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:15px;max-width:520px}"
+        ".card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:12px}h2{color:#9a3412;margin:0 0 10px 0;font-size:18px}"
+        "label{display:block;font-weight:600;margin:10px 0 4px 0;font-size:13px;color:#334155}select,input{width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;font-size:15px;box-sizing:border-box}"
+        "button.send{width:100%;margin-top:14px;padding:11px;background:#ea580c;color:#fff;border:none;border-radius:7px;font-size:16px;font-weight:700;cursor:pointer}button.send:disabled{background:#94a3b8}#msg{margin-top:10px;font-size:13.5px;font-weight:600}</style></head><body>"
+        "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
+        f"<div class='card'><h2>FRITZ!Box Gmain Sollwert einstellen</h2><label for='ain'>Raum / Thermostat</label><select id='ain'>{opt_r}</select>"
+        f"<label for='temp'>Zieltemperatur</label><select id='temp'>{opt_t}</select>"
+        "<button class='send' id='btn' onclick='sendCmd()'>Sollwert an FRITZ!Box senden</button><div id='msg'></div></div>"
+        "<div class='card' style='background:#f8fafc'><label for='tok'>Ger&auml;te-Token (wird automatisch vom Cockpit &uuml;bernommen)</label><input type='password' id='tok' placeholder='github_pat_... hier einfuegen' onchange='saveTok()'></div>"
+        "<script>const tokEl=document.getElementById('tok');tokEl.value=localStorage.getItem('gh_wetter_pat')||'';function saveTok(){localStorage.setItem('gh_wetter_pat',tokEl.value.trim());}"
+        "async function sendCmd(){saveTok();const pat=tokEl.value.trim(),msg=document.getElementById('msg'),btn=document.getElementById('btn');"
+        "if(!pat){msg.style.color='#b91c1c';msg.textContent='Bitte zuerst unten den Token eintragen.';return;}"
+        "const u=window.location.hostname.split('.')[0],rp=window.location.pathname.split('/')[1]||'Wetter',"
+        "apiUrl=window.location.protocol+'//'+['api','github','com'].join('.')+['','repos',u,rp,'actions','workflows','set_gmain_thermostat.yml','dispatches'].join('/');"
+        "btn.disabled=true;msg.style.color='#0369a1';msg.textContent='Sende Befehl an FRITZ!Box Gmain...';"
+        "try{const r=await fetch(apiUrl,{method:'POST',headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},"
+        "body:JSON.stringify({ref:'main',inputs:{ain:document.getElementById('ain').value,zieltemperatur:document.getElementById('temp').value}})});"
+        "if(r.status===204){msg.style.color='#15803d';msg.textContent='Befehl angenommen! Startseite aktualisiert sich in 25 Sekunden...';setTimeout(()=>{window.location.href='index.html';},25000);}"
+        "else{const txt=await r.text();msg.style.color='#b91c1c';msg.textContent='Fehler ('+r.status+'): '+txt.slice(0,120);btn.disabled=false;}"
+        "}catch(e){msg.style.color='#b91c1c';msg.textContent='Netzwerkfehler: '+e;btn.disabled=false;}}</script></body></html>"
+    )
+    box = f"<div class='fb-gmain-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'><div style='display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#9a3412;margin-bottom:4px'><a href='gmain_heizung_vergleich.html' target='_blank' style='text-decoration:none;color:#9a3412'><b>FRITZ!Box Heizung &amp; Thermostate</b> &bull; Stand {now_s}</a><a href='gmain_steuerung.html' target='_blank' style='text-decoration:none;background:#ea580c;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600'>Sollwert &auml;ndern</a></div><a href='gmain_heizung_vergleich.html' target='_blank' style='display:block;text-decoration:none;color:inherit'>{''.join(items)}</a></div>"
     open("site/.fb_gmain_box.html", "w", encoding="utf-8").write(box)
     if os.path.exists("site/index.html"):
         idx = re.sub(r"<a class='fb-gmain-therm'.*?</a>\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
