@@ -346,14 +346,14 @@ if os.path.exists("site/index.html") and live_cards:
         if "<h2>Driedorf</h2>" in idx:
             idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + e_box, 1)
 
-    # --- Netatmo Thermostate (Energy API: rooms + modules) ---
+    # --- Netatmo Raumklima & Thermostate + Tages-Min/Max-Statistik ---
     therm_box = ""
     try:
         hd = get_json(f"https://{host}/api/homesdata")
-        homes = hd.get('body', {}).get('homes', [])
-        print('HOMES-UEBERSICHT:', [(h.get('name'), [m.get('type') for m in h.get('modules',[])], [r.get('name') for r in h.get('rooms',[])]) for h in homes])
+        homes = hd.get("body", {}).get("homes", [])
         mode_map = {"schedule": "Zeitplan", "manual": "Manuell", "away": "Abwesend", "hg": "Frostschutz", "off": "Aus"}
         room_items = []
+        room_temps_now = {}
         for hm in homes:
             hid = hm.get("id")
             hname = str(hm.get("name", "")).strip()
@@ -361,16 +361,13 @@ if os.path.exists("site/index.html") and live_cards:
                 continue
             try:
                 rooms_map = {r["id"]: str(r.get("name", "")).strip() for r in hm.get("rooms", [])}
-                mods_map = {m["id"]: str(m.get("name", "")).strip() for m in hm.get("modules", [])}
                 hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
                 h_body = hs.get("body", {}).get("home", {})
-                found_in_home = False
                 for rm in h_body.get("rooms", []):
                     t_ist = rm.get("therm_measured_temperature")
                     t_soll = rm.get("therm_setpoint_temperature")
                     if t_ist is None and t_soll is None:
                         continue
-                    found_in_home = True
                     r_raw = rooms_map.get(rm.get("id"), "")
                     if hname and (not r_raw or (r_raw.lower() == "wohnzimmer" and hname.lower() != "wohnzimmer")):
                         disp_name = hname
@@ -378,38 +375,27 @@ if os.path.exists("site/index.html") and live_cards:
                         disp_name = f"{hname} ({r_raw})"
                     else:
                         disp_name = r_raw or hname or "Thermostat"
+                    if t_ist is not None:
+                        room_temps_now[disp_name] = float(t_ist)
                     hpwr = rm.get("heating_power_request")
                     rmode = mode_map.get(rm.get("therm_setpoint_mode", ""), rm.get("therm_setpoint_mode", ""))
-                    ist_s = f"{float(t_ist):.1f}".replace(".", ",") + " &deg;C" if t_ist is not None else "-"
+                    ist_s = f"{float(t_ist):.1f}".replace(".", ",") + " &deg;C" if t_ist is not None else "offline"
                     soll_s = f"{float(t_soll):.1f}".replace(".", ",") + " &deg;C" if t_soll is not None else "-"
-                    st_badge = f"<span style='color:#c2410c;font-weight:700'>&#128293; {int(hpwr)}%</span>" if (hpwr is not None and int(hpwr) > 0) else "<span style='color:#64748b'>aus</span>"
+                    if hpwr is not None and int(hpwr) > 0:
+                        st_badge = f"<span style='color:#c2410c;font-weight:700'>&#128293; {int(hpwr)}%</span>"
+                    else:
+                        st_badge = "<span style='color:#64748b'>aus</span>"
                     room_items.append(
                         f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
                         f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))})</span></span>"
                         f"<span>Ist <b>{ist_s}</b> &bull; Soll {soll_s} &bull; {st_badge}</span></div>"
                     )
-                if not found_in_home:
-                    for md in h_body.get("modules", []):
-                        t_ist = md.get("measured_temperature")
-                        t_soll = md.get("setpoint_temperature")
-                        if t_ist is None and t_soll is None:
-                            continue
-                        m_raw = mods_map.get(md.get("id"), "")
-                        disp_name = hname if (hname and (not m_raw or m_raw.lower() in ("thermostat", "wohnzimmer"))) else (m_raw or hname or "Thermostat")
-                        boiler = md.get("boiler_status")
-                        rmode = mode_map.get(md.get("setpoint_mode", ""), md.get("setpoint_mode", ""))
-                        ist_s = f"{float(t_ist):.1f}".replace(".", ",") + " &deg;C" if t_ist is not None else "-"
-                        soll_s = f"{float(t_soll):.1f}".replace(".", ",") + " &deg;C" if t_soll is not None else "-"
-                        st_badge = "<span style='color:#c2410c;font-weight:700'>&#128293; heizt</span>" if boiler else "<span style='color:#64748b'>aus</span>"
-                        room_items.append(
-                            f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
-                            f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))})</span></span>"
-                            f"<span>Ist <b>{ist_s}</b> &bull; Soll {soll_s} &bull; {st_badge}</span></div>"
-                        )
             except Exception as ex_hm:
                 print(f"Thermostat-Home '{hname}' uebersprungen:", ex_hm)
+
         if dr_indoor_vals is not None:
             _ti, _rhi, _co2i = dr_indoor_vals
+            room_temps_now["Schlafzimmer"] = float(_ti)
             _ti_s = f"{float(_ti):.1f}".replace(".", ",") + " &deg;C"
             _sub = []
             if _rhi is not None: _sub.append(f"{int(_rhi)} %")
@@ -420,14 +406,64 @@ if os.path.exists("site/index.html") and live_cards:
                 f"<span><b>Schlafzimmer</b>{_sub_s}</span>"
                 f"<span>Ist <b>{_ti_s}</b> &bull; <span style='color:#64748b'>Sensor</span></span></div>"
             )
+
+        # Tages-Min/Max der 5 Innentemperaturen in site/.raum_hist.json fortschreiben
+        RHIST_FILE = "site/.raum_hist.json"
+        rhist = json.load(open(RHIST_FILE, "r", encoding="utf-8")) if os.path.exists(RHIST_FILE) else {}
+        td_key = datetime.now(TZ).strftime("%Y-%m-%d")
+        td_rooms = rhist.setdefault(td_key, {})
+        for r_k, r_val in room_temps_now.items():
+            entry = td_rooms.setdefault(r_k, {"min": r_val, "max": r_val})
+            if r_val < float(entry["min"]): entry["min"] = round(r_val, 1)
+            if r_val > float(entry["max"]): entry["max"] = round(r_val, 1)
+        rhist = {k: rhist[k] for k in sorted(rhist.keys())[-30:]}
+        json.dump(rhist, open(RHIST_FILE, "w", encoding="utf-8"))
+
+        # Statistik-Seite site/raumklima_vergleich.html erzeugen
+        all_room_names = ["Bad unten", "Pelletsofen oben", "Bad oben", "Wohnzi", "Schlafzimmer"]
+        for d_vals in rhist.values():
+            for rn in d_vals.keys():
+                if rn not in all_room_names:
+                    all_room_names.append(rn)
+
+        th_cols = "".join(f"<th>{html.escape(rn)}<br><span style='font-weight:400;font-size:11px'>Tiefst / H&ouml;chst</span></th>" for rn in all_room_names)
+        r_rows = []
+        for dk in sorted(rhist.keys(), reverse=True):
+            dt_o = datetime.strptime(dk, "%Y-%m-%d")
+            ds = dt_o.strftime("%a %d.%m.%Y")
+            for e, g in [("Mon","Mo"),("Tue","Di"),("Wed","Mi"),("Thu","Do"),("Fri","Fr"),("Sat","Sa"),("Sun","So")]:
+                ds = ds.replace(e, g)
+            cells = []
+            for rn in all_room_names:
+                rv = rhist[dk].get(rn)
+                if rv and rv.get("min") is not None and rv.get("max") is not None:
+                    mn_s = f"{float(rv['min']):.1f}".replace(".", ",")
+                    mx_s = f"{float(rv['max']):.1f}".replace(".", ",")
+                    cells.append(f"<td><span style='color:#0369a1'>{mn_s}&deg;</span> / <b style='color:#c2410c'>{mx_s}&deg;</b></td>")
+                else:
+                    cells.append("<td>-</td>")
+            r_rows.append(f"<tr><td style='text-align:left;font-weight:600'>{ds}</td>{''.join(cells)}</tr>")
+
+        r_html = (
+            "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>Raumtemperaturen Tages-Min/Max</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:980px}"
+            "h2{color:#1e3a8a;margin:6px 0}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px;margin-top:10px}"
+            "th{background:#9a3412;color:#fff;padding:7px 8px;text-align:right}td{padding:6px 8px;text-align:right;border-bottom:1px solid #e2e8f0}"
+            "tr:nth-child(even){background:#f8fafc}</style></head><body>"
+            "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
+            f"<h2>Innentemperaturen: Tagestiefst- &amp; Tagesh&ouml;chstwerte (&deg;C)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Stand: <b>{now_s}</b> (5 R&auml;ume)</div>"
+            f"<table><thead><tr><th style='text-align:left'>Tag</th>{th_cols}</tr></thead><tbody>{''.join(r_rows)}</tbody></table></body></html>"
+        )
+        open("site/raumklima_vergleich.html", "w", encoding="utf-8").write(r_html)
+
         if room_items:
             therm_box = (
-                f"<div class='netatmo-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
+                f"<a class='netatmo-therm' href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
                 f"<div style='font-size:11.5px;color:#9a3412;margin-bottom:4px'><b>Netatmo Raumklima &amp; Heizung</b> ({len(room_items)} R&auml;ume) &bull; Stand {now_s}</div>"
-                f"{''.join(room_items)}</div>"
+                f"{''.join(room_items)}</a>"
             )
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
-            print(f"Netatmo Thermostate OK ({len(room_items)} Raeume).")
+            print(f"Netatmo Raumklima OK ({len(room_items)} Raeume).")
     except Exception as ex_th:
         print("Netatmo Thermostate Fehler:", ex_th)
 
@@ -435,7 +471,7 @@ if os.path.exists("site/index.html") and live_cards:
         therm_box = open("site/.netatmo_therm_box.html", "r", encoding="utf-8").read()
 
     if therm_box:
-        idx = re.sub(r"<div class='netatmo-therm'.*?</div></div>\s*", "", idx)
+        idx = re.sub(r"<(?:div|a) class='netatmo-therm'.*?</(?:div|a)>\s*", "", idx, flags=re.S)
         if "<h2>Driedorf</h2>" in idx:
             idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + therm_box, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx)
