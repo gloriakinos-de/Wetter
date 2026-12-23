@@ -133,8 +133,9 @@ open("site/.e3dc_box.html", "w", encoding="utf-8").write(e3dc_box)
 
 if os.path.exists("site/index.html"):
     idx = open("site/index.html", "r", encoding="utf-8").read()
-    idx = re.sub(r"<a class='e3dc-live'.*?</a>\s*", "", idx)
-    if "<h2>Driedorf</h2>" in idx:
+    if re.search(r"<a class='e3dc-live'.*?</a>", idx, flags=re.S):
+        idx = re.sub(r"<a class='e3dc-live'.*?</a>", e3dc_box, idx, count=1, flags=re.S)
+    elif "<h2>Driedorf</h2>" in idx:
         idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + e3dc_box, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx)
 

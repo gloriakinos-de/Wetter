@@ -411,13 +411,19 @@ if os.path.exists("site/index.html") and live_cards:
     except Exception as ex_th:
         print("Netatmo Thermostate Fehler:", ex_th)
 
-    if not therm_box and os.path.exists("site/.netatmo_therm_box.html"):
-        therm_box = open("site/.netatmo_therm_box.html", "r", encoding="utf-8").read()
-
-    if therm_box:
+    if os.path.exists("site/index.html"):
+        idx = open("site/index.html", "r", encoding="utf-8").read()
+        idx = re.sub(r"<a class='netatmo-live'.*?</a>\s*", "", idx, flags=re.S)
         idx = re.sub(r"<(?:div|a) class='netatmo-therm'.*?</(?:div|a)>\s*", "", idx, flags=re.S)
-        if "<h2>Driedorf</h2>" in idx:
-            idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + therm_box, 1)
-    open("site/index.html", "w", encoding="utf-8").write(idx)
+        idx = re.sub(r"<a class='e3dc-live'.*?</a>\s*", "", idx, flags=re.S)
+        _dr_card = live_cards.get("Driedorf", "")
+        if not _dr_card and os.path.exists("site/.netatmo_dr_cache.html"):
+            _dr_card = open("site/.netatmo_dr_cache.html", "r", encoding="utf-8").read()
+        _th_card = therm_box if therm_box else (open("site/.netatmo_therm_box.html", "r", encoding="utf-8").read() if os.path.exists("site/.netatmo_therm_box.html") else "")
+        _e3_card = open("site/.e3dc_box.html", "r", encoding="utf-8").read() if os.path.exists("site/.e3dc_box.html") else ""
+        _stack = "\n      ".join([x for x in [_dr_card, _th_card, _e3_card] if x])
+        if _stack and "<h2>Driedorf</h2>" in idx:
+            idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + _stack, 1)
+        open("site/index.html", "w", encoding="utf-8").write(idx)
 
 print(f"Netatmo Live & Historie OK ({len(live_cards)} Stationen).")
