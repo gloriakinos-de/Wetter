@@ -9,7 +9,7 @@ if not (OBI_USER and OBI_PASS):
     print("OBI Secrets fehlen - ueberspringe OBI Energy Checker.")
     raise SystemExit(0)
 
-BASE = "https://" + "https://tuyaeu.com"
+BASE = "https://" + "px1" + ".tuyaeu.com"
 
 def post_form(url, data):
     b = urllib.parse.urlencode(data).encode("utf-8")
