@@ -348,7 +348,8 @@ if os.path.exists("site/index.html") and live_cards:
     therm_box = ""
     try:
         hd = get_json(f"https://{host}/api/homesdata")
-        homes = hd.get("body", {}).get("homes", [])
+        homes = hd.get('body', {}).get('homes', [])
+        print('HOMES-UEBERSICHT:', [(h.get('name'), [m.get('type') for m in h.get('modules',[])], [r.get('name') for r in h.get('rooms',[])]) for h in homes])
         mode_map = {"schedule": "Zeitplan", "manual": "Manuell", "away": "Abwesend", "hg": "Frostschutz", "off": "Aus"}
         room_items = []
         for hm in homes:
