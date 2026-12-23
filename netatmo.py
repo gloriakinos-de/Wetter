@@ -516,7 +516,7 @@ if os.path.exists("site/index.html") and live_cards:
             idx = re.sub(r"<(?:div|a) class='fb-gmain-therm'.*?</(?:div|a)>\s*", '', idx, flags=re.S)
             _fc = open('site/.fb_gmain_box.html', 'r', encoding='utf-8').read()
             idx = re.sub(r'(<a[^>]*netatmo_gmain\.html.*?</a>)', r'\1\n      ' + _fc, idx, count=1, flags=re.S) if 'netatmo_gmain.html' in idx else idx.replace('<h2>Bayerisch Gmain</h2>', '<h2>Bayerisch Gmain</h2>\n      ' + _fc, 1)
-        _gm_card = live_cards.get("Bayerisch Gmain", "")
+        _gm_card = next((v for k, v in live_cards.items() if "gmain" in k.lower()), "")
         if _gm_card:
             open("site/.netatmo_gm_cache.html", "w", encoding="utf-8").write(_gm_card)
         elif os.path.exists("site/.netatmo_gm_cache.html"):
