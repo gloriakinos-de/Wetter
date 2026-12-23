@@ -347,7 +347,7 @@ if os.path.exists("site/index.html") and live_cards:
     # --- Netatmo Thermostate (Energy API: rooms + modules) ---
     therm_box = ""
     try:
-        hd = get_json(f"https://{host}/api/homesdata")
+        hd = get_json(f"https://{host}/api/homesdata?gateway_types=NAPlug")
         homes = hd.get('body', {}).get('homes', [])
         print('HOMES-UEBERSICHT:', [(h.get('name'), [m.get('type') for m in h.get('modules',[])], [r.get('name') for r in h.get('rooms',[])]) for h in homes])
         mode_map = {"schedule": "Zeitplan", "manual": "Manuell", "away": "Abwesend", "hg": "Frostschutz", "off": "Aus"}
@@ -360,7 +360,7 @@ if os.path.exists("site/index.html") and live_cards:
             try:
                 rooms_map = {r["id"]: str(r.get("name", "")).strip() for r in hm.get("rooms", [])}
                 mods_map = {m["id"]: str(m.get("name", "")).strip() for m in hm.get("modules", [])}
-                hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
+                hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}&device_types=NATherm1,NAPlug")
                 h_body = hs.get("body", {}).get("home", {})
                 if h_body:
                     print("HOMESTATUS-AKTIV:", hname, json.dumps(h_body)[:350])
