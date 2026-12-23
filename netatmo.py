@@ -374,7 +374,7 @@ if os.path.exists("site/index.html") and live_cards:
                     elif hname and r_raw and hname.lower() != r_raw.lower():
                         disp_name = f"{hname} ({r_raw})"
                     else:
-                        disp_name = r_raw or hname or "Thermostat"
+                        disp_name = "B\u00fcro" if "pelletsofen" in (r_raw+hname).lower() else (r_raw or hname or "Thermostat")
                     if t_ist is not None:
                         room_temps_now[disp_name] = float(t_ist)
                     hpwr = rm.get("heating_power_request")
@@ -420,7 +420,7 @@ if os.path.exists("site/index.html") and live_cards:
         json.dump(rhist, open(RHIST_FILE, "w", encoding="utf-8"))
 
         # Statistik-Seite site/raumklima_vergleich.html erzeugen
-        all_room_names = ["Bad unten", "Pelletsofen oben", "Bad oben", "Wohnzi", "Schlafzimmer"]
+        all_room_names = ["Bad unten", "B\u00fcro", "Bad oben", "Wohnzi", "Schlafzimmer"]
         for d_vals in rhist.values():
             for rn in d_vals.keys():
                 if rn not in all_room_names:
@@ -456,6 +456,15 @@ if os.path.exists("site/index.html") and live_cards:
         )
         open("site/raumklima_vergleich.html", "w", encoding="utf-8").write(r_html)
 
+        _devs = stations.get("body", {}).get("devices", []) if isinstance(stations, dict) else []
+        _dr = next((d for d in _devs if "gmain" not in str(d.get("station_name","")).lower()), _devs[0] if _devs else None)
+        if _dr and _dr.get("dashboard_data", {}).get("Temperature") is not None:
+            _dd = _dr["dashboard_data"]
+            _ti = float(_dd["Temperature"])
+            room_temps_now["Schlafzimmer"] = _ti
+            _sub = [f"{int(_dd[k])}{' %' if k=='Humidity' else ' ppm'}" for k in ("Humidity","CO2") if _dd.get(k) is not None]
+            _sub_s = f" <span style='font-size:11px;color:#7c2d12'>({', '.join(_sub)})</span>" if _sub else ""
+            room_items.append(f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'><span><b>Schlafzimmer</b>{_sub_s}</span><span>Ist <b>{f1(_ti)} &deg;C</b> &bull; <span style='color:#64748b'>Sensor</span></span></div>")
         if room_items:
             therm_box = (
                 f"<a class='netatmo-therm' href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
