@@ -8,11 +8,12 @@ CID = os.environ.get("NETATMO_CLIENT_ID", "").strip()
 CSEC = os.environ.get("NETATMO_CLIENT_SECRET", "").strip()
 RTOK = os.environ.get("NETATMO_REFRESH_TOKEN", "").strip()
 
+ENV_RTOK = RTOK
 TOKEN_CACHE = "site/.netatmo_token.json"
 if os.path.exists(TOKEN_CACHE):
     try:
         c = json.load(open(TOKEN_CACHE, "r", encoding="utf-8"))
-        if c.get("refresh_token"):
+        if c.get("refresh_token") and c.get("orig_rtok") == ENV_RTOK:
             RTOK = c["refresh_token"].strip()
     except Exception:
         pass
