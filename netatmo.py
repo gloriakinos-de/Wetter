@@ -1,3 +1,4 @@
+dr_indoor_vals = None
 import html
 import os, json, time, urllib.request, urllib.parse
 from datetime import datetime
@@ -363,8 +364,6 @@ if os.path.exists("site/index.html") and live_cards:
                 mods_map = {m["id"]: str(m.get("name", "")).strip() for m in hm.get("modules", [])}
                 hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
                 h_body = hs.get("body", {}).get("home", {})
-                if h_body:
-                    print("HOMESTATUS-AKTIV:", hname, json.dumps(h_body)[:350])
                 found_in_home = False
                 for rm in h_body.get("rooms", []):
                     t_ist = rm.get("therm_measured_temperature")
@@ -409,10 +408,22 @@ if os.path.exists("site/index.html") and live_cards:
                         )
             except Exception as ex_hm:
                 print(f"Thermostat-Home '{hname}' uebersprungen:", ex_hm)
+        if dr_indoor_vals is not None:
+            _ti, _rhi, _co2i = dr_indoor_vals
+            _ti_s = f"{float(_ti):.1f}".replace(".", ",") + " &deg;C"
+            _sub = []
+            if _rhi is not None: _sub.append(f"{int(_rhi)} %")
+            if _co2i is not None: _sub.append(f"{int(_co2i)} ppm")
+            _sub_s = f" <span style='font-size:11px;color:#7c2d12'>({', '.join(_sub)})</span>" if _sub else ""
+            room_items.append(
+                f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
+                f"<span><b>Schlafzimmer</b>{_sub_s}</span>"
+                f"<span>Ist <b>{_ti_s}</b> &bull; <span style='color:#64748b'>Sensor</span></span></div>"
+            )
         if room_items:
             therm_box = (
                 f"<div class='netatmo-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
-                f"<div style='font-size:11.5px;color:#9a3412;margin-bottom:4px'><b>Netatmo Heizung &amp; Thermostate</b> ({len(room_items)} R&auml;ume) &bull; Stand {now_s}</div>"
+                f"<div style='font-size:11.5px;color:#9a3412;margin-bottom:4px'><b>Netatmo Raumklima &amp; Heizung</b> ({len(room_items)} R&auml;ume) &bull; Stand {now_s}</div>"
                 f"{''.join(room_items)}</div>"
             )
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
