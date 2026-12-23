@@ -402,9 +402,11 @@ if os.path.exists("site/index.html") and live_cards:
             room_items.append(f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'><span><b>Schlafzimmer</b>{_c_s}</span><span>Ist <b>{f1(_ti)} &deg;C</b> &bull; <span style='color:#64748b'>Sensor</span></span></div>")
         if room_items:
             therm_box = (
-                f"<a class='netatmo-therm' href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
-                f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#9a3412;margin-bottom:4px'><span><b>Netatmo Raumklima &amp; Heizung</b> &bull; {now_s}</span><span onclick=&quot;event.preventDefault();window.location.href='thermostat_steuerung.html';&quot; style='background:#ea580c;color:#fff;padding:2px 7px;border-radius:4px;font-weight:600;cursor:pointer'>Sollwert &auml;ndern</span></div>"
-                f"{''.join(room_items)}</a>"
+                f"<div class='netatmo-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
+                f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#9a3412;margin-bottom:4px'>"
+                f"<a href='raumklima_vergleich.html' target='_blank' style='text-decoration:none;color:#9a3412'><b>Netatmo Raumklima &amp; Heizung</b> &bull; Stand {now_s}</a>"
+                f"<a href='thermostat_steuerung.html' style='text-decoration:none;background:#ea580c;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600'>Sollwert &auml;ndern</a></div>"
+                f"<a href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;color:inherit'>{''.join(room_items)}</a></div>"
             )
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
             print(f"Netatmo Raumklima OK ({len(room_items)} Raeume).")
