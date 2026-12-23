@@ -396,7 +396,7 @@ if os.path.exists("site/index.html") and live_cards:
                 print(f"Thermostat-Home '{hname}' uebersprungen:", ex_hm)
 
         if dr_indoor_vals is not None:
-            _ti, _rhi, _co2i = dr_indoor_vals
+            _ti, _co2i = dr_indoor_vals[0], dr_indoor_vals[-1]; _rhi = None
             room_temps_now["Schlafzimmer"] = float(_ti)
             _ti_s = f"{float(_ti):.1f}".replace(".", ",") + " &deg;C"
             _sub = []
