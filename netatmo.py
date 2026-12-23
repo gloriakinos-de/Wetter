@@ -424,6 +424,10 @@ if os.path.exists("site/index.html") and live_cards:
         _stack = "\n      ".join([x for x in [_dr_card, _th_card, _e3_card] if x])
         if _stack and "<h2>Driedorf</h2>" in idx:
             idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + _stack, 1)
+        if os.path.exists('site/.fb_gmain_box.html'):
+            idx = re.sub(r"<a class='fb-gmain-therm'.*?</a>\s*", '', idx, flags=re.S)
+            _fc = open('site/.fb_gmain_box.html', 'r', encoding='utf-8').read()
+            idx = re.sub(r'(<a[^>]*netatmo_gmain\.html.*?</a>)', r'\1\n      ' + _fc, idx, count=1, flags=re.S) if 'netatmo_gmain.html' in idx else idx.replace('<h2>Bayerisch Gmain</h2>', '<h2>Bayerisch Gmain</h2>\n      ' + _fc, 1)
         open("site/index.html", "w", encoding="utf-8").write(idx)
 
 print(f"Netatmo Live & Historie OK ({len(live_cards)} Stationen).")
