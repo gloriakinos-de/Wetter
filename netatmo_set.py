@@ -16,11 +16,11 @@ if os.path.exists(TOKEN_CACHE):
 
 TARGET_ROOM = os.environ.get("TARGET_ROOM", "").strip()
 TARGET_TEMP = os.environ.get("TARGET_TEMP", "").strip()
-DURATION_H = int(os.environ.get("DURATION_H", "3") or "3")
+DURATION_H = int((os.environ.get("TARGET_HOURS") or os.environ.get("DURATION_H") or "3") or "3")
 
 ROOMS = {
     "Bad unten": ("59784d50f96b1164688b5802", "3032196856"),
-    "BÃ¼ro": ("59784eacee261c53488b5831", "1726121740"),
+    "B\u00fcro": ("59784eacee261c53488b5831", "1726121740"),
     "Bad oben": ("597851a6e6da23627e8b587a", "237826614"),
     "Wohnzi": ("5d94962b52aa5f001a5ca174", "3273349144")
 }
