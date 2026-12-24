@@ -287,11 +287,12 @@ for dev in devices:
         for frac in [0.0, 0.5, 1.0]:
             yv = ymin_t + frac * (ymax_t - ymin_t)
             yy = y1_c + h1_c - frac * h1_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='13' font-weight='700' fill='#0891b2'>{int(frac*100)}%</text>")
+            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='12.5' font-weight='700' fill='#0891b2'>{int(frac*100)}% rF</text>")
         for frac in [0.0, 1.0]:
             pv_l = pmin_c + frac * (pmax_c - pmin_c)
             yy2 = y2_c + h2_c - frac * h2_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#15803d'>{int(round(pv_l))} hPa</text><text x='{W_c-R_c+6}' y='{yy2+4:.1f}' font-size='13' font-weight='700' fill='#9333ea'>{int(frac*wmax_c)} km/h</text>")
+            dy_r = 14 if frac == 1.0 else -12
+            grid_c.append(f"<line x1='{L_c}' y1='{yy2:.1f}' x2='{W_c-R_c}' y2='{yy2:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy2+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#15803d'>{int(round(pv_l))} hPa</text><text x='{W_c-R_c+6}' y='{yy2+4:.1f}' font-size='12.5' font-weight='700' fill='#9333ea'>{int(frac*wmax_c)} km/h</text><text x='{W_c-R_c+6}' y='{yy2+4+(14 if frac==1.0 else -12):.1f}' font-size='12.5' font-weight='700' fill='#1d4ed8'>{f1(frac*rmax_c)} mm</text><text x='{W_c-R_c+6}' y='{yy2+4+dy_r:.1f}' font-size='12.5' font-weight='700' fill='#1d4ed8'>{f1(frac*rmax_c)} mm</text>")
 
         zero_l = ""
         if ymin_t <= 0 <= ymax_t:
