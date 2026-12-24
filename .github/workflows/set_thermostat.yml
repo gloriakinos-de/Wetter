@@ -4,10 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       raum:
-        description: 'Raum auswählen'
+        description: 'Raum'
         required: true
         type: choice
-        default: 'Büro'
         options:
           - 'Büro'
           - 'Bad oben'
@@ -20,16 +19,19 @@ on:
         default: '21.0'
         options:
           - 'Zeitplan (Automatik)'
+          - '15.5'
           - '16.0'
+          - '16.5'
           - '17.0'
+          - '17.5'
           - '18.0'
+          - '18.5'
           - '19.0'
+          - '19.5'
           - '20.0'
           - '20.5'
           - '21.0'
           - '21.5'
-          - '22.0'
-          - '23.0'
       dauer_stunden:
         description: 'Dauer in Stunden (bei manueller Temperatur)'
         required: true
@@ -54,7 +56,7 @@ permissions:
 jobs:
   set-thermostat:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     env:
       TZ: Europe/Berlin
       NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
@@ -62,7 +64,7 @@ jobs:
       NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
       TARGET_ROOM: ${{ inputs.raum }}
       TARGET_TEMP: ${{ inputs.zieltemperatur }}
-      DURATION_H: ${{ inputs.dauer_stunden }}
+      TARGET_HOURS: ${{ inputs.dauer_stunden }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -74,13 +76,13 @@ jobs:
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
 
-      - name: Netatmo Sollwert setzen & Seite aktualisieren
+      - name: Sollwert an Netatmo senden & Startseite aktualisieren
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
           python3 netatmo_set.py
-          Start-Sleep -Seconds 2
+          Start-Sleep -Seconds 3
           ./make_index.ps1
           python3 netatmo.py
 
