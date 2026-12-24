@@ -129,7 +129,7 @@ neg_part = f" &bull; Einspeisung: <b>{f_de(neg_kwh, 1)} kWh</b>" if neg_kwh > 0 
 obi_box = (
     f"<a class='obi-gmain' href='obi_gmain_vergleich.html' target='_blank' style='display:block;text-decoration:none;background:#f0fdfa;border:1px solid #5eead4;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#134e4a'>"
     f"<div style='font-size:11.5px;color:#0f766e;margin-bottom:3px'><b>{html.escape(dname)}</b> &bull; Stand {now_s}</div>"
-    f"<div>Heute: <b>{f_de(rec.get('kwh', 0), 2)} kWh</b>{w_part} &bull; Z&auml;hler: <b>{f_de(en_kwh, 1)} kWh</b>{neg_part}</div></a>"
+    f"<div>Heute: <b>{f_de(rec.get('kwh', 0), 2)} kWh</b>{w_part} &bull; Z&auml;hler: <b>{f_de(en_kwh, 1)} kWh</b></div></a>"
 )
 open("site/.obi_gmain_box.html", "w", encoding="utf-8").write(obi_box)
 
