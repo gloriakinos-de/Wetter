@@ -33,7 +33,7 @@ try {
   $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
   $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
   $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
-  $sdJson = (curl -4 -sS --max-time 15 $sdUrl | ConvertFrom-Json)
+  $sdJson = (curl -4 -sS --connect-timeout 4 --max-time 6 $sdUrl | ConvertFrom-Json)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
   for($hi=0; $hi -lt $hT.Count; $hi++){
    $vs = @()
@@ -93,7 +93,7 @@ try {
    $warnHtml=''
  try {
   $wTmp="$env:TEMP\dwd_warn.json"
-  & curl -s -S -L --max-time 15 -o $wTmp ('https://'+'www.dwd.de'+'/DWD/warnungen/warnapp/json/warnings.json')
+  & curl -s -S -L --connect-timeout 4 --max-time 6 -o $wTmp ('https://'+'www.dwd.de'+'/DWD/warnungen/warnapp/json/warnings.json')
   if(Test-Path $wTmp){
    $wRaw=[IO.File]::ReadAllText($wTmp,[Text.Encoding]::UTF8)
    Remove-Item $wTmp -Force -ErrorAction SilentlyContinue
