@@ -91,7 +91,7 @@ for dev in devices:
     co2 = dash_main.get("CO2")
     ts_utc = dash_main.get("time_utc")
 
-    temp_out, min_out, max_out, hum_out, rain_1h, rain_24h, gust_str = None; gust_ang = None, None, None, None, None, None, None
+    temp_out = min_out = max_out = hum_out = rain_1h = rain_24h = gust_str = gust_ang = None
     out_id, rain_id, wind_id = None, None, None
 
     for mod in dev.get("modules", []):
