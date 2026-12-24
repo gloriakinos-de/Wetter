@@ -135,8 +135,8 @@ open("site/.obi_gmain_box.html", "w", encoding="utf-8").write(obi_box)
 
 if os.path.exists("site/index.html"):
     idx = re.sub(r"<a class='obi-gmain'.*?</a>\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
-    if re.search(r"(<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->|<(?:div|a) class='fb-gmain-therm'.*?</(?:div|a)>)", idx, flags=re.S):
-        idx = re.sub(r"(<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->|<(?:div|a) class='fb-gmain-therm'.*?</(?:div|a)>)", r"\1\n      " + obi_box, idx, count=1, flags=re.S)
+    if re.search(r"(<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->)", idx, flags=re.S):
+        idx = re.sub(r"(<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->)", r"\1\n      " + obi_box, idx, count=1, flags=re.S)
     elif "<h2>Bayerisch Gmain</h2>" in idx:
         idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + obi_box, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx)
