@@ -111,6 +111,6 @@ if items:
     open("site/.fb_gmain_box.html", "w", encoding="utf-8").write(box)
     if os.path.exists("site/index.html"):
         idx = re.sub(r"<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->\s*|<div class='fb-gmain-therm'.*?</a></div>\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
-        idx = re.sub(r"(<a[^>]*netatmo_gmain\.html.*?</a>)", r"\1\n      " + box, idx, count=1, flags=re.S) if "netatmo_gmain.html" in idx else idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + box, 1)
+        idx = re.sub(r"(<a[^>]*netatmo_gmain\.html.*?</a>)", r"\1\n      " + box, idx, count=1, flags=re.S) if "netatmo_bayerisch_gmain.html" in idx else idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + box, 1)
         open("site/index.html", "w", encoding="utf-8").write(idx)
     print(f"FRITZ!Box Gmain OK ({len(items)} Thermostate).")
