@@ -27,8 +27,7 @@ jobs:
       FB_GMAIN_URL: ${{ secrets.FB_GMAIN_URL }}
       FB_GMAIN_USER: ${{ secrets.FB_GMAIN_USER }}
       FB_GMAIN_PASS: ${{ secrets.FB_GMAIN_PASS }}
-      OBI_USER: ${{ secrets.OBI_USER }}
-      OBI_PASS: ${{ secrets.OBI_PASS }}
+      OBI_REFRESH_TOKEN: ${{ secrets.OBI_REFRESH_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,10 +39,10 @@ jobs:
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
 
-      - name: Playwright & Chromium einrichten
+      - name: Playwright, Chromium & OBI-Tracker einrichten
         shell: bash
         run: |
-          pip install -q --break-system-packages playwright
+          pip install -q --break-system-packages playwright obi-energy-tracker
           playwright install chromium
 
       - name: Netatmo, E3DC, FRITZ!Box, OBI & Startseite aktualisieren
