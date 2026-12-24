@@ -45,11 +45,14 @@ async def fetch_obi(access_token):
     from obi_energy_tracker import ObiEnergyTrackerApi, Measure, static_token_provider
     async with aiohttp.ClientSession() as session:
         api = ObiEnergyTrackerApi(session=session, token_provider=static_token_provider(access_token))
-        print("OBI-METHODS:", [m for m in dir(api) if not m.startswith("_")])
         bridges = await api.async_get_bridges()
         out = []
         t_from = now_dt - timedelta(hours=3)
-        meas = await api.async_get_bridge_measures(br.id, start=t_from, end=now_dt, measures=(Measure.ENERGY, Measure.NEGATIVE_ENERGY))
+        for br in bridges:
+            devs = getattr(br, "devices", []) or []
+            if not devs:
+                continue
+            meas = await api.async_get_bridge_measures(br.id, start=t_from, end=now_dt, measures=(Measure.ENERGY, Measure.NEGATIVE_ENERGY))
             for d in devs:
                 s_map = meas.get(d.id, {}) if isinstance(meas, dict) else {}
                 en_list = s_map.get(Measure.ENERGY) or []
@@ -59,7 +62,6 @@ async def fetch_obi(access_token):
                 out.append({
                     "id": d.id,
                     "name": getattr(d, "display_name", None) or "OBI Energy Tracker",
-                    "online": getattr(d, "is_online", True),
                     "en_kwh": round(en_wh / 1000.0, 3) if en_wh is not None else None,
                     "neg_kwh": round(neg_wh / 1000.0, 3) if neg_wh else 0.0
                 })
