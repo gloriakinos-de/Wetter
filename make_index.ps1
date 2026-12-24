@@ -1,3 +1,20 @@
+function Get-MosmixTag($f, $fallback) {
+    $fp = Join-Path 'site' $f
+    if (Test-Path $fp) {
+        $c = [IO.File]::ReadAllText($fp, [Text.UTF8Encoding]::new($false))
+        if ($c -match '(?:Lauf|Stand|Ausgabe|Rechenlauf)[^0-9]{0,25}(\d{2}:\d{2})\s*Uhr') {
+            return "Lauf von $($Matches[1]) Uhr"
+        }
+        if ($c -match '\d{2}\.\d{2}\.\d{4}\s+(\d{2}:\d{2})\s*Uhr') {
+            return "Lauf von $($Matches[1]) Uhr"
+        }
+    }
+    return $fallback
+}
+$tagM_Dr  = Get-MosmixTag 'mosmix_driedorf.html' 'Lokal'
+$tagMS_Dr = Get-MosmixTag 'mosmix_s_driedorf.html' '1h-Update'
+$tagM_Gm  = Get-MosmixTag 'mosmix_gmain.html' 'Lokal'
+$tagMS_Gm = Get-MosmixTag 'mosmix_s_gmain.html' '1h-Update'
 New-Item -ItemType Directory -Path 'site' -Force | Out-Null
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
@@ -38,8 +55,8 @@ $html = @"
       <h2>Driedorf</h2>
       <!-- NETATMO_DRIEDORF -->
       <div class="btns">
-        <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
-        <a class="btn" href="mosmix_s_driedorf.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">1h-Update</span></a>
+        <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Dr</span></a>
+        <a class="btn" href="mosmix_s_driedorf.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">$tagMS_Dr</span></a>
         <a class="btn txt" href="text_driedorf.html" target="_blank">48h-Textbericht (ohne Grafiken) <span class="tag">Mobil</span></a>
         <a class="btn" href="mosmix_driedorf_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_driedorf.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
@@ -52,8 +69,8 @@ $html = @"
       <h2>Bayerisch Gmain</h2>
       <!-- NETATMO_GMAIN -->
       <div class="btns">
-        <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">Lokal</span></a>
-        <a class="btn" href="mosmix_s_gmain.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">1h-Update</span></a>
+        <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Gm</span></a>
+        <a class="btn" href="mosmix_s_gmain.html" target="_blank">DWD MOSMIX_S (St&uuml;ndlich) <span class="tag">$tagMS_Gm</span></a>
         <a class="btn txt" href="text_gmain.html" target="_blank">48h-Textbericht (ohne Grafiken) <span class="tag">Mobil</span></a>
         <a class="btn" href="mosmix_gmain_kurz.html" target="_blank">DWD MOSMIX Kompakt (10d) <span class="tag">Lokal</span></a>
         <a class="btn" href="trend16_gmain.html" target="_blank">16-Tage-Trend (GFS / IFS / AIFS) <span class="tag">Langfrist</span></a>
