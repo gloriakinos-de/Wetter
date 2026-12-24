@@ -252,7 +252,7 @@ for dev in devices:
         rmax_c = max([float(v) for v in rn_v] + [2.0])
         wmax_c = max([float(v) for v in wn_v] + [40.0])
 
-        p_temp, p_hum, p_press, p_gust, bars_r, lbls_c, tips_c = [], [], [], [], [], [], []
+        hmin_c = max(0, min(80, int((min([float(x[2]) for x in day_full if x[2] is not None] + [70.0]) - 5) // 10) * 10)); p_temp, p_hum, p_press, p_gust, bars_r, lbls_c, tips_c = [], [], [], [], [], [], []
         n_pts = len(day_full)
         bw_c = max(4.0, (pw_c / max(1, n_pts)) * 0.55)
         step_l = max(1, n_pts // 9)
@@ -263,7 +263,7 @@ for dev in devices:
                 gy = y1_c + h1_c - ((float(tv) - ymin_t) / (ymax_t - ymin_t)) * h1_c
                 p_temp.append(f"{gx:.1f},{gy:.1f}")
             if hv is not None:
-                gy_h = y1_c + h1_c - (min(100.0, max(0.0, float(hv))) / 100.0) * h1_c
+                gy_h = y1_c + h1_c - ((min(100.0, max(float(hmin_c), float(hv))) - hmin_c) / max(1.0, 100.0 - hmin_c)) * h1_c
                 p_hum.append(f"{gx:.1f},{gy_h:.1f}")
             if pv is not None:
                 gy_p = y2_c + h2_c - ((float(pv) - pmin_c) / (pmax_c - pmin_c)) * h2_c
@@ -287,7 +287,7 @@ for dev in devices:
         for frac in [0.0, 0.5, 1.0]:
             yv = ymin_t + frac * (ymax_t - ymin_t)
             yy = y1_c + h1_c - frac * h1_c
-            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='12.5' font-weight='700' fill='#0891b2'>{int(frac*100)}% rF</text>")
+            grid_c.append(f"<line x1='{L_c}' y1='{yy:.1f}' x2='{W_c-R_c}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{L_c-5}' y='{yy+3:.1f}' font-size='13' font-weight='700' text-anchor='end' fill='#dc2626'>{f1(yv)}&deg;C</text><text x='{W_c-R_c+6}' y='{yy+4:.1f}' font-size='12.5' font-weight='700' fill='#0891b2'>{int(round(hmin_c + frac * (100 - hmin_c)))}% rF</text>")
         for frac in [0.0, 1.0]:
             pv_l = pmin_c + frac * (pmax_c - pmin_c)
             yy2 = y2_c + h2_c - frac * h2_c
