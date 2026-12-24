@@ -45,15 +45,22 @@ async def fetch_obi(access_token):
     from obi_energy_tracker import ObiEnergyTrackerApi, Measure, static_token_provider
     async with aiohttp.ClientSession() as session:
         api = ObiEnergyTrackerApi(session=session, token_provider=static_token_provider(access_token))
+        print("OBI-METHODS:", [m for m in dir(api) if not m.startswith("_")])
         bridges = await api.async_get_bridges()
         out = []
         t_from = now_dt - timedelta(hours=3)
+        m_fn = next((getattr(api, m) for m in dir(api) if "measure" in m or "reading" in m or "series" in m), None)
         for br in bridges:
             devs = getattr(br, "devices", []) or []
             if not devs:
                 continue
             d_ids = [d.id for d in devs]
-            meas = await api.async_get_measures(d_ids, start=t_from, end=now_dt, measures=(Measure.ENERGY, Measure.NEGATIVE_ENERGY))
+            meas = {}
+            if m_fn:
+                try:
+                    meas = await m_fn(d_ids, start=t_from, end=now_dt, measures=(Measure.ENERGY, Measure.NEGATIVE_ENERGY))
+                except TypeError:
+                    meas = await m_fn(d_ids, t_from, now_dt, (Measure.ENERGY, Measure.NEGATIVE_ENERGY))
             for d in devs:
                 s_map = meas.get(d.id, {}) if isinstance(meas, dict) else {}
                 en_list = s_map.get(Measure.ENERGY) or []
