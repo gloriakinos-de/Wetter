@@ -49,7 +49,44 @@ $html = @"
 <body>
 <div class="wrap">
   <h1>Wetter-Cockpit</h1>
-  <div class="sub">Aktualisiert: <b>$now Uhr</b></div>
+  <div class="sub">Aktualisiert: <b>$now Uhr</b> &nbsp;<button id="btnRunAll" onclick="runMosmix()" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX-Lauf jetzt starten</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
+<script>
+async function runMosmix(){
+  let pat = (localStorage.getItem('gh_wetter_pat')||'').trim();
+  if(!pat){
+    pat = (prompt('Bitte einmalig deinen Geraete-Token (github_pat_...) eingeben:')||'').trim();
+    if(!pat) return;
+    localStorage.setItem('gh_wetter_pat', pat);
+  }
+  const btn = document.getElementById('btnRunAll'), msg = document.getElementById('runMsg');
+  const u = window.location.hostname.split('.')[0], rp = window.location.pathname.split('/')[1] || 'Wetter';
+  const baseApi = window.location.protocol + '//' + ['api','github','com'].join('.') + ['','repos',u,rp,'actions','workflows'].join('/');
+  btn.disabled = true; msg.style.color = '#0369a1'; msg.textContent = 'Starte DWD MOSMIX-Lauf...';
+  try {
+    const lr = await fetch(baseApi, {headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json'}});
+    if(!lr.ok){ throw new Error('Workflow-Liste ('+lr.status+')'); }
+    const wfs = (await lr.json()).workflows || [];
+    const wf = wfs.find(w => /update\.yml$/i.test(w.path)) || wfs.find(w => /wetter/i.test(w.name) && !/stÃ¼ndlich|netatmo|sollwert/i.test(w.name));
+    if(!wf){ throw new Error('Wetter-Workflow nicht gefunden'); }
+    const dr = await fetch(baseApi + '/' + wf.id + '/dispatches', {
+      method:'POST',
+      headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body: JSON.stringify({ref:'main'})
+    });
+    if(dr.status === 204){
+      msg.style.color = '#15803d';
+      msg.textContent = 'MOSMIX-Lauf gestartet! Seite aktualisiert sich in 45 Sekunden automatisch...';
+      setTimeout(()=>{ location.reload(); }, 45000);
+    } else {
+      throw new Error('Status ' + dr.status);
+    }
+  } catch(e) {
+    msg.style.color = '#b91c1c';
+    msg.textContent = 'Fehler beim Starten: ' + e.message;
+    btn.disabled = false;
+  }
+}
+</script>
   <div class="grid">
     <div class="card">
       <h2>Driedorf</h2>
