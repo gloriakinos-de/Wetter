@@ -512,26 +512,20 @@ if os.path.exists("site/index.html") and live_cards:
         _stack = "\n      ".join([x for x in [_dr_card, _th_card, _e3_card] if x])
         if _stack and "<h2>Driedorf</h2>" in idx:
             idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + _stack, 1)
-        if os.path.exists('site/.fb_gmain_box.html'):
-            idx = re.sub(r"<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->\s*|<div class='fb-gmain-therm'.*?</a></div>\s*", '', idx, flags=re.S)
-            _fc = open('site/.fb_gmain_box.html', 'r', encoding='utf-8').read()
-            idx = re.sub(r'(<a[^>]*netatmo_gmain\.html.*?</a>)', r'\1\n      ' + _fc, idx, count=1, flags=re.S) if 'netatmo_gmain.html' in idx else idx.replace('<h2>Bayerisch Gmain</h2>', '<h2>Bayerisch Gmain</h2>\n      ' + _fc, 1)
         _gm_card = next((v for k, v in live_cards.items() if "gmain" in k.lower()), "")
         if _gm_card:
             open("site/.netatmo_gm_cache.html", "w", encoding="utf-8").write(_gm_card)
         elif os.path.exists("site/.netatmo_gm_cache.html"):
             _gm_card = open("site/.netatmo_gm_cache.html", "r", encoding="utf-8").read()
-        if _gm_card and "<h2>Bayerisch Gmain</h2>" in idx:
+        _fc = open('site/.fb_gmain_box.html', 'r', encoding='utf-8').read() if os.path.exists('site/.fb_gmain_box.html') else ''
+        _ob = open('site/.obi_gmain_box.html', 'r', encoding='utf-8').read() if os.path.exists('site/.obi_gmain_box.html') else ''
+        if "<h2>Bayerisch Gmain</h2>" in idx:
             idx = re.sub(r"<a[^>]*href='netatmo_gmain\.html'.*?</a>\s*", "", idx, flags=re.S)
-            idx = re.sub(r"<a[^>]*href='netatmo_gmain\.html'.*?</a>\s*", "", idx, flags=re.S)
-            idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + _gm_card, 1)
-        if os.path.exists('site/.obi_gmain_box.html'):
-            idx = re.sub(r"<a class='obi-gmain'.*?</a>\s*", '', idx, flags=re.S)
-            _ob = open('site/.obi_gmain_box.html', 'r', encoding='utf-8').read()
-            if re.search(r"(<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->)", idx, flags=re.S):
-                idx = re.sub(r"(<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->)", r"\1\n      " + _ob, idx, count=1, flags=re.S)
-            elif "<h2>Bayerisch Gmain</h2>" in idx:
-                idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + _ob, 1)
+            idx = re.sub(r"<!--FB_GMAIN_START-->.*?<!--FB_GMAIN_END-->\s*|<div class='fb-gmain-therm'.*?</a></div>\s*", "", idx, flags=re.S)
+            idx = re.sub(r"<a class='obi-gmain'.*?</a>\s*", "", idx, flags=re.S)
+            _gm_stack = "\n      ".join([x for x in [_gm_card, _fc, _ob] if x])
+            if _gm_stack:
+                idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      " + _gm_stack, 1)
         open("site/index.html", "w", encoding="utf-8").write(idx)
 
 print(f"Netatmo Live & Historie OK ({len(live_cards)} Stationen).")
