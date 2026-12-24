@@ -76,7 +76,7 @@ def get_e3dc(ep):
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
 
 soc = status.get("SOC")
-pv_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"])
+print("E3DC-PV-KEYS:", {k: v for k, v in status.items() if "PV" in k or "ENERGY" in k}); pv_w = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2"])
 house_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_C_L1", "POWER_C_L2", "POWER_C_L3"])
 bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
 
