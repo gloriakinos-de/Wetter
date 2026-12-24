@@ -91,7 +91,7 @@ for dev in devices:
     co2 = dash_main.get("CO2")
     ts_utc = dash_main.get("time_utc")
 
-    temp_out, min_out, max_out, hum_out, rain_1h, rain_24h, gust_str = None, None, None, None, None, None, None
+    temp_out, min_out, max_out, hum_out, rain_1h, rain_24h, gust_str = None; gust_ang = None, None, None, None, None, None, None
     out_id, rain_id, wind_id = None, None, None
 
     for mod in dev.get("modules", []):
@@ -107,7 +107,7 @@ for dev in devices:
             rain_1h = md.get("sum_rain_1"); rain_24h = md.get("sum_rain_24")
         elif mtype == "NAModule2":
             wind_id = mod.get("_id")
-            gust_str = md.get("GustStrength"); max_gust_today = md.get("max_wind_str")
+            gust_str = md.get("GustStrength"); max_gust_today = md.get("max_wind_str"); gust_ang = md.get("GustAngle") if md.get("GustAngle") is not None else md.get("WindAngle")
 
     t_str = datetime.fromtimestamp(ts_utc, TZ).strftime("%H:%M") if ts_utc else "-"
     parts = []
@@ -115,7 +115,7 @@ for dev in devices:
     if hum_out is not None: parts.append(f"Feuchte: <b>{int(hum_out)} %</b>")
     if press is not None: parts.append(f"Druck: <b>{f1(press,1)} hPa</b>")
     if rain_1h is not None or rain_24h is not None: parts.append(f"Regen: <b>{f1(rain_1h)} mm/h</b> ({f1(rain_24h)} mm/24h)")
-    if gust_str is not None: mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h</b>{mg_s}")
+    if gust_str is not None: dirs = ["N","NNO","NO","ONO","O","OSO","SO","SSO","S","SSW","SW","WSW","W","WNW","NW","NNW"]; d_s = f" {dirs[int((float(gust_ang)+11.25)//22.5)%16]}" if gust_ang is not None else ""; mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h{d_s}</b>{mg_s}")
     if (not is_fav) and temp_in is not None:
         dr_indoor_vals = (temp_in, co2)
 
@@ -384,10 +384,12 @@ if os.path.exists("site/index.html") and live_cards:
                     rmode = mode_map.get(rm.get("therm_setpoint_mode", ""), rm.get("therm_setpoint_mode", ""))
                     ist_s = f"{float(t_ist):.1f}".replace(".", ",") + " &deg;C" if t_ist is not None else "offline"
                     soll_s = f"{float(t_soll):.1f}".replace(".", ",") + " &deg;C" if t_soll is not None else "-"
-                    if hpwr is not None and int(hpwr) > 0:
-                        st_badge = f"<span style='color:#c2410c;font-weight:700'>&#128293; {int(hpwr)}%</span>"
+                    if rmode == "Aus":
+                        st_badge = "<span style='color:#64748b'>Aus</span>"
+                    elif (hpwr is not None and int(hpwr) > 0) or (t_ist is not None and t_soll is not None and float(t_soll) > float(t_ist) + 0.1):
+                        st_badge = "<span style='color:#c2410c;font-weight:700'>&#128293; heizt</span>"
                     else:
-                        st_badge = "<span style='color:#64748b'>aus</span>"
+                        st_badge = "<span style='color:#15803d'>&#10003; Soll</span>"
                     room_items.append(
                         f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
                         f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))})</span></span>"
@@ -404,6 +406,7 @@ if os.path.exists("site/index.html") and live_cards:
         RHIST_FILE = "site/.raum_hist.json"
         rhist = json.load(open(RHIST_FILE, "r", encoding="utf-8")) if os.path.exists(RHIST_FILE) else {}
         for _dv in rhist.values():
+            _dv.pop('Oben', None)
             for _ok in [k for k in list(_dv.keys()) if "pelletsofen" in k.lower()]:
                 _oldv = _dv.pop(_ok)
                 if "B\u00fcro" not in _dv:
@@ -455,10 +458,6 @@ if os.path.exists("site/index.html") and live_cards:
         json.dump(rhist, open(RHIST_FILE, "w", encoding="utf-8"))
 
         all_room_names = ["Bad unten", "B\u00fcro", "Bad oben", "Wohnzi", "Schlafzimmer"]
-        for d_vals in rhist.values():
-            for rn in d_vals.keys():
-                if rn not in all_room_names:
-                    all_room_names.append(rn)
 
         th_cols = "".join(f"<th>{html.escape(rn)}<br><span style='font-weight:400;font-size:11px'>Tiefst / H&ouml;chst</span></th>" for rn in all_room_names)
         r_rows = []
