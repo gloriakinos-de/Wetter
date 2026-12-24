@@ -52,7 +52,7 @@ async def fetch_obi(access_token):
             devs = getattr(br, "devices", []) or []
             if not devs:
                 continue
-            meas = await api.async_get_bridge_measures(br.id, start=t_from, end=now_dt, measures=(Measure.ENERGY, Measure.NEGATIVE_ENERGY))
+            meas = await api.async_get_bridge_measures(br.id, t_from, now_dt, measures=(Measure.ENERGY, Measure.NEGATIVE_ENERGY))
             for d in devs:
                 s_map = meas.get(d.id, {}) if isinstance(meas, dict) else {}
                 en_list = s_map.get(Measure.ENERGY) or []
