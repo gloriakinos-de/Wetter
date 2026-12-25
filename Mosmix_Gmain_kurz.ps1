@@ -92,31 +92,20 @@ try {
 
   $warnHtml=''
   $capPat=if($id -eq 'P991'){'06532004|106532000|Driedorf'}else{'09172115|109172000|Bayerisch Gmain'}
-  $capUrl='https://'+'opendata.dwd.de'+'/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
-  $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "dwd_cap_$id.zip")
   $hits=@()
   try {
-   & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp $capUrl
-   if(Test-Path $capTmp){
-    $cz=[IO.Compression.ZipFile]::OpenRead($capTmp)
-    $nowDt=[datetimeoffset]::Now
-    foreach($ce in $cz.Entries){
-     $cr=[IO.StreamReader]::new($ce.Open(),[Text.Encoding]::UTF8)
-     $ctxt=$cr.ReadToEnd(); $cr.Close()
-     if($ctxt -match $capPat){
-      [xml]$cx=$ctxt
-      $inf=$cx.alert.info | Where-Object {$_.language -eq 'de-DE'} | Select-Object -First 1
-      if($inf){
-       $expOk=$true
-       if($inf.expires){ try { if(([datetimeoffset]::Parse([string]$inf.expires)) -le $nowDt){ $expOk=$false } } catch {} }
-       if($expOk){ $hits+=$inf }
-      }
-     }
+   $pyCmd = "import urllib.request,zipfile,io,re,json,xml.etree.ElementTree as ET; u='https://dwd.de'; data=urllib.request.urlopen(u,timeout=10).read(); z=zipfile.ZipFile(io.BytesIO(data)); out=[]; [out.append({t.tag.split('}')[-1]:(t.text or '').strip() for t in inf}) for n in z.namelist() for xml_s in [z.read(n).decode('utf-8','ignore')] if re.search(r'$capPat',xml_s) for inf in ET.fromstring(xml_s).findall('.//{*}info') if (inf.findtext('{*}language') or '').lower().startswith('de')]; print(json.dumps(out))"
+   $rawJson = (& python3 -c $pyCmd 2>$null)
+   if($rawJson){
+    $arr = @($rawJson | ConvertFrom-Json)
+    $nowDt = [datetimeoffset]::Now
+    foreach($inf in $arr){
+     $expOk = $true
+     if($inf.expires){ try { if(([datetimeoffset]::Parse([string]$inf.expires)) -le $nowDt){ $expOk = $false } } catch {} }
+     if($expOk){ $hits += $inf }
     }
-    $cz.Dispose()
    }
   } catch {}
-  finally { Remove-Item $capTmp -Force -ErrorAction SilentlyContinue }
   if($hits.Count -gt 0){
    $sbW=[Text.StringBuilder]::new()
    foreach($wItem in $hits){
