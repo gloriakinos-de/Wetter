@@ -15,4 +15,4 @@ for name in z.namelist():
             lang = (inf.findtext("{*}language") or "").lower()
             if lang.startswith("de"):
                 out.append({t.tag.split("}")[-1]: (t.text or "").strip() for t in inf})
-print(json.dumps(out, ensure_ascii=False))
+print(json.dumps(out))
