@@ -1,7 +1,6 @@
 name: Wetter Update
 
 on:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
