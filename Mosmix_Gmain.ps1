@@ -1,4 +1,4 @@
-﻿﻿$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991.kmz")
+$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991.kmz")
 $pvKwp=0; $pvBatt=0
 try {
  $ErrorActionPreference='Stop'

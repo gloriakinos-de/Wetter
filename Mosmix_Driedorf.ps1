@@ -1,4 +1,4 @@
-﻿﻿$id='P991'; $name='Driedorf'; $out='site/mosmix_driedorf.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_L409.kmz")
+$id='P991'; $name='Driedorf'; $out='site/mosmix_driedorf.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_L409.kmz")
 $pvKwp=13.75; $pvBatt=18.0
 try {
  $ErrorActionPreference='Stop'
