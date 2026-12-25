@@ -7,7 +7,7 @@ try {
  $u="https://$hostName/v1/forecast?latitude=$lat&longitude=$lon"+
   '&models=gfs_seamless,ecmwf_ifs025,ecmwf_aifs025_single&forecast_days=16'+
   '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,cloud_cover_mean,sunshine_duration,precipitation_probability_max,wind_direction_10m_dominant,shortwave_radiation_sum&hourly=snow_depth'
- $j=(curl -4 -sS --retry 1 --retry-delay 2 --max-time 10 $u | ConvertFrom-Json)
+ $j=(curl -4 -sS --retry 1 --retry-delay 2 --max-time 25 $u | ConvertFrom-Json)
  function GetRun($m){ try { $mj=Invoke-RestMethod -Uri "https://$hostName/data/$m/static/meta.json" -TimeoutSec 5; ([datetimeoffset]::FromUnixTimeSeconds($mj.last_run_initialisation_time)).ToLocalTime().ToString('dd.MM. HH:mm') } catch { '?' } }
  $rGfs=GetRun 'ncep_gfs025'; $rIfs=GetRun 'ecmwf_ifs025'; $rAifs=GetRun 'ecmwf_aifs025_single'
  $d=$j.daily; $ds=@($d.time)
