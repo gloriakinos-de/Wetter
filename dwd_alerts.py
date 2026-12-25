@@ -2,8 +2,8 @@ import sys, urllib.request, zipfile, io, re, json
 import xml.etree.ElementTree as ET
 
 pat = sys.argv.pop() if len(sys.argv) > 1 else ""
-host = ".".join(["opendata", "dwd", "de"])
-path = "/".join(["weather", "alerts", "cap", "COMMUNEUNION_DWD_STAT", "Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip"])
+host = ".".join(("opendata", "dwd", "de"))
+path = "/".join(("weather", "alerts", "cap", "COMMUNEUNION_DWD_STAT", "Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip"))
 u = "https://" + host + "/" + path
 req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
 data = urllib.request.urlopen(req, timeout=12).read()
@@ -17,5 +17,5 @@ for name in z.namelist():
             if inf.tag.endswith("info"):
                 langs = list((c.text or "").strip().lower() for c in inf if c.tag.endswith("language"))
                 if not langs or any(l.startswith("de") for l in langs):
-                    out.append({t.tag.split("}")[-1]: (t.text or "").strip() for t in inf})
+                    out.append({t.tag.split("}").pop(): (t.text or "").strip() for t in inf})
 print(json.dumps(out))
