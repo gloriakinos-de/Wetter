@@ -94,7 +94,7 @@ try {
   $capPat=if($id -eq 'P991'){'806532004|06532004|106532000|Driedorf'}else{'809172115|09172115|109172000|Bayerisch Gmain'}
   $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(),"dwd_cap_$id.zip"); $hits=@()
   try {
-   Invoke-WebRequest -Uri 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip' -OutFile $capTmp -TimeoutSec 12 -UseBasicParsing
+   & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
    $cz=[IO.Compression.ZipFile]::OpenRead($capTmp); $nowDt=[datetimeoffset]::Now
    foreach($ce in $cz.Entries){ $cr=[IO.StreamReader]::new($ce.Open(),[Text.Encoding]::UTF8); $ct=$cr.ReadToEnd(); $cr.Close()
     if($ct -match $capPat){ [xml]$cx=$ct; $inf=$cx.alert.info|Where-Object{$_.language -like 'de*'}|Select-Object -First 1
@@ -488,7 +488,7 @@ try {
   "<b style='color:#9333ea'>&#9608; Schnee 6h (mm)</b> &nbsp; "+
   "<b style='color:#15803d'>&#9473; Luftdruck (hPa)</b> &nbsp; "+
   "<b style='color:#ea580c'>&#9608; Windb&ouml;en (km/h)</b>$pvLeg10</div></body></html>")
- [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8)
+ [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8); Write-Host "MOSMIX $name OK (Warnungen: $($hits.Count))"
  # no-browser
 }
 finally { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }

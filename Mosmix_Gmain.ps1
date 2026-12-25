@@ -94,7 +94,7 @@ try {
   $capPat=if($id -eq 'P991'){'806532004|06532004|106532000|Driedorf'}else{'809172115|09172115|109172000|Bayerisch Gmain'}
   $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(),"dwd_cap_$id.zip"); $hits=@()
   try {
-   Invoke-WebRequest -Uri 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip' -OutFile $capTmp -TimeoutSec 12 -UseBasicParsing
+   & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
    $cz=[IO.Compression.ZipFile]::OpenRead($capTmp); $nowDt=[datetimeoffset]::Now
    foreach($ce in $cz.Entries){ $cr=[IO.StreamReader]::new($ce.Open(),[Text.Encoding]::UTF8); $ct=$cr.ReadToEnd(); $cr.Close()
     if($ct -match $capPat){ [xml]$cx=$ct; $inf=$cx.alert.info|Where-Object{$_.language -like 'de*'}|Select-Object -First 1
@@ -621,7 +621,7 @@ try {
    "<td>$(F $si)</td><td>$(F $wo)</td></tr>")
  }
  [void]$sb.AppendLine("</tbody></table><a href='#' title='Nach oben' style='position:fixed;bottom:18px;right:18px;background:#1e4e8c;color:#fff;text-decoration:none;font-size:18px;font-weight:700;width:38px;height:38px;line-height:38px;text-align:center;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.25)'>&uarr;</a></body></html>")
- [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8)
+ [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8); Write-Host "MOSMIX $name OK (Warnungen: $($hits.Count))"
  # no-browser
 } catch { Write-Host "FEHLER: $_" -ForegroundColor Red; exit 1 }
 finally { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
