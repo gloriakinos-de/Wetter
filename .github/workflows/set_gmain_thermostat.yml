@@ -54,7 +54,7 @@ permissions:
 jobs:
   set-gmain-thermostat:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     env:
       TZ: Europe/Berlin
       FB_GMAIN_URL: ${{ secrets.FB_GMAIN_URL }}
