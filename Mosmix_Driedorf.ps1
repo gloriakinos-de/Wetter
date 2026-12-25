@@ -97,7 +97,7 @@ try {
    & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
    $cz=[IO.Compression.ZipFile]::OpenRead($capTmp); $nowDt=[datetimeoffset]::Now
    foreach($ce in $cz.Entries){ $cr=[IO.StreamReader]::new($ce.Open(),[Text.Encoding]::UTF8); $ct=$cr.ReadToEnd(); $cr.Close()
-    if($ct -match $capPat){ [xml]$cx=$ct; $inf=$cx.alert.info|Where-Object{$_.language -like 'de*'}|Select-Object -First 1
+    if($ct -match $capPat){ [xml]$capXml=$ct; $inf=$capXml.alert.info|Where-Object{$_.language -like 'de*'}|Select-Object -First 1
      if($inf -and (!$inf.expires -or ([datetimeoffset]::Parse([string]$inf.expires)) -gt $nowDt)){ $hits+=$inf } } }
    $cz.Dispose()
   } catch {} finally { Remove-Item $capTmp -Force -ErrorAction SilentlyContinue }
