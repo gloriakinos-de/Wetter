@@ -363,7 +363,13 @@ if os.path.exists("site/index.html") and live_cards:
                 continue
             try:
                 rooms_map = {r["id"]: str(r.get("name", "")).strip() for r in hm.get("rooms", [])}
-                hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
+                hs = {}
+                for _attempt in range(2):
+                    try:
+                        hs = get_json(f"https://{host}/api/homestatus?home_id={urllib.parse.quote(hid)}")
+                        if hs: break
+                    except Exception:
+                        time.sleep(1.2)
                 h_body = hs.get("body", {}).get("home", {})
                 for rm in h_body.get("rooms", []):
                     t_ist = rm.get("therm_measured_temperature")
@@ -486,6 +492,15 @@ if os.path.exists("site/index.html") and live_cards:
             f"<table><thead><tr><th style='text-align:left'>Tag</th>{th_cols}</tr></thead><tbody>{''.join(r_rows)}</tbody></table></body></html>"
         )
         open("site/raumklima_vergleich.html", "w", encoding="utf-8").write(r_html)
+        RCACHE_FILE = "site/.netatmo_rooms_cache.json"
+        rcache = json.load(open(RCACHE_FILE, "r", encoding="utf-8")) if os.path.exists(RCACHE_FILE) else {}
+        for _ri in room_items:
+            _m_rn = re.search(r"<b>([^<]+):</b>", _ri)
+            if _m_rn:
+                rcache[_m_rn.group(1).strip()] = _ri
+        if rcache:
+            json.dump(rcache, open(RCACHE_FILE, "w", encoding="utf-8"))
+            room_items = list(rcache.values())
         if room_items:
             therm_box = (
                 f"<div class='netatmo-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
