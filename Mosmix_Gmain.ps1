@@ -93,7 +93,7 @@ try {
   $warnHtml=''
   $capPat=if($id -eq 'P991'){'06532004|106532000|Driedorf'}else{'09172115|109172000|Bayerisch Gmain'}
   $capUrl='https://'+'opendata.dwd.de'+'/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
-  $capTmp="$env:TEMP\dwd_cap_$id.zip"
+  $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "dwd_cap_$id.zip")
   $hits=@()
   try {
    & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp $capUrl
