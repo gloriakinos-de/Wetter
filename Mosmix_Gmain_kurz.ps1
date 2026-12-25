@@ -33,7 +33,7 @@ try {
   $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
   $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
   $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
-  $sdJson = (curl -4 -sS --connect-timeout 4 --max-time 6 $sdUrl | ConvertFrom-Json)
+  $sdJson = (curl -4 -s --connect-timeout 4 --max-time 6 $sdUrl | ConvertFrom-Json)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
   for($hi=0; $hi -lt $hT.Count; $hi++){
    $vs = @()
@@ -92,13 +92,21 @@ try {
 
    $warnHtml=''
  try {
-  $wTmp="$env:TEMP\dwd_warn.json"
-  & curl -s -S -L --connect-timeout 4 --max-time 6 -o $wTmp ('https://'+'www.dwd.de'+'/DWD/warnungen/warnapp/json/warnings.json')
-  if(Test-Path $wTmp){
-   $wRaw=[IO.File]::ReadAllText($wTmp,[Text.Encoding]::UTF8)
-   Remove-Item $wTmp -Force -ErrorAction SilentlyContinue
-   $wJson=$wRaw -replace '^\s*warnWetter\.loadWarnings\(','' -replace '\);\s*$',''
-   $wObj=$wJson | ConvertFrom-Json
+  $cellId=if($id -eq 'L409'){'106532000'}else{'109172000'}
+  $latW=if($id -eq 'L409'){'50.63'}else{'47.72'}
+  $lonW=if($id -eq 'L409'){'8.17'}else{'12.90'}
+  $bsUrl='https://api.brightsky.dev/alerts?lat=' + $latW + '&lon=' + $lonW
+  $bsRaw=(curl -4 -s --connect-timeout 5 --max-time 8 $bsUrl)
+  if($bsRaw){
+   $bsObj=$bsRaw | ConvertFrom-Json
+   $conv=@()
+   foreach($a in @($bsObj.alerts)){
+    $lv=switch($a.severity){'minor'{1}'moderate'{2}'severe'{3}'extreme'{4}default{1}}
+    $stMs=if($a.onset){([datetimeoffset]::Parse($a.onset)).ToUnixTimeMilliseconds()}else{0}
+    $enMs=if($a.expires){([datetimeoffset]::Parse($a.expires)).ToUnixTimeMilliseconds()}else{0}
+    $conv+=[pscustomobject]@{level=$lv;start=$stMs;end=$enMs;headline=$a.headline_de;description=$a.description_de;event=$a.event_de}
+   }
+   $wObj=[pscustomobject]@{warnings=[pscustomobject]@{$cellId=$conv};vorabInformation=$null}
    $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
    $nowMs=[datetimeoffset]::UtcNow.ToUnixTimeMilliseconds()
    $hits=@()
