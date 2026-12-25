@@ -105,8 +105,8 @@ try {
     $enMs=if($a.expires){(([datetimeoffset]$a.expires)).ToUnixTimeMilliseconds()}else{0}
     $conv+=[pscustomobject]@{level=$lv;start=$stMs;end=$enMs;headline=$a.headline_de;description=$a.description_de;event=$a.event_de}
    }
-   $wObj=[pscustomobject]@{warnings=[pscustomobject]@{$cellId=$conv};vorabInformation=$null}
-   $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
+      $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
+$wObj=[pscustomobject]@{warnings=[pscustomobject]@{$cellId=$conv};vorabInformation=$null}
    $nowMs=[datetimeoffset]::UtcNow.ToUnixTimeMilliseconds()
    $hits=@()
    foreach($grp in @($wObj.warnings,$wObj.vorabInformation)){
