@@ -94,8 +94,7 @@ try {
   $capPat=if($id -eq 'P991'){'06532004|106532000|Driedorf'}else{'09172115|109172000|Bayerisch Gmain'}
   $hits=@()
   try {
-   $pyCmd = "import urllib.request,zipfile,io,re,json,xml.etree.ElementTree as ET; u='https://dwd.de'; data=urllib.request.urlopen(u,timeout=10).read(); z=zipfile.ZipFile(io.BytesIO(data)); out=[]; [out.append({t.tag.split('}')[-1]:(t.text or '').strip() for t in inf}) for n in z.namelist() for xml_s in [z.read(n).decode('utf-8','ignore')] if re.search(r'$capPat',xml_s) for inf in ET.fromstring(xml_s).findall('.//{*}info') if (inf.findtext('{*}language') or '').lower().startswith('de')]; print(json.dumps(out))"
-   $rawJson = (& python3 -c $pyCmd 2>$null)
+   $rawJson = (& python3 dwd_alerts.py $capPat 2>$null)
    if($rawJson){
     $arr = @($rawJson | ConvertFrom-Json)
     $nowDt = [datetimeoffset]::Now
