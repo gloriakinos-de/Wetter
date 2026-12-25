@@ -50,6 +50,7 @@ async function unlock(autoPass){
   }
 }
 __RELOAD_JS__
+if(location.pathname.endsWith('/')||location.pathname.endsWith('index.html')){const _t0=Date.now();setInterval(()=>{if(Date.now()-_t0>=900000)location.replace(location.pathname+'?t='+Date.now());},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-_t0>=900000)location.replace(location.pathname+'?t='+Date.now());});}/*__OUTER_REL__*/
 unlock(localStorage.getItem('cockpit_pass')||'');
 </script></body></html>"""
 
