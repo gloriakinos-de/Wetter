@@ -1,4 +1,4 @@
-$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp="$env:TEMP\m_P991.kmz"
+﻿$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp="$env:TEMP\m_P991.kmz"
 $pvKwp=0; $pvBatt=0
 try {
  $ErrorActionPreference='Stop'
@@ -95,32 +95,50 @@ try {
   $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
   $latW=if($id -eq 'P991'){'50.63'}else{'47.72'}
   $lonW=if($id -eq 'P991'){'8.17'}else{'12.90'}
-  $bsUrl='https://brightsky.dev' + $latW + '&lon=' + $lonW
+  $bsUrl='https://api.brightsky.dev/alerts?lat=' + $latW + '&lon=' + $lonW
   $bsObj=$null; try { $bsObj = Invoke-RestMethod -Uri $bsUrl -TimeoutSec 8 } catch {}
-  $hits = if($bsObj -and $bsObj.alerts){ @($bsObj.alerts) } else { @() }
-  if($hits.Count -gt 0){
-   $sbW=[Text.StringBuilder]::new()
-   foreach($wItem in $hits){
-    $lv=switch($wItem.severity){'minor'{1}'moderate'{2}'severe'{3}'extreme'{4}default{1}}
-    $bg=switch($lv){1{'#fef9c3;border-color:#eab308;color:#713f12'}2{'#ffedd5;border-color:#f97316;color:#7c2d12'}3{'#fee2e2;border-color:#dc2626;color:#7f1d1d'}4{'#f3e8ff;border-color:#9333ea;color:#581c87'}default{'#fef9c3;border-color:#eab308;color:#713f12'}}
-    $von=if($wItem.onset){([datetimeoffset]$wItem.onset).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
-    $bis=if($wItem.expires){([datetimeoffset]$wItem.expires).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
-    $hTag=''
-    $descRaw=[string]$wItem.description_de
-    if($descRaw -match '((?:oberhalb|unterhalb)\s+\d+\s*m)'){
-     $hTxt=$matches[1]
-     $hTag=" <span style='background:rgba(255,255,255,0.65);padding:1px 6px;border-radius:3px;font-size:11.5px'>$hTxt</span>"
-    }
-    $desc=($descRaw -replace "`r?`n",'<br>')
-    $inst=if($wItem.instruction_de){"<div style='margin-top:6px;font-style:italic'>$(([string]$wItem.instruction_de) -replace "`r?`n",'<br>')</div>"}else{''}
-    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'>"+
-     "<div><b style='font-size:15px'>âš  $($wItem.headline_de)</b> ($name)$hTag &nbsp;&bull;&nbsp; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div>"+
-     "<details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary>"+
-     "<div style='margin-top:6px;line-height:1.45;cursor:text'>$desc$inst</div></details></div>")
+  if($bsObj){
+   $conv=@()
+   foreach($a in @($bsObj.alerts)){
+    $lv=switch($a.severity){'minor'{1}'moderate'{2}'severe'{3}'extreme'{4}default{1}}
+    $stMs=if($a.onset){(([datetimeoffset]$a.onset)).ToUnixTimeMilliseconds()}else{0}
+    $enMs=if($a.expires){(([datetimeoffset]$a.expires)).ToUnixTimeMilliseconds()}else{0}
+    $conv+=[pscustomobject]@{level=$lv;start=$stMs;end=$enMs;headline=$a.headline_de;description=$a.description_de;event=$a.event_de}
    }
-   $warnHtml=$sbW.ToString()
-  } else {
-   $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>âœ“ Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>"
+      $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
+$wObj=[pscustomobject]@{warnings=[pscustomobject]@{$cellId=$conv};vorabInformation=$null}
+   $nowMs=[datetimeoffset]::UtcNow.ToUnixTimeMilliseconds()
+   $hits=@()
+   foreach($grp in @($wObj.warnings,$wObj.vorabInformation)){
+    if($grp -and $grp.PSObject.Properties[$cellId]){
+     foreach($wItem in @($grp.PSObject.Properties[$cellId].Value)){
+      if(!$wItem.end -or [long]$wItem.end -gt $nowMs){$hits+=$wItem}
+     }
+    }
+   }
+   if($hits.Count -gt 0){
+    $hits=$hits | Sort-Object {[long]$_.start}
+    $sbW=[Text.StringBuilder]::new()
+    foreach($wItem in $hits){
+     $bg=switch([int]$wItem.level){1{'#fef9c3;border-color:#eab308;color:#713f12'}2{'#ffedd5;border-color:#f97316;color:#7c2d12'}3{'#fee2e2;border-color:#dc2626;color:#7f1d1d'}4{'#f3e8ff;border-color:#9333ea;color:#581c87'}default{'#fef9c3;border-color:#eab308;color:#713f12'}}
+     $von=if($wItem.start){([datetimeoffset]::FromUnixTimeMilliseconds([long]$wItem.start)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
+     $bis=if($wItem.end){([datetimeoffset]::FromUnixTimeMilliseconds([long]$wItem.end)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
+     $hTag=''
+     if($wItem.description -match '((?:oberhalb|unterhalb)\s+\d+\s*m)'){
+      $hTxt=$matches[1]
+      $hTag=" <span style='background:rgba(255,255,255,0.65);padding:1px 6px;border-radius:3px;font-size:11.5px'>$hTxt</span>"
+     }
+     $desc=($wItem.description -replace "`r?`n",'<br>')
+     $inst=if($wItem.instruction){"<div style='margin-top:6px;font-style:italic'>$($wItem.instruction -replace "`r?`n",'<br>')</div>"}else{''}
+     [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'>"+
+      "<div><b style='font-size:15px'>&#9888; $($wItem.headline)</b> ($name)$hTag &nbsp;&bull;&nbsp; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div>"+
+      "<details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary>"+
+      "<div style='margin-top:6px;line-height:1.45;cursor:text'>$desc$inst</div></details></div>")
+    }
+    $warnHtml=$sbW.ToString()
+   } else {
+    $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>"
+   }
   }
  } catch {}
 
