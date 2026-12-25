@@ -1,4 +1,4 @@
-$id='L409'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp="$env:TEMP\m_L409_k.kmz"
+$id='P991'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp="$env:TEMP\m_L409_k.kmz"
 $pvKwp=13.75; $pvBatt=18.0
 try {
  $ErrorActionPreference='Stop'
@@ -22,7 +22,7 @@ try {
  function F($v){if($null -eq $v){''}else{$v.ToString($de)}}
  function At($k,$i,$t){$a=$d[$k];if(!$a -or $i -ge $a.Count){$null}else{V $a[$i] $t}}
  function Fb($ks,$i,$t){for($j=0;$j -lt $ks.Count;$j++){$v=At $ks[$j] $i $t;if($null -ne $v){return @{V=$v;F=($j -gt 0)}}};@{V=$null;F=$false}}
- function IsNight($tObj){if($null -eq $tObj){return $false};$latDeg=50.63;$lon=8.17;if($id -ne 'L409'){$latDeg=47.72;$lon=12.90};$lat=$latDeg*[math]::PI/180;$utc=$tObj.ToUniversalTime();$doy=$utc.DayOfYear;$hUtc=$utc.Hour+$utc.Minute/60.0;$decl=23.44*[math]::Sin((2*[math]::PI/365)*($doy-81))*[math]::PI/180;$ha=(($hUtc+$lon/15.0)-12.0)*15.0*[math]::PI/180;$sinEl=[math]::Sin($lat)*[math]::Sin($decl)+[math]::Cos($lat)*[math]::Cos($decl)*[math]::Cos($ha);return ($sinEl -le 0)}
+ function IsNight($tObj){if($null -eq $tObj){return $false};$latDeg=50.63;$lon=8.17;if($id -ne 'P991'){$latDeg=47.72;$lon=12.90};$lat=$latDeg*[math]::PI/180;$utc=$tObj.ToUniversalTime();$doy=$utc.DayOfYear;$hUtc=$utc.Hour+$utc.Minute/60.0;$decl=23.44*[math]::Sin((2*[math]::PI/365)*($doy-81))*[math]::PI/180;$ha=(($hUtc+$lon/15.0)-12.0)*15.0*[math]::PI/180;$sinEl=[math]::Sin($lat)*[math]::Sin($decl)+[math]::Cos($lat)*[math]::Cos($decl)*[math]::Cos($ha);return ($sinEl -le 0)}
  function WwDwd($c){if($null -eq $c){return @{P=0;T=''}};$w=[int]$c;$nt=IsNight $dt;$c0=if($nt){'Klar'}else{'Wolkenlos'};$c1=if($nt){'Gering bew&ouml;lkt'}else{'Heiter'};$m=@{0=$c0;1=$c1;2='Wolkig';3='Bedeckt';10='Feuchter Dunst';11='Bodennebel (schwaden)';12='Bodennebel (fl&auml;chig)';17='Trockenes Gewitter';18='Sturmb&ouml;en';20='Spr&uuml;hregen (abklingend)';21='Regen (abklingend)';22='Schnee (abklingend)';23='Schneeregen (abklingend)';24='Glatteis (abklingend)';25='Regenschauer (abklingend)';26='Schneeschauer (abklingend)';27='Graupel (abklingend)';28='Nebel (aufl&ouml;send)';29='Gewitter (abklingend)';40='Nebel (in Ferne)';41='Nebelschwaden';42='Nebel (d&uuml;nner werdend)';43='Nebel (Himmel unsichtbar)';44='Nebel (gleichbleibend)';45='Dichter Nebel';46='Nebel (verdichtend)';47='Dichter Nebel (verdichtend)';48='Reifnebel';49='Dichter Reifnebel';51='Leichter Spr&uuml;hregen';53='M&auml;&szlig;iger Spr&uuml;hregen';55='Starker Spr&uuml;hregen';56='Leichtes Glatteis (Spr&uuml;hregen)';57='Starkes Glatteis (Spr&uuml;hregen)';61='Leichter Regen';63='M&auml;&szlig;iger Regen';65='Starkregen';66='Leichtes Glatteis (Regen)';67='Starkes Glatteis (Regen)';68='Leichter Schneeregen';69='Starker Schneeregen';70='Sehr leichter Schnee';71='Leichter Schnee';72='M&auml;&szlig;iger Schnee';73='M&auml;&szlig;iger Schnee';74='Starker Schnee';75='Starker Schnee';76='Eisnadeln';77='Schneegriesel';78='Schneekristalle';79='Eisk&ouml;rner';80='Leichter Regenschauer';81='M&auml;&szlig;iger Regenschauer';82='Starkregenschauer';83='Leichter Schneeregensch.';84='Starker Schneeregensch.';85='Leichter Schneeschauer';86='Starker Schneeschauer';87='Leichter Graupelschauer';88='Starker Graupelschauer';89='Leichter Hagelschauer';90='Starker Hagelschauer';95='Gewitter (Regen/Schnee)';96='Gewitter mit Hagel';97='Starkes Gewitter';99='Schweres Gewitter/Hagel'};$txt=if($m.ContainsKey($w)){$m[$w]}else{"ww $w"};@{P=$w;T=$txt}}
  $days=[ordered]@{}
  for($i=0;$i -lt $ts.Count;$i++){
@@ -30,8 +30,8 @@ try {
    $sdMap = @{}
  try {
   $omHost = 'api.' + 'open-meteo' + '.com'
-  $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
-  $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
+  $sdLat = if($id -eq 'P991'){'50.63'}else{'47.72'}
+  $sdLon = if($id -eq 'P991'){'8.17'}else{'12.90'}
   $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
   $sdJson = (Invoke-RestMethod -Uri $sdUrl -TimeoutSec 6)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
@@ -92,9 +92,9 @@ try {
 
    $warnHtml=''
  try {
-  $cellId=if($id -eq 'L409'){'106532000'}else{'109172000'}
-  $latW=if($id -eq 'L409'){'50.63'}else{'47.72'}
-  $lonW=if($id -eq 'L409'){'8.17'}else{'12.90'}
+  $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
+  $latW=if($id -eq 'P991'){'50.63'}else{'47.72'}
+  $lonW=if($id -eq 'P991'){'8.17'}else{'12.90'}
   $bsUrl='https://api.brightsky.dev/alerts?lat=' + $latW + '&lon=' + $lonW
   $bsObj=$null; try { $bsObj = Invoke-RestMethod -Uri $bsUrl -TimeoutSec 8 } catch {}
   if($bsObj){
@@ -106,7 +106,7 @@ try {
     $conv+=[pscustomobject]@{level=$lv;start=$stMs;end=$enMs;headline=$a.headline_de;description=$a.description_de;event=$a.event_de}
    }
    $wObj=[pscustomobject]@{warnings=[pscustomobject]@{$cellId=$conv};vorabInformation=$null}
-   $cellId=if($id -eq 'L409'){'106532000'}else{'109172000'}
+   $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
    $nowMs=[datetimeoffset]::UtcNow.ToUnixTimeMilliseconds()
    $hits=@()
    foreach($grp in @($wObj.warnings,$wObj.vorabInformation)){
@@ -255,7 +255,7 @@ try {
      $maxBoe36=$bo;$boeZeit=$hh; $ddB=if($d['DD'] -and $i -lt $d['DD'].Count){$d['DD'][$i]}else{''}
      $boeWd36=if([string]::IsNullOrWhiteSpace($ddB) -or $ddB -eq '-'){''}else{" aus $($dirs[[int][math]::Floor((([double]::Parse($ddB,$inv)+11.25)%360)/22.5)])"}
     }
-    if($id -eq 'L409' -and $null -ne $t2 -and $null -ne $ff2){
+    if($id -eq 'P991' -and $null -ne $t2 -and $null -ne $ff2){
      $isInv=($null -ne $pr2 -and $pr2 -ge 1030 -and $ff2 -le 11 -and (($null -ne $td2 -and ($t2 - $td2) -le 1.8) -or ($null -ne $wm -and $wm -ge 30) -or ($null -ne $ww2 -and $ww2 -ge 40 -and $ww2 -le 49)))
      $isWarm=($t2 -ge 10.0 -and $ff2 -le 12)
      if($isInv -or $isWarm){if(!$kaminVon){$kaminVon=$hh;$kaminGrund=if($isInv){'Hochdruck-Inversion / Nebel &amp; schwacher Wind'}else{'milde Luft &amp; schwacher Wind'}};$kaminBis=$hh}

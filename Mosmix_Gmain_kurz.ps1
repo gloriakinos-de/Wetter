@@ -30,8 +30,8 @@ try {
    $sdMap = @{}
  try {
   $omHost = 'api.' + 'open-meteo' + '.com'
-  $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
-  $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
+  $sdLat = if($id -eq 'P991'){'50.63'}else{'47.72'}
+  $sdLon = if($id -eq 'P991'){'8.17'}else{'12.90'}
   $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
   $sdJson = (Invoke-RestMethod -Uri $sdUrl -TimeoutSec 6)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
@@ -92,9 +92,9 @@ try {
 
    $warnHtml=''
  try {
-  $cellId=if($id -eq 'L409'){'106532000'}else{'109172000'}
-  $latW=if($id -eq 'L409'){'50.63'}else{'47.72'}
-  $lonW=if($id -eq 'L409'){'8.17'}else{'12.90'}
+  $cellId=if($id -eq 'P991'){'106532000'}else{'109172000'}
+  $latW=if($id -eq 'P991'){'50.63'}else{'47.72'}
+  $lonW=if($id -eq 'P991'){'8.17'}else{'12.90'}
   $bsUrl='https://api.brightsky.dev/alerts?lat=' + $latW + '&lon=' + $lonW
   $bsObj=$null; try { $bsObj = Invoke-RestMethod -Uri $bsUrl -TimeoutSec 8 } catch {}
   if($bsObj){
