@@ -1,4 +1,4 @@
-﻿$id='P991'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp="$env:TEMP\m_L409_k.kmz"
+﻿﻿$id='P991'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp="$env:TEMP\m_L409_k.kmz"
 $pvKwp=13.75; $pvBatt=18.0
 try {
  $ErrorActionPreference='Stop'
@@ -92,44 +92,23 @@ try {
 
   $warnHtml=''
   $capPat=if($id -eq 'P991'){'06532004|106532000|Driedorf'}else{'09172115|109172000|Bayerisch Gmain'}
-  $hits=@()
+  $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(),"dwd_cap_$id.zip"); $hits=@()
   try {
-   $rawJson = (& python3 dwd_alerts.py $capPat)
-   if($rawJson){
-    $arr = @($rawJson | ConvertFrom-Json)
-    $nowDt = [datetimeoffset]::Now
-    foreach($inf in $arr){
-     $expOk = $true
-     if($inf.expires){ try { if(([datetimeoffset]::Parse([string]$inf.expires)) -le $nowDt){ $expOk = $false } } catch {} }
-     if($expOk){ $hits += $inf }
-    }
-   }
-  } catch {}
-  if($hits.Count -gt 0){
-   $sbW=[Text.StringBuilder]::new()
-   foreach($wItem in $hits){
-    $lv=switch([string]$wItem.severity){'Minor'{1}'Moderate'{2}'Severe'{3}'Extreme'{4}default{1}}
-    $bg=switch($lv){1{'#fef9c3;border-color:#eab308;color:#713f12'}2{'#ffedd5;border-color:#f97316;color:#7c2d12'}3{'#fee2e2;border-color:#dc2626;color:#7f1d1d'}4{'#f3e8ff;border-color:#9333ea;color:#581c87'}default{'#fef9c3;border-color:#eab308;color:#713f12'}}
-    $von=if($wItem.onset){([datetimeoffset]::Parse([string]$wItem.onset)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
-    $bis=if($wItem.expires){([datetimeoffset]::Parse([string]$wItem.expires)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
-    $hTag=''
-    $descRaw=[string]$wItem.description
-    if($descRaw -match '((?:oberhalb|unterhalb)\s+\d+\s*m)'){
-     $hTxt=$matches[1]
-     $hTag=" <span style='background:rgba(255,255,255,0.65);padding:1px 6px;border-radius:3px;font-size:11.5px'>$hTxt</span>"
-    }
-    $desc=($descRaw -replace "`r?`n",'<br>')
-    $instRaw=[string]$wItem.instruction
-    $inst=if($instRaw){"<div style='margin-top:6px;font-style:italic'>$($instRaw -replace "`r?`n",'<br>')</div>"}else{''}
-    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'>"+
-     "<div><b style='font-size:15px'>&#9888; $($wItem.headline)</b> ($name)$hTag &nbsp;&bull;&nbsp; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div>"+
-     "<details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary>"+
-     "<div style='margin-top:6px;line-height:1.45;cursor:text'>$desc$inst</div></details></div>")
-   }
+   Invoke-WebRequest -Uri 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip' -OutFile $capTmp -TimeoutSec 12 -UseBasicParsing
+   $cz=[IO.Compression.ZipFile]::OpenRead($capTmp); $nowDt=[datetimeoffset]::Now
+   foreach($ce in $cz.Entries){ $cr=[IO.StreamReader]::new($ce.Open(),[Text.Encoding]::UTF8); $ct=$cr.ReadToEnd(); $cr.Close()
+    if($ct -match $capPat){ [xml]$cx=$ct; $inf=$cx.alert.info|Where-Object{$_.language -like 'de*'}|Select-Object -First 1
+     if($inf -and (!$inf.expires -or ([datetimeoffset]::Parse([string]$inf.expires)) -gt $nowDt)){ $hits+=$inf } } }
+   $cz.Dispose()
+  } catch {} finally { Remove-Item $capTmp -Force -ErrorAction SilentlyContinue }
+  if($hits.Count -gt 0){ $sbW=[Text.StringBuilder]::new()
+   foreach($w in $hits){ $bg=switch([string]$w.severity){'Severe'{'#fee2e2;border-color:#dc2626;color:#7f1d1d'}'Extreme'{'#f3e8ff;border-color:#9333ea;color:#581c87'}'Moderate'{'#ffedd5;border-color:#f97316;color:#7c2d12'}default{'#fef9c3;border-color:#eab308;color:#713f12'}}
+    $von=if($w.onset){([datetimeoffset]::Parse([string]$w.onset)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
+    $bis=if($w.expires){([datetimeoffset]::Parse([string]$w.expires)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
+    $desc=([string]$w.description -replace "`r?`n",'<br>'); $inst=if($w.instruction){"<div style='margin-top:6px;font-style:italic'>$(([string]$w.instruction) -replace "`r?`n",'<br>')</div>"}else{''}
+    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'><div><b style='font-size:15px'>&#9888; $($w.headline)</b> ($name) &bull; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>$desc$inst</div></details></div>") }
    $warnHtml=$sbW.ToString()
-  } else {
-   $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>"
-  }
+  } else { $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>" }
  $berichtHtml=''
  try {
   $ks=@($days.Keys)
