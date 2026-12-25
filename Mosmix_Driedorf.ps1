@@ -33,7 +33,7 @@ try {
   $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
   $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
   $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
-  $sdJson = (curl -4 -s --connect-timeout 4 --max-time 6 $sdUrl | ConvertFrom-Json)
+  $sdJson = (Invoke-RestMethod -Uri $sdUrl -TimeoutSec 6)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
   for($hi=0; $hi -lt $hT.Count; $hi++){
    $vs = @()
