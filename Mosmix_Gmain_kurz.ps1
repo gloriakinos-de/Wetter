@@ -1,4 +1,4 @@
-﻿﻿$id='P991'; $name='Gmain (Kurz)'; $out='site/mosmix_gmain_kurz.html'; $tmp="$env:TEMP\m_P991_k.kmz"
+﻿﻿$id='P991'; $name='Gmain (Kurz)'; $out='site/mosmix_gmain_kurz.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991_k.kmz")
 $pvKwp=0; $pvBatt=0
 try {
  $ErrorActionPreference='Stop'
@@ -27,8 +27,8 @@ try {
    $sdMap = @{}
  try {
   $omHost = 'api.' + 'open-meteo' + '.com'
-  $sdLat = if($id -eq 'P991'){'50.63'}else{'47.72'}
-  $sdLon = if($id -eq 'P991'){'8.17'}else{'12.90'}
+  $sdLat = if($id -eq 'L409'){'50.63'}else{'47.72'}
+  $sdLon = if($id -eq 'L409'){'8.17'}else{'12.90'}
   $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
   $sdJson = (Invoke-RestMethod -Uri $sdUrl -TimeoutSec 6)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
@@ -91,7 +91,7 @@ try {
 
 
   $warnHtml=''
-  $capPat=if($id -eq 'P991'){'806532004|06532004|106532000|Driedorf'}else{'809172115|09172115|109172000|Bayerisch Gmain'}
+  $capPat=if($id -eq 'L409'){'806532004|06532004|106532000|Driedorf'}else{'809172115|09172115|109172000|Bayerisch Gmain'}
   $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(),"dwd_cap_$id.zip"); $hits=@()
   try {
    & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
