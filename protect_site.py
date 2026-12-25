@@ -59,6 +59,9 @@ for fn in os.listdir("site"):
         continue
     fp = os.path.join("site", fn)
     raw_html = open(fp, "rb").read()
+    if fn == "index.html" and b"__t0" not in raw_html:
+        _rel = b"<script>window.__t0=Date.now();setInterval(function(){if(Date.now()-window.__t0>=900000)location.replace(location.pathname+'?t='+Date.now());},15000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-window.__t0>=900000)location.replace(location.pathname+'?t='+Date.now());});</script></body>"
+        raw_html = raw_html.replace(b"</body>", _rel)
     if b"__PAYLOAD__" in raw_html or b"Geschuetztes Cockpit" in raw_html:
         continue
     res = subprocess.run(
