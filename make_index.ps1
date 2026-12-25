@@ -26,6 +26,7 @@ $html = @"
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<meta http-equiv="refresh" content="900">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wetter-Cockpit</title>
@@ -90,6 +91,7 @@ async function runWf(mode){
     b1.disabled = b2.disabled = false;
   }
 }
+setTimeout(()=>{ location.reload(); }, 900000);
 </script>
   <div class="grid">
     <div class="card">
