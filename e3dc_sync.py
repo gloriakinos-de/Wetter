@@ -99,7 +99,7 @@ if soc is not None:
 
 now_ts = int(now_dt.timestamp())
 last_ts = rec.get("last_ts")
-if last_ts and 600 <= (now_ts - last_ts) <= 3600:
+if last_ts and 60 <= (now_ts - last_ts) <= 3600:
     dt_h = min((now_ts - last_ts) / 3600.0, 0.25)
     rec["ist"] = round(float(rec.get("ist", 0.0)) + max(0.0, pv_w) / 1000.0 * dt_h, 2)
     rec["haus"] = round(float(rec.get("haus", 0.0)) + max(0.0, house_w) / 1000.0 * dt_h, 2)

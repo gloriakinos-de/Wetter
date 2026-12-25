@@ -94,7 +94,7 @@ try {
   $capPat=if($id -eq 'P991'){'06532004|106532000|Driedorf'}else{'09172115|109172000|Bayerisch Gmain'}
   $hits=@()
   try {
-   $rawJson = (& python3 dwd_alerts.py $capPat 2>$null)
+   $rawJson = (& python3 dwd_alerts.py $capPat)
    if($rawJson){
     $arr = @($rawJson | ConvertFrom-Json)
     $nowDt = [datetimeoffset]::Now
