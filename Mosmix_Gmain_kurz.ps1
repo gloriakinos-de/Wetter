@@ -8,7 +8,7 @@ try {
  $de=[Globalization.CultureInfo]::GetCultureInfo('de-DE')
  $dirs='N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'
  $ps='TTT','T5cm','Td','DD','FF','FX1','FX3','FXh','PPPP','Rad1h','SunD1','SunD','RR1c','RR3c','RR6c','RR12c','RRS1c','RRS3c','wwP','wwP3','wwPh','wwS','wwS3','wwSh','wwT','wwT3','wwTh','wwZ','wwZ3','wwZh','wwM','wwM6','wwMh','VV','N','Nl','Nm','Nh','E_TTT','ww'
- & curl -s -S -L -o $tmp ('https://'+'opendata.dwd.de'+"/weather/local_forecasts/mos/MOSMIX_L/single_stations/$id/kml/MOSMIX_L_LATEST_$id.kmz")
+ & curl -s -S -L --connect-timeout 8 --max-time 25 -o $tmp ('https://'+'opendata.dwd.de'+"/weather/local_forecasts/mos/MOSMIX_L/single_stations/$id/kml/MOSMIX_L_LATEST_$id.kmz")
  $z=[IO.Compression.ZipFile]::OpenRead($tmp)
  $e=$z.Entries|? Name -like '*.kml'|select -First 1
  $r=[IO.StreamReader]::new($e.Open(),[Text.Encoding]::UTF8)
