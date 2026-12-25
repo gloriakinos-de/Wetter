@@ -45,15 +45,15 @@ jobs:
               try {
                 & ([ScriptBlock]::Create($cmd))
                 if ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) { return }
-              } catch {}
+              } catch { Write-Host "FEHLER ($cmd): $_" }
               Start-Sleep -Seconds 3
             }
           }
 
-          Run-Retry './Mosmix_Driedorf.ps1'
-          Run-Retry './Mosmix_Gmain.ps1'
-          Run-Retry './Mosmix_Driedorf_kurz.ps1'
-          Run-Retry './Mosmix_Gmain_kurz.ps1'
+          Run-Retry 'pwsh ./Mosmix_Driedorf.ps1'
+          Run-Retry 'pwsh ./Mosmix_Gmain.ps1'
+          Run-Retry 'pwsh ./Mosmix_Driedorf_kurz.ps1'
+          Run-Retry 'pwsh ./Mosmix_Gmain_kurz.ps1'
           ./langfrist_Driedorf.ps1
           ./Langfrist_Gmain.ps1
 
