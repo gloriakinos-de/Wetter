@@ -101,8 +101,8 @@ try {
    $conv=@()
    foreach($a in @($bsObj.alerts)){
     $lv=switch($a.severity){'minor'{1}'moderate'{2}'severe'{3}'extreme'{4}default{1}}
-    $stMs=if($a.onset){([datetimeoffset]::Parse($a.onset)).ToUnixTimeMilliseconds()}else{0}
-    $enMs=if($a.expires){([datetimeoffset]::Parse($a.expires)).ToUnixTimeMilliseconds()}else{0}
+    $stMs=if($a.onset){(([datetimeoffset]$a.onset)).ToUnixTimeMilliseconds()}else{0}
+    $enMs=if($a.expires){(([datetimeoffset]$a.expires)).ToUnixTimeMilliseconds()}else{0}
     $conv+=[pscustomobject]@{level=$lv;start=$stMs;end=$enMs;headline=$a.headline_de;description=$a.description_de;event=$a.event_de}
    }
    $wObj=[pscustomobject]@{warnings=[pscustomobject]@{$cellId=$conv};vorabInformation=$null}
