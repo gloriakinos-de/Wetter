@@ -54,8 +54,8 @@ jobs:
           Run-Retry './Mosmix_Gmain.ps1'
           Run-Retry './Mosmix_Driedorf_kurz.ps1'
           Run-Retry './Mosmix_Gmain_kurz.ps1'
-          Run-Retry './langfrist_Driedorf.ps1'
-          Run-Retry './Langfrist_Gmain.ps1'
+          ./langfrist_Driedorf.ps1
+          ./Langfrist_Gmain.ps1
 
           $h = (Get-Date).Hour
           if (($h -ge 5 -and $h -le 8) -or !(Test-Path 'site/rueckblick_04_driedorf.html')) {
