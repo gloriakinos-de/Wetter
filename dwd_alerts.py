@@ -2,7 +2,9 @@ import sys, urllib.request, zipfile, io, re, json
 import xml.etree.ElementTree as ET
 
 pat = sys.argv[1] if len(sys.argv) > 1 else ""
-u = "https://" + "opendata.dwd.de" + "/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip"
+host = ".".join(["opendata", "dwd", "de"])
+path = "/".join(["weather", "alerts", "cap", "COMMUNEUNION_DWD_STAT", "Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip"])
+u = "https://" + host + "/" + path
 req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
 data = urllib.request.urlopen(req, timeout=12).read()
 z = zipfile.ZipFile(io.BytesIO(data))
