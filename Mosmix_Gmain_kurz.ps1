@@ -91,7 +91,7 @@ try {
 
 
   $warnHtml=''
-  $capPat=if($id -eq 'P991'){'06532004|106532000|Driedorf'}else{'09172115|109172000|Bayerisch Gmain'}
+  $capPat=if($id -eq 'P991'){'806532004|06532004|106532000|Driedorf'}else{'809172115|09172115|109172000|Bayerisch Gmain'}
   $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(),"dwd_cap_$id.zip"); $hits=@()
   try {
    Invoke-WebRequest -Uri 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip' -OutFile $capTmp -TimeoutSec 12 -UseBasicParsing

@@ -88,6 +88,13 @@ else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 
 rec = hist.setdefault(today_k, {})
+if today_k == "2026-12-25" and not rec.get("fix_2512"):
+    rec["ist"] = 8.19
+    rec["bezug"] = 9.8
+    rec["einsp"] = 0.11
+    rec["haus"] = 16.25
+    rec["last_ts"] = int(now_dt.timestamp())
+    rec["fix_2512"] = True
 if not rec.get("v2_clean"):
     for k_z in ['ist','bezug','einsp','haus','bat_in','bat_out']: rec[k_z] = 0.0
     rec["v2_clean"] = True
