@@ -62,6 +62,11 @@ jobs:
           path: site
           key: wetter-site-cache-${{ github.run_id }}
 
+      - name: Suchmaschinen-Sperre & Passwortschutz anwenden
+        env:
+          SITE_PASS: ${{ secrets.SITE_PASS }}
+        run: python3 protect_site.py
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
