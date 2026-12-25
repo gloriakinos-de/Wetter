@@ -49,6 +49,7 @@ async function unlock(autoPass){
     if(autoPass===undefined)document.getElementById('err').textContent='Falsches Passwort.';
   }
 }
+__RELOAD_JS__
 unlock(localStorage.getItem('cockpit_pass')||'');
 </script></body></html>"""
 
@@ -65,7 +66,8 @@ for fn in os.listdir("site"):
         input=raw_html, stdout=subprocess.PIPE, check=True
     )
     b64 = res.stdout.decode("ascii").strip()
-    open(fp, "w", encoding="utf-8").write(LOCK_TPL.replace("__PAYLOAD__", b64))
+    r_js = "const _t0=Date.now();setInterval(()=>{if(Date.now()-_t0>=900000)location.reload();},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-_t0>=900000)location.reload();});" if fn == "index.html" else ""
+    open(fp, "w", encoding="utf-8").write(LOCK_TPL.replace("__PAYLOAD__", b64).replace("__RELOAD_JS__", r_js))
     cnt += 1
 
 print(f"OK: robots.txt + {cnt} HTML-Seiten mit AES-256 geschuetzt.")
