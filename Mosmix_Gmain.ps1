@@ -96,7 +96,7 @@ try {
   $latW=if($id -eq 'P991'){'50.63'}else{'47.72'}
   $lonW=if($id -eq 'P991'){'8.17'}else{'12.90'}
   $bsUrl='https://api.brightsky.dev/alerts?lat=' + $latW + '&lon=' + $lonW
-  $bsObj=$null; try { $bsObj = Invoke-RestMethod -Uri $bsUrl -TimeoutSec 8 } catch {}
+  $bsObj=$null; try { $bsObj = Invoke-RestMethod -Uri $bsUrl -Headers @{'User-Agent'='Mozilla/5.0'} -TimeoutSec 10 } catch {}
   if($bsObj){
    $conv=@()
    foreach($a in @($bsObj.alerts)){
