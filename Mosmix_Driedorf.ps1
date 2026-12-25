@@ -24,9 +24,6 @@ try {
  function Fb($ks,$i,$t){for($j=0;$j -lt $ks.Count;$j++){$v=At $ks[$j] $i $t;if($null -ne $v){return @{V=$v;F=($j -gt 0)}}};@{V=$null;F=$false}}
  function IsNight($tObj){if($null -eq $tObj){return $false};$latDeg=50.63;$lon=8.17;if($id -ne 'P991'){$latDeg=47.72;$lon=12.90};$lat=$latDeg*[math]::PI/180;$utc=$tObj.ToUniversalTime();$doy=$utc.DayOfYear;$hUtc=$utc.Hour+$utc.Minute/60.0;$decl=23.44*[math]::Sin((2*[math]::PI/365)*($doy-81))*[math]::PI/180;$ha=(($hUtc+$lon/15.0)-12.0)*15.0*[math]::PI/180;$sinEl=[math]::Sin($lat)*[math]::Sin($decl)+[math]::Cos($lat)*[math]::Cos($decl)*[math]::Cos($ha);return ($sinEl -le 0)}
  function WwDwd($c){if($null -eq $c){return @{P=0;T=''}};$w=[int]$c;$nt=IsNight $dt;$c0=if($nt){'Klar'}else{'Wolkenlos'};$c1=if($nt){'Gering bew&ouml;lkt'}else{'Heiter'};$m=@{0=$c0;1=$c1;2='Wolkig';3='Bedeckt';10='Feuchter Dunst';11='Bodennebel (schwaden)';12='Bodennebel (fl&auml;chig)';17='Trockenes Gewitter';18='Sturmb&ouml;en';20='Spr&uuml;hregen (abklingend)';21='Regen (abklingend)';22='Schnee (abklingend)';23='Schneeregen (abklingend)';24='Glatteis (abklingend)';25='Regenschauer (abklingend)';26='Schneeschauer (abklingend)';27='Graupel (abklingend)';28='Nebel (aufl&ouml;send)';29='Gewitter (abklingend)';40='Nebel (in Ferne)';41='Nebelschwaden';42='Nebel (d&uuml;nner werdend)';43='Nebel (Himmel unsichtbar)';44='Nebel (gleichbleibend)';45='Dichter Nebel';46='Nebel (verdichtend)';47='Dichter Nebel (verdichtend)';48='Reifnebel';49='Dichter Reifnebel';51='Leichter Spr&uuml;hregen';53='M&auml;&szlig;iger Spr&uuml;hregen';55='Starker Spr&uuml;hregen';56='Leichtes Glatteis (Spr&uuml;hregen)';57='Starkes Glatteis (Spr&uuml;hregen)';61='Leichter Regen';63='M&auml;&szlig;iger Regen';65='Starkregen';66='Leichtes Glatteis (Regen)';67='Starkes Glatteis (Regen)';68='Leichter Schneeregen';69='Starker Schneeregen';70='Sehr leichter Schnee';71='Leichter Schnee';72='M&auml;&szlig;iger Schnee';73='M&auml;&szlig;iger Schnee';74='Starker Schnee';75='Starker Schnee';76='Eisnadeln';77='Schneegriesel';78='Schneekristalle';79='Eisk&ouml;rner';80='Leichter Regenschauer';81='M&auml;&szlig;iger Regenschauer';82='Starkregenschauer';83='Leichter Schneeregensch.';84='Starker Schneeregensch.';85='Leichter Schneeschauer';86='Starker Schneeschauer';87='Leichter Graupelschauer';88='Starker Graupelschauer';89='Leichter Hagelschauer';90='Starker Hagelschauer';95='Gewitter (Regen/Schnee)';96='Gewitter mit Hagel';97='Starkes Gewitter';99='Schweres Gewitter/Hagel'};$txt=if($m.ContainsKey($w)){$m[$w]}else{"ww $w"};@{P=$w;T=$txt}}
- $days=[ordered]@{}
- for($i=0;$i -lt $ts.Count;$i++){
-  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$d0=$dt.AddMinutes(-1).Date;$k=$d0.ToString('yyyy-MM-dd')
    $sdMap = @{}
  try {
   $omHost = 'api.' + 'open-meteo' + '.com'
@@ -42,6 +39,9 @@ try {
    if($vs.Count -gt 0){ $sdMap[([string]$hT[$hi]).Substring(0,13)] = [math]::Round((($vs | Measure-Object -Average).Average), 1) }
   }
  } catch {}
+ $days=[ordered]@{}
+ for($i=0;$i -lt $ts.Count;$i++){
+  $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$d0=$dt.AddMinutes(-1).Date;$k=$d0.ToString('yyyy-MM-dd')
    if(!$days.Contains($k)){$days[$k]=@{L=$d0.ToString('ddd dd.MM.',$de);R=0.0;S=0.0;So=0.0;Pv=0.0;Min=$null;Max=$null;Boe=$null;Wp=$null;Seen=@();WwT='';H=$false;Sd=$null}}
   $st=$days[$k];$t=At 'TTT' $i 'C';if($null -ne $t){if($null -eq $st.Min -or $t -lt $st.Min){$st.Min=$t};if($null -eq $st.Max -or $t -gt $st.Max){$st.Max=$t}}
   $b=(Fb @('FX1','FX3','FXh') $i 'W').V;if($null -ne $b -and ($null -eq $st.Boe -or $b -gt $st.Boe)){$st.Boe=$b}
