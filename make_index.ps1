@@ -50,7 +50,7 @@ $html = @"
 <body>
 <div class="wrap">
   <h1>Wetter-Cockpit</h1>
-  <div class="sub">Aktualisiert: <b>$now Uhr</b> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
+  <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
 <script>
 async function runWf(mode){
   let pat = (localStorage.getItem('gh_wetter_pat')||'').trim();
@@ -97,6 +97,24 @@ if(!window.__bgReloadSet){
   const _doRel = () => location.replace(location.pathname + '?t=' + Date.now());
   setInterval(() => { if(Date.now() - _t0 >= 900000) _doRel(); }, 15000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden && Date.now() - _t0 >= 900000) _doRel(); });
+}
+if(!window.__cdStarted){
+  window.__cdStarted = true;
+  const _tStart = Date.now(), _dur = 900000;
+  const _tick = () => {
+    const rem = Math.max(0, _dur - (Date.now() - _tStart));
+    const el = document.getElementById('cdRel');
+    if(el){
+      const m = String(Math.floor(rem/60000)).padStart(2,'0');
+      const s = String(Math.floor((rem%60000)/1000)).padStart(2,'0');
+      el.textContent = '(Auto-Reload in ' + m + ':' + s + ')';
+    }
+    if(rem <= 0){
+      window.top.location.href = window.top.location.pathname + '?t=' + Date.now();
+    }
+  };
+  setInterval(_tick, 1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) _tick(); });
 }
 </script>
   <div class="grid">
