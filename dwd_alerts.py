@@ -13,8 +13,9 @@ for name in z.namelist():
     xml_s = z.read(name).decode("utf-8", "ignore")
     if re.search(pat, xml_s):
         root = ET.fromstring(xml_s)
-        for inf in root.findall(".//{*}info"):
-            lang = (inf.findtext("{*}language") or "").lower()
-            if lang.startswith("de"):
-                out.append({t.tag.split("}")[-1]: (t.text or "").strip() for t in inf})
+        for inf in root.iter():
+            if inf.tag.endswith("info"):
+                langs = [(c.text or "").strip().lower() for c in inf if c.tag.endswith("language")]
+                if not langs or any(l.startswith("de") for l in langs):
+                    out.append({t.tag.split("}")[-1]: (t.text or "").strip() for t in inf})
 print(json.dumps(out))

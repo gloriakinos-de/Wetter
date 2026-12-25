@@ -99,7 +99,31 @@ if soc is not None:
 
 now_ts = int(now_dt.timestamp())
 last_ts = rec.get("last_ts")
-if last_ts and 60 <= (now_ts - last_ts) <= 3600:
+# Offizielle E3/DC-Tageszaehler ab 00:00 Uhr abrufen (falls verfuegbar)
+db_ok = False
+try:
+    t0_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    db_url = f"https://{h_api}/storages/{SERIAL}/db?start={int(t0_dt.timestamp())}&end={now_ts}&interval=900"
+    db_data = get_e3dc(db_url)
+    items = db_data if isinstance(db_data, list) else (db_data.get("data") or db_data.get("values") or [])
+    if items:
+        s_pv = sum(float(x.get("ENERGY_PV") or x.get("PV") or 0) for x in items)
+        s_con = sum(float(x.get("ENERGY_CON") or x.get("CONSUMPTION") or 0) for x in items)
+        s_gin = sum(float(x.get("ENERGY_GRID_IN") or x.get("GRID_IN") or 0) for x in items)
+        s_gout = sum(float(x.get("ENERGY_GRID_OUT") or x.get("GRID_OUT") or 0) for x in items)
+        s_bin = sum(float(x.get("ENERGY_BAT_IN") or x.get("BAT_IN") or 0) for x in items)
+        s_bout = sum(float(x.get("ENERGY_BAT_OUT") or x.get("BAT_OUT") or 0) for x in items)
+        if (s_pv + s_con + s_gin) > 0:
+            rec["ist"] = round(s_pv / 1000.0, 2)
+            rec["haus"] = round(s_con / 1000.0, 2)
+            rec["bezug"] = round(s_gin / 1000.0, 2)
+            rec["einsp"] = round(s_gout / 1000.0, 2)
+            rec["bat_in"] = round(s_bin / 1000.0, 2)
+            rec["bat_out"] = round(s_bout / 1000.0, 2)
+            db_ok = True
+except Exception as ex_db:
+    print("E3DC-DB-Fallback:", ex_db)
+if not db_ok and last_ts and 60 <= (now_ts - last_ts) <= 3600:
     dt_h = min((now_ts - last_ts) / 3600.0, 0.25)
     rec["ist"] = round(float(rec.get("ist", 0.0)) + max(0.0, pv_w) / 1000.0 * dt_h, 2)
     rec["haus"] = round(float(rec.get("haus", 0.0)) + max(0.0, house_w) / 1000.0 * dt_h, 2)
