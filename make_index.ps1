@@ -91,7 +91,13 @@ async function runWf(mode){
     b1.disabled = b2.disabled = false;
   }
 }
-setTimeout(()=>{ location.reload(); }, 900000);
+if(!window.__bgReloadSet){
+  window.__bgReloadSet = true;
+  const _t0 = Date.now();
+  const _doRel = () => location.replace(location.pathname + '?t=' + Date.now());
+  setInterval(() => { if(Date.now() - _t0 >= 900000) _doRel(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && Date.now() - _t0 >= 900000) _doRel(); });
+}
 </script>
   <div class="grid">
     <div class="card">
