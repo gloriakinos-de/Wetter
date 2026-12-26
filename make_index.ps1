@@ -131,7 +131,7 @@ if(!window.__cdStarted){
 </script>
   <div class="grid">
     <div class="card">
-      <div style='display:flex;align-items:center'><h2>Driedorf</h2>$wb_Dr</div>
+      <div><h2>Driedorf</h2>$wb_Dr</div>
       <!-- NETATMO_DRIEDORF -->
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Dr</span></a>
@@ -145,7 +145,7 @@ if(!window.__cdStarted){
       </div>
     </div>
     <div class="card">
-      <div style='display:flex;align-items:center'><h2>Bayerisch Gmain</h2>$wb_Gm</div>
+      <div><h2>Bayerisch Gmain</h2>$wb_Gm</div>
       <!-- NETATMO_GMAIN -->
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Gm</span></a>
