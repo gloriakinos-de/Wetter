@@ -324,8 +324,8 @@ for dev in devices:
         "tr:nth-child(even){background:#f8fafc}.nscr::-webkit-scrollbar{height:12px}.nscr::-webkit-scrollbar-track{background:#e2e8f0;border-radius:6px}.nscr::-webkit-scrollbar-thumb{background:#64748b;border-radius:6px}</style></head><body>"
         "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
         f"<h2>Netatmo 14-Tage-Historie &ndash; {target}</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Abgerufen: <b>{now_s}</b></div>"
-        f"{chart_svg}<h3>14-Tage-R&uuml;ckblick</h3><table><thead><tr><th style='text-align:left'>Tag</th><th>Min (&deg;C)</th><th>Max (&deg;C)</th><th>Feuchte (%)</th><th>Regen (mm)</th><th>Max B&ouml;e (km/h)</th><th>Druck (hPa)</th>{in_th}</tr></thead>"
-        f"<tbody>{''.join(rows_hist)}</tbody></table></body></html>"
+        f"{chart_svg}<h3>14-Tage-R&uuml;ckblick</h3><div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto'><table style='min-width:1260px'><thead><tr><th style='text-align:left'>Tag</th><th>Min (&deg;C)</th><th>Max (&deg;C)</th><th>Feuchte (%)</th><th>Regen (mm)</th><th>Max B&ouml;e (km/h)</th><th>Druck (hPa)</th>{in_th}</tr></thead>"
+        f"<tbody>{''.join(rows_hist)}</tbody></table></div></body></html>"
     )
     open(f"site/{hist_file}", "w", encoding="utf-8").write(hist_html)
 
@@ -489,7 +489,7 @@ if os.path.exists("site/index.html") and live_cards:
             "tr:nth-child(even){background:#f8fafc}.nscr::-webkit-scrollbar{height:12px}.nscr::-webkit-scrollbar-track{background:#e2e8f0;border-radius:6px}.nscr::-webkit-scrollbar-thumb{background:#64748b;border-radius:6px}</style></head><body>"
             "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
             f"<h2>Innentemperaturen: Tagestiefst- &amp; Tagesh&ouml;chstwerte (&deg;C)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Stand: <b>{now_s}</b> (5 R&auml;ume)</div>"
-            f"<table><thead><tr><th style='text-align:left'>Tag</th>{th_cols}</tr></thead><tbody>{''.join(r_rows)}</tbody></table></body></html>"
+            f"<div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto'><table style='min-width:1260px'><thead><tr><th style='text-align:left'>Tag</th>{th_cols}</tr></thead><tbody>{''.join(r_rows)}</tbody></table></div></body></html>"
         )
         open("site/raumklima_vergleich.html", "w", encoding="utf-8").write(r_html)
         RCACHE_FILE = "site/.netatmo_rooms_cache.json"
