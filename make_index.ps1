@@ -49,7 +49,7 @@ $html = @"
   .sub { font-size: 13px; color: #475569; margin-bottom: 18px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
   .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; }
-  .card h2 { margin: 0 0 12px; font-size: 17px; color: #1e40af; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; }
+  .hdr { border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 0 0 12px; } .hdr h2 { display: inline; margin: 0; padding: 0; border: none; font-size: 17px; color: #1e40af; }
   .btns { display: flex; flex-direction: column; gap: 8px; }
   a.btn { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; text-decoration: none; color: #0f172a; font-weight: 600; font-size: 14px; }
   a.btn:hover { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
@@ -131,7 +131,7 @@ if(!window.__cdStarted){
 </script>
   <div class="grid">
     <div class="card">
-      <div><h2>Driedorf</h2>$wb_Dr</div>
+      <div style='display:flex;align-items:center'><h2>Driedorf</h2>$wb_Dr</div>
       <!-- NETATMO_DRIEDORF -->
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Dr</span></a>
@@ -145,7 +145,7 @@ if(!window.__cdStarted){
       </div>
     </div>
     <div class="card">
-      <div><h2>Bayerisch Gmain</h2>$wb_Gm</div>
+      <div style='display:flex;align-items:center'><h2>Bayerisch Gmain</h2>$wb_Gm</div>
       <!-- NETATMO_GMAIN -->
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Gm</span></a>

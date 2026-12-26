@@ -25,7 +25,7 @@ if "--test" in sys.argv:
 else:
     u = "https://" + ".".join(("opendata", "dwd", "de")) + "/" + "/".join(("weather", "alerts", "cap", "COMMUNEUNION_DWD_STAT", "Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip"))
     z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read()))
-    targets = (("Driedorf", r"806532004|06532004|106532000|Driedorf"), ("Bayerisch Gmain", r"809172115|09172115|109172000|Bayerisch Gmain"))
+    targets = (("Driedorf", r"806532004|06532004|106532000|06532000|Lahn-Dill|Driedorf"), ("Bayerisch Gmain", r"809172115|09172115|109172000|09172000|Berchtesgadener|Bayerisch Gmain"))
     for name in z.namelist():
         xml_s = z.read(name).decode("utf-8", "ignore")
         for place, pat in targets:
