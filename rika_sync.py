@@ -29,13 +29,17 @@ def state_lbl(st):
     if err != 0: return ("St&ouml;rung", "#fee2e2", "#b91c1c")
     if not c.get("onOff"): return ("Aus", "#f1f5f9", "#475569")
     if ms == 1 and sub == 2: return ("Externe Anforderung", "#e0e7ff", "#3730a3")
-    if ms == 1: return ("Aus / Standby", "#f1f5f9", "#475569")
+    if ms == 1 and sub == 3: return ("Frostschutz", "#e0f2fe", "#0369a1")
+    if ms == 1 and sub == 0: return ("Aus", "#f1f5f9", "#475569")
+    if ms == 1: return ("Standby", "#dcfce7", "#15803d")
     if ms in (20, 21): return ("Scheitholzbetrieb", "#fef3c7", "#92400e")
-    if ms in (2, 3): return ("Z&uuml;ndung", "#fef3c7", "#b45309")
+    if ms == 2: return ("Z&uuml;ndung", "#fef3c7", "#b45309")
+    if ms == 3: return ("Startphase", "#fef3c7", "#b45309")
     if ms == 4: return ("Heizbetrieb", "#ffedd5", "#c2410c")
     if ms == 5: return ("Reinigung", "#e0f2fe", "#0369a1")
     if ms == 6: return ("Ausbrand", "#fef3c7", "#92400e")
-    return ("Standby", "#dcfce7", "#15803d")
+    if ms in (11, 13, 14): return ("Standby", "#dcfce7", "#15803d")
+    return (f"Betrieb ({ms}/{sub})", "#dcfce7", "#15803d")
 
 try:
     html = opener.open(base + "/web/login", data=urllib.parse.urlencode({"email": EMAIL, "password": PASSW}).encode("utf-8"), timeout=20).read().decode("utf-8", "ignore")
@@ -55,14 +59,15 @@ try:
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
         lbl, bg, fg = state_lbl(st)
-        print("RIKA-EXACT:", name, "main=", s.get("statusMainState"), "sub=", s.get("statusSubState"), "extReq=", s.get("inputExternalRequest"), "flame=", s.get("inputFlameTemperature"), "motor=", s.get("outputDischargeMotor"), "onOff=", c.get("onOff"), "mode=", c.get("operatingMode"))
         fuel_tag = ""
         if "induo" in name.lower() or "mein ofen" in name.lower():
             ms_i = int(s.get("statusMainState", 0) or 0)
             flame_t = float(s.get("inputFlameTemperature", 0) or 0)
             auger = float(s.get("outputDischargeMotor", 0) or 0)
-            is_wood = bool(ms_i in (20, 21) or s.get("inputWood") or s.get("woodMode") or (flame_t >= 120 and auger == 0 and ms_i in (4, 6)))
-            fuel_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fef3c7;color:#92400e;font-weight:700'>Scheitholz</span>" if is_wood else " <span style='padding:1px 6px;border-radius:4px;background:#f1f5f9;color:#475569;font-weight:600'>Pellets</span>"
+            if ms_i in (20, 21) or (ms_i in (4, 6) and flame_t >= 110 and auger == 0):
+                fuel_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fef3c7;color:#92400e;font-weight:700'>Scheitholz</span>"
+            elif ms_i in (2, 3, 4, 6) or auger > 0:
+                fuel_tag = " <span style='padding:1px 6px;border-radius:4px;background:#ffedd5;color:#9a3412;font-weight:700'>Pellets</span>"
         pwr, ti = c.get("heatingPower", "-"), s.get("inputRoomTemperature", "-")
         pel = f" &bull; Verbrauch: {s.get('parameterFeedRateTotal')} kg" if s.get("parameterFeedRateTotal") is not None else ""
         rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b>{pel}</div>")
