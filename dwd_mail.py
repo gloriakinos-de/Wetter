@@ -5,7 +5,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import xml.etree.ElementTree as ET
 
-SMTP_HOST = re.sub(r"^https?://", "", os.environ.get("SMTP_HOST", "").strip()).rstrip("/")
+SMTP_HOST = re.sub(r"^https?://", "", os.environ.get("SMTP_HOST", "").strip()).rstrip("/"); SMTP_HOST = ("smtp." + SMTP_HOST) if SMTP_HOST.lower() == "gmail.com" else SMTP_HOST
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or "587")
 SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip()
