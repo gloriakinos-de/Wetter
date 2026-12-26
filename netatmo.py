@@ -303,7 +303,7 @@ for dev in devices:
         chart_svg = (
             f"<h3>Tagesverlauf heute ({now_dt.strftime('%d.%m.%Y')})</h3>{leg_c}"
             f"<div id='hvN' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Messwerte...</div>"
-            f"<div style='overflow-x:auto;-webkit-overflow-scrolling:touch'><svg id='svgN' viewBox='0 0 {W_c} {H_c}' style='width:100%;min-height:360px;max-width:920px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;touch-action:pan-x pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
+            f"<div style='overflow-x:auto;-webkit-overflow-scrolling:touch'><svg id='svgN' viewBox='0 0 {W_c} {H_c}' style='width:100%;min-width:880px;min-height:360px;max-width:920px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;touch-action:pan-x pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
             f"{''.join(grid_c)}{zero_l}{''.join(bars_r)}"
             f"<polyline fill='none' stroke='#0891b2' stroke-width='2.0' stroke-dasharray='4,2' points='{' '.join(p_hum)}'/>"
             f"<polyline fill='none' stroke='#dc2626' stroke-width='2.8' points='{' '.join(p_temp)}'/>"
