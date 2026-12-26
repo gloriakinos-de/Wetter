@@ -50,6 +50,13 @@ try:
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
         lbl, bg, fg = state_lbl(st)
+        fuel_tag = ""
+        if "induo" in name.lower():
+            print("RIKA-INDUO-SENSORS:", {k: v for k, v in s.items() if any(w in k.lower() for w in ("wood", "log", "flame", "state", "motor", "door"))})
+            flame_t = float(s.get("inputFlameTemperature", 0) or 0)
+            auger = float(s.get("outputDischargeMotor", 0) or 0)
+            is_wood = bool(s.get("inputWood") or s.get("woodMode") or (flame_t >= 120 and auger == 0 and int(s.get("statusMainState", 0) or 0) in (4, 6)))
+            fuel_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fef3c7;color:#92400e;font-weight:700'>Scheitholz</span>" if is_wood else " <span style='padding:1px 6px;border-radius:4px;background:#f1f5f9;color:#475569;font-weight:600'>Pellets</span>"
         pwr, ti, ts = c.get("heatingPower", "-"), s.get("inputRoomTemperature", "-"), c.get("targetTemperature", "-")
         pel = f" &bull; Verbrauch: {s.get('parameterFeedRateTotal')} kg" if s.get("parameterFeedRateTotal") is not None else ""
         rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b> (Soll {ts} &deg;C){pel}</div>")
