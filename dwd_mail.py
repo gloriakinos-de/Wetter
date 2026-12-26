@@ -5,7 +5,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import xml.etree.ElementTree as ET
 
-SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+SMTP_HOST = re.sub(r"^https?://", "", os.environ.get("SMTP_HOST", "").strip()).rstrip("/")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or "587")
 SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip()
@@ -66,6 +66,14 @@ msg["From"], msg["To"] = SMTP_USER, MAIL_TO
 msg.attach(MIMEText("\n---\n".join(txt_p) + f"\nCockpit: {url_c}", "plain", "utf-8"))
 msg.attach(MIMEText(f"<html><body><h3>Neue DWD-Warnung</h3>{''.join(html_p)}<a href='{url_c}'>Wetter-Cockpit &ouml;ffnen</a></body></html>", "html", "utf-8"))
 
-with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
-    s.starttls(); s.login(SMTP_USER, SMTP_PASS); s.sendmail(SMTP_USER, MAIL_TO, msg.as_string())
+try:
+    if SMTP_PORT == 465:
+        with smtplib.SMTP_SSL(SMTP_HOST, 465, timeout=15) as s:
+            s.login(SMTP_USER, SMTP_PASS); s.sendmail(SMTP_USER, MAIL_TO, msg.as_string())
+    else:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=12) as s:
+            s.starttls(); s.login(SMTP_USER, SMTP_PASS); s.sendmail(SMTP_USER, MAIL_TO, msg.as_string())
+except Exception:
+    with smtplib.SMTP_SSL(SMTP_HOST, 465, timeout=15) as s:
+        s.login(SMTP_USER, SMTP_PASS); s.sendmail(SMTP_USER, MAIL_TO, msg.as_string())
 print(f"DWD-Mail verschickt ({len(alerts)} neue Warnung(en)).")
