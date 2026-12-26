@@ -51,6 +51,7 @@ try:
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
         lbl, bg, fg = state_lbl(st)
+        print("RIKA-STATE:", name, {k: v for k, v in s.items() if "state" in k.lower() or "ext" in k.lower() or "req" in k.lower()}, {k: v for k, v in c.items() if "on" in k.lower() or "ext" in k.lower() or "mode" in k.lower()})
         fuel_tag = ""
         if "induo" in name.lower():
             ms_i = int(s.get("statusMainState", 0) or 0)
