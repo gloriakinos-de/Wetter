@@ -1,66 +1,58 @@
-# Wetter-, Energie- & Smart-Home-Cockpit (Driedorf & Bayerisch Gmain)
+# Wetter-Cockpit (Driedorf & Bayerisch Gmain)
 
-Vollautomatisches Dashboard auf Basis von **GitHub Actions** und **GitHub Pages** (`site/index.html`) für die Standorte **Driedorf (Westerwald)** und **Bayerisch Gmain (Berchtesgadener Land)**.
-
----
-
-## 1. Aufbau des Cockpits (einheitliche 1–2–3-Reihenfolge)
-
-| Position | Bereich | Driedorf (Links) | Bayerisch Gmain (Rechts) |
-| :--- | :--- | :--- | :--- |
-| **1 (Grün)** | **Außenwetter Live** | Netatmo Wetterstation Driedorf (Außen, Innen, Regen, Wind + Richtung) | Netatmo Wetterstation Bayerisch Gmain (Favoriten-Station) |
-| **2 (Orange)** | **Heizung & Thermostate** | Netatmo Raumklima & Thermostate (5 Räume, Steuerung 13,0–21,5 °C) | FRITZ!Box DECT-Thermostate (via MyFRITZ!, Steuerung 10,5–23,5 °C) |
-| **3 (Gelb / Türkis)** | **Energie & Stromzähler** | E3/DC S10 Hauskraftwerk (PV, Speicher SOC, Haus, Netz) | OBI Energy Tracker (Zählerstand, Tagesverbrauch, Ø Leistung) |
-| **4 (Buttons)** | **DWD Vorhersagen & Radar** | MOSMIX Detail, MOSMIX_S (Stündlich), Textbericht, 10d-Kompakt, 16d-Trend, Radar, Rückblicke | MOSMIX Detail, MOSMIX_S (Stündlich), Textbericht, 10d-Kompakt, 16d-Trend, Radar, Rückblicke |
-
-* **Schnellstart-Buttons oben auf der Startseite**:
-  * **↻ MOSMIX_S (35 Sek.)**: Startet sofort den schnellen stündlichen DWD-Lauf (`update_hourly.yml`) inkl. Netatmo-Update.
-  * **↻ Komplett-Lauf**: Startet den großen Rechenlauf (`update.yml`) inkl. `MOSMIX Detail` und `16-Tage-Trend`.
-  * In den vier MOSMIX-Buttons wird rechts automatisch die Uhrzeit des jeweiligen DWD-Laufs angezeigt (**Lauf von xx:xx Uhr**).
+Automatisches Wetter- & Smart-Home-Cockpit auf GitHub Pages mit DWD-Vorhersagen, amtlichen DWD-Unwetterwarnungen, 16-Tage-Modellvergleich sowie Live-Daten von Netatmo und E3/DC S10.
 
 ---
 
-## 2. Skripte & Unterseiten im Überblick
+## Hauptfunktionen
 
-* **Wetter & Startseite**: `make_index.ps1`, `Mosmix_Driedorf.ps1`, `Mosmix_Gmain.ps1`, `Mosmix_Driedorf_kurz.ps1`, `Mosmix_Gmain_kurz.ps1`, `mosmix_s.py`, `langfrist_Driedorf.ps1`, `Langfrist_Gmain.ps1`.
-* **Netatmo Wetter & Heizung (`netatmo.py`, `netatmo_set.py`)**:
-  * Live-Wetter inkl. Windrichtung hinter `km/h` sowie 14-Tage-Historie (`netatmo_driedorf.html`, `netatmo_bayerisch_gmain.html`) mit interaktivem SVG-Verlauf (`°C`, dynamisch skalierte `% rF`, `hPa`, `km/h`, `mm`).
-  * Raumklima Driedorf (Bad unten, Büro, Bad oben, Wohnzi, Schlafzimmer) mit Status (`🔥 heizt`, `✓ Soll`, `Aus`), 30-Tage-Statistik (`raumklima_vergleich.html`) und Fernsteuerung (`thermostat_steuerung.html`).
-* **E3/DC S10 (`e3dc_sync.py`)**: Live-Abruf von Speicher-SOC (`%`), PV (`W`), Haus (`W`), Netz (`W`) sowie 30-Tage-Ertrags- und Prognosevergleich (`e3dc_vergleich.html`).
-* **FRITZ!Box Bayerisch Gmain (`fb_gmain.py`, `fb_gmain_set.py`)**: Abruf via AVM AHA-Interface (`/login_sid.lua?version=2`), 30-Tage-Verlauf (`gmain_heizung_vergleich.html`) und Fernsteuerung (`gmain_steuerung.html`).
-* **OBI Energy Tracker (`obi_gmain.py`)**: Abruf via heyOBI OAuth2 (`https://obi.com`, Paket `obi-energy-tracker`), Tagesverbrauch (`kWh`), Ø Leistung (`W`), Zählerstand (`kWh`) und 30-Tage-Tabelle (`obi_gmain_vergleich.html`).
+* **Cockpit-Startseite (`make_index.ps1` -> `site/index.html`):**
+  * Ãœbersichtskarten fÃ¼r **Driedorf** und **Bayerisch Gmain** mit laufenden Stand-Angaben
+  * Rotes Ausrufezeichen (`!`) hinter dem Ortsnamen, sobald eine amtliche DWD-Wetterwarnung aktiv ist
+  * **3 Schnellstart-Buttons:** `â†» MOSMIX_S (35 Sek.)`, `â†» Netatmo & E3DC` und `â†» Komplett-Lauf`
+  * Automatischer Seiten-Reload alle **15 Minuten** (mit Live-Countdown)
+* **DWD MOSMIX Detail & Kompakt (`Mosmix_*.ps1`):**
+  * 48h-Stundenverlauf + 10-Tage-Prognose fÃ¼r **Driedorf (`L409`)** und **Bayerisch Gmain (`P991`)**
+  * Integrierte **amtliche DWD-Wetterwarnungen** (OpenData CAP `COMMUNEUNION_DWD_STAT`) getrennt nach Warnzellen (`806532004` Driedorf / `809172115` Bayerisch Gmain)
+* **StÃ¼ndlicher DWD MOSMIX_S & 48h-Textbericht (`mosmix_s.py`):**
+  * StÃ¼ndlich aktualisierte Grafiken (`mosmix_s_*.html`) sowie kompakte, grafikfreie **48h-Textberichte** (`text_*.html`) fÃ¼r unterwegs
+* **16-Tage-Trendvergleich (`langfrist_Driedorf.ps1`, `Langfrist_Gmain.ps1`, `mosmix_12d.py`):**
+  * Vergleich der Globalmodelle **NOAA GFS (16 Tage)**, **ECMWF IFS (15 Tage)** und **ECMWF AIFS KI (15 Tage)**
+  * **DWD MOSMIX** als eigene violette Vergleichslinie fÃ¼r die ersten bis zu **12 Tage** in allen Grafiken
+* **Netatmo Wetterstationen & Raumklima (`netatmo.py`):**
+  * Live-Werte & 24h-Verlaufsgrafik (1260 px Breite) + 14-Tage-Historie fÃ¼r **Driedorf** und **Bayerisch Gmain**
+  * Raumtemperaturen (Ist/Soll, Ventilstellung, Tages-Min/Max) fÃ¼r alle **5 RÃ¤ume** inkl. Zwischenspeicher gegen API-Aussetzer sowie Sollwert-Steuerung (`thermostat_steuerung.html`)
+* **E3/DC S10 Hauskraftwerk (`e3dc_sync.py`):**
+  * Live-Leistung (PV, Hausverbrauch, Netzbezug/Einspeisung, Speicher-SOC) sowie Tages- & 30-Tage-Bilanz (`e3dc_vergleich.html`)
+* **RÃ¼ckblick-Vergleiche (`rueckblick_04_*.html`, `rueckblick_10_*.html`):**
+  * Automatische Sicherung der 04-Uhr- und 10-Uhr-PrognoselÃ¤ufe zum spÃ¤teren Soll/Ist-Vergleich
+* **Zugriffsschutz (`protect_site.py`):**
+  * Passwortschutz + Suchmaschinen-Sperre (`noindex`) fÃ¼r alle generierten HTML-Seiten
 
 ---
 
-## 3. GitHub Secrets & Browser-Token
+## Automatisierte Cron-Job-Aktionen (GitHub Actions)
 
-Hinterlegt unter **Settings → Secrets and variables → Actions**:
-* **Netatmo**: `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN`
-* **E3/DC**: `E3DC_USER`, `E3DC_PASS`, `E3DC_SERIAL`
-* **FRITZ!Box Gmain**: `FB_GMAIN_URL`, `FB_GMAIN_USER`, `FB_GMAIN_PASS`
-* **OBI Energy Tracker**: `OBI_REFRESH_TOKEN`
-* **Browser-Token (`localStorage`)**: Einmalig am PC und Handy ein GitHub Token (`github_pat_...`, Berechtigung *Actions: Read and write*) für die Steuerungs- und Start-Buttons hinterlegen.
+Alle Aktualisierungen laufen vollautomatisch Ã¼ber drei Workflows in `.github/workflows/`:
+
+| Workflow-Datei | Name in GitHub Actions | Cron-Zeitplan (UTC) | AusfÃ¼hrungszeiten (MEZ / Winterzeit) | Enthaltene Aktionen & Skripte |
+| :--- | :--- | :--- | :--- | :--- |
+| **`update.yml`** | **Wetter Update** | `25 4,7,10,13,16,19,22 * * *` | **05:25, 08:25, 11:25, 14:25, 17:25, 20:25, 23:25 Uhr** (alle 3 Std.) | LÃ¤dt DWD MOSMIX Detail & Kompakt (inkl. DWD-Warnungen), 16-Tage-Trend (inkl. 12d-MOSMIX), 04h/10h-RÃ¼ckblicke, Startseite (`make_index.ps1`), Netatmo-Daten & Pages-Deploy |
+| **`update_hourly.yml`** | **Wetter Stuendlich** | `15 * * * *` | **Jede Stunde um :15** (00:15 â€“ 23:15 Uhr) | LÃ¤dt stÃ¼ndliches DWD `MOSMIX_S`, baut die 48h-Textberichte (`mosmix_s.py`), aktualisiert Startseite & Netatmo und verÃ¶ffentlicht auf GitHub Pages |
+| **`update_netatmo.yml`** | **Netatmo & E3DC Live** | `*/15 * * * *` | **Alle 15 Minuten** (`:00`, `:15`, `:30`, `:45`) | Fragt Live-Messwerte von Netatmo (Stationen + 5 RÃ¤ume) und E3/DC S10 ab, aktualisiert Verlaufs- & Vergleichstabellen und verÃ¶ffentlicht auf GitHub Pages |
+
+*(Hinweis: In der Sommerzeit MESZ verschieben sich die UTC-Cron-Zeiten jeweils um +1 Stunde; zusÃ¤tzlich lassen sich alle drei Workflows jederzeit manuell Ã¼ber GitHub Actions oder direkt Ã¼ber die Buttons auf der Cockpit-Startseite auslÃ¶sen.)*
 
 ---
 
-## 4. Ausführliche Anleitung: Vorgehen bei einem Wechsel der FRITZ!Box (Bayerisch Gmain)
+## Projektstruktur im Hauptverzeichnis
 
-Beim Austausch der FRITZ!Box in Bayerisch Gmain ist **keine Änderung am Programmcode** nötig.
-
-### Schritt 1: Neue FRITZ!Box einrichten
-1. **Option A – Mit Sicherungsdatei (empfohlen)**:
-   * In der alten FRITZ!Box unter **System → Sicherung → Sichern** eine Sicherungsdatei mit Passwort erstellen und in der neuen FRITZ!Box unter **System → Sicherung → Wiederherstellen** einspielen (übernimmt Benutzer, Rechte und DECT-Thermostate komplett).
-   * Unter **Internet → Freigaben → FRITZ!Box-Dienste** prüfen, ob **„Internetzugriff auf die FRITZ!Box über HTTPS aktiviert“** angehakt ist, und die **neue MyFRITZ!-Adresse inklusive Port** kopieren.
-2. **Option B – Manuelle Neueinrichtung**:
-   * Unter **Internet → MyFRITZ!-Konto** die neue FRITZ!Box verknüpfen und unter **Internet → Freigaben → FRITZ!Box-Dienste** den **HTTPS-Fernzugang** aktivieren (neue Adresse samt Port kopieren).
-   * Unter **System → FRITZ!Box-Benutzer** denselben Benutzer und dasselbe Passwort anlegen und die beiden Haken **„Smart Home“** und **„Zugang auch aus dem Internet erlaubt“** setzen.
-   * Die DECT-Thermostate unter **Smart Home → Geräteverwaltung** neu anmelden und ihnen wieder **exakt dieselben Namen** geben (damit läuft `gmain_heizung_vergleich.html` lückenlos weiter).
-
-### Schritt 2: In GitHub nur EIN Secret aktualisieren
-1. Öffne im GitHub-Repository **`Wetter`** den Bereich **Settings → Secrets and variables → Actions**.
-2. Klicke bei **`FB_GMAIN_URL`** auf das **Stift-Symbol (Update)**, füge die **neue MyFRITZ!-HTTPS-Adresse inklusive Port** (ohne abschließenden `/`) ein und speichere mit **Update secret**.
-3. **`FB_GMAIN_USER`** und **`FB_GMAIN_PASS`** bleiben unverändert.
-
-### Schritt 3: Warum der Code unverändert bleibt & Abschluss-Check
-* Die **AIN (Geräte-ID)** ist fest in jedem Thermostat gespeichert und bleibt beim FRITZ!Box-Wechsel identisch.
-* Starte anschließend im Cockpit **↻ MOSMIX_S (35 Sek.)** (oder in GitHub Actions **Netatmo & E3DC Live**), prüfe die Kachel **FRITZ!Box Heizung & Thermostate** und teste einmal **„Sollwert ändern“**.
+* `make_index.ps1` â€“ Erzeugt die Cockpit-Startseite (`site/index.html`) inkl. Warn-Badges & Steuerbuttons
+* `Mosmix_Driedorf.ps1` / `Mosmix_Gmain.ps1` â€“ DWD MOSMIX Detailseiten (48h + 10 Tage + DWD-Warnungen)
+* `Mosmix_Driedorf_kurz.ps1` / `Mosmix_Gmain_kurz.ps1` â€“ DWD MOSMIX Kompaktseiten + DWD-Warnungen
+* `mosmix_s.py` â€“ StÃ¼ndliches MOSMIX_S & 48h-Textberichte
+* `langfrist_Driedorf.ps1` / `Langfrist_Gmain.ps1` â€“ 16-Tage-Trendvergleich (GFS / IFS / AIFS + MOSMIX)
+* `mosmix_12d.py` â€“ DWD-MOSMIX-Extraktor (bis 12 Tage) fÃ¼r die 16-Tage-Grafiken
+* `netatmo.py` â€“ Netatmo-Stationen, 24h-Grafik, 14-Tage-Historie, 5-RÃ¤ume-Klima & Thermostat-Steuerung
+* `e3dc_sync.py` â€“ E3/DC S10 Live-Abruf & PV-/Netz-Tagesvergleich
+* `protect_site.py` â€“ Passwortschutz & `noindex`-Absicherung vor dem Pages-Deploy
