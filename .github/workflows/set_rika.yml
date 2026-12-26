@@ -1,12 +1,30 @@
 name: RIKA Ofen steuern
+
 on:
   workflow_dispatch:
     inputs:
-      ofen: { description: 'Ofen', required: true, default: 'Como' }
-      betrieb: { description: 'Betrieb (keep/on/off)', required: true, default: 'keep' }
-      leistung: { description: 'Heizleistung %', required: true, default: '60' }
-concurrency: { group: pages-deploy, cancel-in-progress: false }
-permissions: { contents: read, pages: write, id-token: write }
+      ofen:
+        description: 'Ofen (Como oder Induo)'
+        required: true
+        default: 'Como'
+      betrieb:
+        description: 'Betriebszustand (keep, on, off)'
+        required: true
+        default: 'keep'
+      leistung:
+        description: 'Heizleistung in % (30-100)'
+        required: true
+        default: '60'
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   set-rika:
     runs-on: ubuntu-latest
@@ -19,18 +37,43 @@ jobs:
       RIKA_BETRIEB: ${{ github.event.inputs.betrieb }}
       RIKA_LEISTUNG: ${{ github.event.inputs.leistung }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with: { path: site, key: wetter-site-cache-${{ github.run_id }}, restore-keys: wetter-site-cache- }
-      - run: |
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bisherige Seiten aus Cache laden
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+          restore-keys: wetter-site-cache-
+
+      - name: RIKA-Ofen steuern & Status aktualisieren
+        run: |
           python3 rika_set.py
           python3 rika_sync.py
-      - uses: actions/cache/save@v4
-        with: { path: site, key: wetter-site-cache-${{ github.run_id }} }
-      - env: { SITE_PASS: ${{ secrets.SITE_PASS }} }
+
+      - name: Seiten im Cache sichern
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+
+      - name: Suchmaschinen-Sperre & Passwortschutz anwenden
+        env:
+          SITE_PASS: ${{ secrets.SITE_PASS }}
         run: python3 protect_site.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with: { path: site }
-      - run: sleep 5
-      - uses: actions/deploy-pages@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Kurze Pause fuer GitHub Pages API
+        run: sleep 5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
