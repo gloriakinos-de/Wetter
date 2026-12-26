@@ -231,7 +231,7 @@ for dev in devices:
             try: day_full = json.load(open("site/.driedorf_day_cache.json", "r", encoding="utf-8"))
             except Exception: pass
     if len(day_full) >= 2:
-        W_c, H_c, L_c, R_c, T_c, B_c = 760, 430, 82, 76, 24, 36
+        W_c, H_c, L_c, R_c, T_c, B_c = 1260, 360, 82, 76, 24, 36
         pw_c = W_c - L_c - R_c
         h1_c, gap_c, h2_c = 200, 28, 148
         y1_c, y2_c = T_c, T_c + h1_c + gap_c
@@ -303,7 +303,7 @@ for dev in devices:
         chart_svg = (
             f"<h3>Tagesverlauf heute ({now_dt.strftime('%d.%m.%Y')})</h3>{leg_c}"
             f"<div id='hvN' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Messwerte...</div>"
-            f"<div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto;border:1px solid #cbd5e1;border-radius:7px;background:#fff'><svg id='svgN' viewBox='0 0 {W_c} {H_c}' preserveAspectRatio='none' width='1260' height='320' style='width:1260px;min-width:1260px;max-width:none;height:320px;display:block;touch-action:pan-x pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
+            f"<div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto;border:1px solid #cbd5e1;border-radius:7px;background:#fff'><svg id='svgN' viewBox='0 0 {W_c} {H_c}' width='1260' height='{H_c}' style='width:1260px;min-width:1260px;max-width:none;height:auto;display:block;touch-action:pan-x pan-y' onmousemove='mvN(event)' ontouchmove='mvN(event)'>"
             f"{''.join(grid_c)}{zero_l}{''.join(bars_r)}"
             f"<polyline fill='none' stroke='#0891b2' stroke-width='2.0' stroke-dasharray='4,2' points='{' '.join(p_hum)}'/>"
             f"<polyline fill='none' stroke='#dc2626' stroke-width='2.8' points='{' '.join(p_temp)}'/>"
