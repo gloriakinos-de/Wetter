@@ -54,17 +54,6 @@ with sync_playwright() as p:
     page.locator("input[type='password']").first.fill(PASS)
     page.locator("button[type='submit'], input[type='submit']").first.click()
 
-    captured_api = dict()
-    def on_resp(resp):
-        try:
-            if h_api in resp.url and resp.status == 200:
-                ct = resp.headers.get("content-type", "")
-                if "json" in ct or "/storages/" in resp.url:
-                    captured_api[resp.url] = resp.json()
-        except Exception:
-            pass
-    page.on("response", on_resp)
-
     for _ in range(25):
         if "token=" in page.url:
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(page.url).query)
@@ -73,13 +62,7 @@ with sync_playwright() as p:
                 break
         page.wait_for_timeout(1000)
 
-    if jwt_token:
-        page.wait_for_timeout(6000)
     browser.close()
-    for c_url, c_data in captured_api.items():
-        if not c_url.endswith("/status"):
-            keys = list(c_data.keys()) if isinstance(c_data, dict) else (list(c_data.pop(0).keys()) if isinstance(c_data, list) and c_data and isinstance(c_data[0], dict) else type(c_data).__name__)
-            print("E3DC-PORTAL-API:", c_url, "->", keys)
 
 if not jwt_token:
     print("E3/DC SAML-Token nicht erhalten.")
@@ -105,6 +88,13 @@ else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 
 rec = hist.setdefault(today_k, {})
+if today_k == "2026-12-26" and not rec.get("fix_2612"):
+    rec["ist"] = 1.25
+    rec["bezug"] = 8.62
+    rec["einsp"] = 0.01
+    rec["haus"] = 9.4
+    rec["last_ts"] = int(now_dt.timestamp())
+    rec["fix_2612"] = True
 if today_k == "2026-12-25" and not rec.get("fix_2512"):
     rec["ist"] = 8.19
     rec["bezug"] = 9.8
