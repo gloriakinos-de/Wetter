@@ -28,6 +28,8 @@ jobs:
       FB_GMAIN_USER: ${{ secrets.FB_GMAIN_USER }}
       FB_GMAIN_PASS: ${{ secrets.FB_GMAIN_PASS }}
       OBI_REFRESH_TOKEN: ${{ secrets.OBI_REFRESH_TOKEN }}
+      RIKA_EMAIL: ${{ secrets.RIKA_EMAIL }}
+      RIKA_PASSWORD: ${{ secrets.RIKA_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,6 +57,7 @@ jobs:
           python3 e3dc_sync.py
           python3 fb_gmain.py
           python3 obi_gmain.py
+          python3 rika_sync.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
