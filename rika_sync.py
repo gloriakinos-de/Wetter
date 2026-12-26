@@ -55,6 +55,7 @@ try:
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
         lbl, bg, fg = state_lbl(st)
+        print("RIKA-EXACT:", name, "main=", s.get("statusMainState"), "sub=", s.get("statusSubState"), "extReq=", s.get("inputExternalRequest"), "flame=", s.get("inputFlameTemperature"), "motor=", s.get("outputDischargeMotor"), "onOff=", c.get("onOff"), "mode=", c.get("operatingMode"))
         fuel_tag = ""
         if "induo" in name.lower() or "mein ofen" in name.lower():
             ms_i = int(s.get("statusMainState", 0) or 0)
