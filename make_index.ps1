@@ -80,7 +80,9 @@ async function runWf(mode){
     const lr = await fetch(baseApi, {headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json'}});
     if(!lr.ok){ throw new Error('Workflow-Liste ('+lr.status+')'); }
     const wfs = (await lr.json()).workflows || [];
-    const wf = mode === 'hourly' ? (wfs.find(w => /update_hourly\.yml$/i.test(w.path)) || wfs.find(w => /stuendlich/i.test(w.name))) : mode === 'live' ? (wfs.find(w => /update_netatmo\.yml$/i.test(w.path)) || wfs.find(w => /netatmo/i.test(w.name))) : (wfs.find(w => /update\.yml$/i.test(w.path)) || wfs.find(w => /wetter update/i.test(w.name)));
+    const wf = mode === 'hourly'
+      ? (wfs.find(w => /update_hourly\.yml$/i.test(w.path)) || wfs.find(w => /stuendlich/i.test(w.name)))
+      : (mode === 'live' ? (wfs.find(w => /update_netatmo\.yml$/i.test(w.path)) || wfs.find(w => /netatmo/i.test(w.name))) : (wfs.find(w => /update\.yml$/i.test(w.path)) || wfs.find(w => /wetter update/i.test(w.name))));
     if(!wf){ throw new Error('Workflow nicht gefunden'); }
     const dr = await fetch(baseApi + '/' + wf.id + '/dispatches', {
       method:'POST',
