@@ -52,7 +52,7 @@ try:
         lbl, bg, fg = state_lbl(st)
         pwr, ti, ts = c.get("heatingPower", "-"), s.get("inputRoomTemperature", "-"), c.get("targetTemperature", "-")
         pel = f" &bull; Verbrauch: {s.get('parameterFeedRateTotal')} kg" if s.get("parameterFeedRateTotal") is not None else ""
-        rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span> &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b>{pel}</div>")
+        rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b> (Soll {ts} &deg;C){pel}</div>")
         opts.append(f"<option value='{name}'>{name} (aktuell {pwr} %)</option>")
 
     if rows:
