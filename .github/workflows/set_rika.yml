@@ -1,0 +1,36 @@
+name: RIKA Ofen steuern
+on:
+  workflow_dispatch:
+    inputs:
+      ofen: { description: 'Ofen', required: true, default: 'Como' }
+      betrieb: { description: 'Betrieb (keep/on/off)', required: true, default: 'keep' }
+      leistung: { description: 'Heizleistung %', required: true, default: '60' }
+concurrency: { group: pages-deploy, cancel-in-progress: false }
+permissions: { contents: read, pages: write, id-token: write }
+jobs:
+  set-rika:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      TZ: Europe/Berlin
+      RIKA_EMAIL: ${{ secrets.RIKA_EMAIL }}
+      RIKA_PASSWORD: ${{ secrets.RIKA_PASSWORD }}
+      RIKA_OFEN: ${{ github.event.inputs.ofen }}
+      RIKA_BETRIEB: ${{ github.event.inputs.betrieb }}
+      RIKA_LEISTUNG: ${{ github.event.inputs.leistung }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: site, key: wetter-site-cache-${{ github.run_id }}, restore-keys: wetter-site-cache- }
+      - run: |
+          python3 rika_set.py
+          python3 rika_sync.py
+      - uses: actions/cache/save@v4
+        with: { path: site, key: wetter-site-cache-${{ github.run_id }} }
+      - env: { SITE_PASS: ${{ secrets.SITE_PASS }} }
+        run: python3 protect_site.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: site }
+      - run: sleep 5
+      - uses: actions/deploy-pages@v4
