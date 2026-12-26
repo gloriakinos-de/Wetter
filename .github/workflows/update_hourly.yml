@@ -2,6 +2,11 @@ name: Wetter Stuendlich
 
 on:
   workflow_dispatch:
+    inputs:
+      test_mail:
+        description: 'Einmalige DWD-Test-Mail senden'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,6 +22,11 @@ jobs:
       NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
       NETATMO_CLIENT_SECRET: ${{ secrets.NETATMO_CLIENT_SECRET }}
       NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +44,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
           python3 mosmix_s.py
+          if [ "${{ github.event.inputs.test_mail }}" = "true" ]; then python3 dwd_mail.py --test; else python3 dwd_mail.py; fi
           ./make_index.ps1
           python3 netatmo.py
 
