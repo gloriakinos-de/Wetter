@@ -15,6 +15,18 @@ $tagM_Dr  = Get-MosmixTag 'mosmix_driedorf.html' 'Lokal'
 $tagMS_Dr = Get-MosmixTag 'mosmix_s_driedorf.html' '1h-Update'
 $tagM_Gm  = Get-MosmixTag 'mosmix_gmain.html' 'Lokal'
 $tagMS_Gm = Get-MosmixTag 'mosmix_s_gmain.html' '1h-Update'
+function Get-WarnBadge($f, $href) {
+    $fp = Join-Path 'site' $f
+    if (Test-Path $fp) {
+        $txt = [IO.File]::ReadAllText($fp, [Text.UTF8Encoding]::new($false))
+        if ($txt -match '&#9888;|\u26A0') {
+            return " <a href='$href' target='_blank' title='Amtliche DWD-Wetterwarnung aktiv!' style='display:inline-block;background:#dc2626;color:#fff;font-weight:900;border-radius:50%;width:19px;height:19px;line-height:19px;text-align:center;font-size:13px;text-decoration:none;margin-left:6px;vertical-align:middle'>!</a>"
+        }
+    }
+    return ''
+}
+$wb_Dr = Get-WarnBadge 'mosmix_driedorf.html' 'mosmix_driedorf.html'
+$wb_Gm = Get-WarnBadge 'mosmix_gmain.html' 'mosmix_gmain.html'
 New-Item -ItemType Directory -Path 'site' -Force | Out-Null
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
@@ -50,7 +62,7 @@ $html = @"
 <body>
 <div class="wrap">
   <h1>Wetter-Cockpit</h1>
-  <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
+  <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
 <script>
 async function runWf(mode){
   let pat = (localStorage.getItem('gh_wetter_pat')||'').trim();
@@ -59,11 +71,11 @@ async function runWf(mode){
     if(!pat) return;
     localStorage.setItem('gh_wetter_pat', pat);
   }
-  const b1 = document.getElementById('btnFast'), b2 = document.getElementById('btnFull'), msg = document.getElementById('runMsg');
+  const b1 = document.getElementById('btnFast'), b2 = document.getElementById('btnFull'), b3 = document.getElementById('btnLive'), msg = document.getElementById('runMsg');
   const u = window.location.hostname.split('.')[0], rp = window.location.pathname.split('/')[1] || 'Wetter';
   const baseApi = window.location.protocol + '//' + ['api','github','com'].join('.') + ['','repos',u,rp,'actions','workflows'].join('/');
-  b1.disabled = b2.disabled = true; msg.style.color = '#0369a1';
-  msg.textContent = mode === 'hourly' ? 'Starte schnellen MOSMIX_S-Lauf...' : 'Starte Komplett-Lauf (inkl. 16d-Trend)...';
+  b1.disabled = b2.disabled = b3.disabled = true; msg.style.color = '#0369a1';
+  msg.textContent = mode === 'hourly' ? 'Starte schnellen MOSMIX_S-Lauf...' : (mode === 'live' ? 'Starte Netatmo & E3DC Live-Abruf...' : 'Starte Komplett-Lauf (inkl. 16d-Trend)...');
   try {
     const lr = await fetch(baseApi, {headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json'}});
     if(!lr.ok){ throw new Error('Workflow-Liste ('+lr.status+')'); }
@@ -78,9 +90,9 @@ async function runWf(mode){
       body: JSON.stringify({ref:'main'})
     });
     if(dr.status === 204){
-      const waitSec = mode === 'hourly' ? 35 : 90;
+      const waitSec = mode === 'hourly' ? 35 : (mode === 'live' ? 45 : 90);
       msg.style.color = '#15803d';
-      msg.textContent = (mode === 'hourly' ? 'MOSMIX_S-Lauf gestartet!' : 'Komplett-Lauf gestartet!') + ' Seite aktualisiert sich in ' + waitSec + ' Sekunden...';
+      msg.textContent = (mode === 'hourly' ? 'MOSMIX_S-Lauf gestartet!' : (mode === 'live' ? 'Netatmo & E3DC Live gestartet!' : 'Komplett-Lauf gestartet!')) + ' Seite aktualisiert sich in ' + waitSec + ' Sekunden...';
       setTimeout(()=>{ location.reload(); }, waitSec * 1000);
     } else {
       throw new Error('Status ' + dr.status);
@@ -88,7 +100,7 @@ async function runWf(mode){
   } catch(e) {
     msg.style.color = '#b91c1c';
     msg.textContent = 'Fehler beim Starten: ' + e.message;
-    b1.disabled = b2.disabled = false;
+    b1.disabled = b2.disabled = b3.disabled = false;
   }
 }
 if(!window.__bgReloadSet){
@@ -119,7 +131,7 @@ if(!window.__cdStarted){
 </script>
   <div class="grid">
     <div class="card">
-      <h2>Driedorf</h2>
+      <h2>Driedorf$wb_Dr</h2>
       <!-- NETATMO_DRIEDORF -->
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Dr</span></a>
@@ -133,7 +145,7 @@ if(!window.__cdStarted){
       </div>
     </div>
     <div class="card">
-      <h2>Bayerisch Gmain</h2>
+      <h2>Bayerisch Gmain$wb_Gm</h2>
       <!-- NETATMO_GMAIN -->
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Gm</span></a>
