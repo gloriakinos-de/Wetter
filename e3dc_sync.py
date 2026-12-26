@@ -54,15 +54,32 @@ with sync_playwright() as p:
     page.locator("input[type='password']").first.fill(PASS)
     page.locator("button[type='submit'], input[type='submit']").first.click()
 
+    captured_api = dict()
+    def on_resp(resp):
+        try:
+            if h_api in resp.url and resp.status == 200:
+                ct = resp.headers.get("content-type", "")
+                if "json" in ct or "/storages/" in resp.url:
+                    captured_api[resp.url] = resp.json()
+        except Exception:
+            pass
+    page.on("response", on_resp)
+
     for _ in range(25):
         if "token=" in page.url:
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(page.url).query)
             if qs.get("token"):
-                jwt_token = qs["token"][0]
+                jwt_token = qs.get("token").pop(0)
                 break
         page.wait_for_timeout(1000)
 
+    if jwt_token:
+        page.wait_for_timeout(6000)
     browser.close()
+    for c_url, c_data in captured_api.items():
+        if not c_url.endswith("/status"):
+            keys = list(c_data.keys()) if isinstance(c_data, dict) else (list(c_data.pop(0).keys()) if isinstance(c_data, list) and c_data and isinstance(c_data[0], dict) else type(c_data).__name__)
+            print("E3DC-PORTAL-API:", c_url, "->", keys)
 
 if not jwt_token:
     print("E3/DC SAML-Token nicht erhalten.")
