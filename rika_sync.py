@@ -23,10 +23,14 @@ opener.addheaders = (("User-Agent", "Mozilla/5.0"),)
 
 def state_lbl(st):
     s, c = st.get("sensors", dict()), st.get("controls", dict())
-    ms, err = int(s.get("statusMainState", 0) or 0), int(s.get("statusError", 0) or 0)
+    ms = int(s.get("statusMainState", 0) or 0)
+    sub = int(s.get("statusSubState", 0) or 0)
+    err = int(s.get("statusError", 0) or 0)
     if err != 0: return ("St&ouml;rung", "#fee2e2", "#b91c1c")
+    if not c.get("onOff"): return ("Aus", "#f1f5f9", "#475569")
+    if ms == 1 and sub == 2: return ("Externe Anforderung", "#e0e7ff", "#3730a3")
+    if ms == 1: return ("Aus / Standby", "#f1f5f9", "#475569")
     if ms in (20, 21): return ("Scheitholzbetrieb", "#fef3c7", "#92400e")
-    if ms == 1 or not c.get("onOff"): return ("Aus", "#f1f5f9", "#475569")
     if ms in (2, 3): return ("Z&uuml;ndung", "#fef3c7", "#b45309")
     if ms == 4: return ("Heizbetrieb", "#ffedd5", "#c2410c")
     if ms == 5: return ("Reinigung", "#e0f2fe", "#0369a1")
@@ -51,9 +55,8 @@ try:
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
         lbl, bg, fg = state_lbl(st)
-        print("RIKA-STATE:", name, {k: v for k, v in s.items() if "state" in k.lower() or "ext" in k.lower() or "req" in k.lower()}, {k: v for k, v in c.items() if "on" in k.lower() or "ext" in k.lower() or "mode" in k.lower()})
         fuel_tag = ""
-        if "induo" in name.lower():
+        if "induo" in name.lower() or "mein ofen" in name.lower():
             ms_i = int(s.get("statusMainState", 0) or 0)
             flame_t = float(s.get("inputFlameTemperature", 0) or 0)
             auger = float(s.get("outputDischargeMotor", 0) or 0)
@@ -69,7 +72,7 @@ try:
         open(CACHE_BOX, "w", encoding="utf-8").write(box); inject_box(box)
 
     pwr_opts = "".join(f"<option value='{p}'{' selected' if p == 60 else ''}>{p} %</option>" for p in range(30, 105, 5))
-    o_str = "".join(opts) if opts else "<option value='Como'>Como</option><option value='Induo'>Induo</option>"
+    o_str = "".join(opts) if opts else "<option value='Como'>Como</option><option value='mein Ofen'>mein Ofen</option>"
     ctrl_h = ("<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>RIKA steuern</title>"
               "<style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:15px;max-width:520px}.card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:12px}h2{color:#9a3412;margin:0 0 10px 0;font-size:18px}label{display:block;font-weight:600;margin:10px 0 4px 0;font-size:13px;color:#334155}select,input{width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;font-size:15px;box-sizing:border-box}button.send{width:100%;margin-top:14px;padding:11px;background:#ea580c;color:#fff;border:none;border-radius:7px;font-size:16px;font-weight:700;cursor:pointer}button.send:disabled{background:#94a3b8}#msg{margin-top:10px;font-size:13.5px;font-weight:600}</style></head><body>"
               "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
