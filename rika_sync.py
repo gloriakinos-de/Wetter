@@ -51,15 +51,22 @@ try:
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
         lbl, bg, fg = state_lbl(st)
-        pwr, ti, ts = c.get("heatingPower", "-"), s.get("inputRoomTemperature", "-"), c.get("targetTemperature", "-")
+        fuel_tag = ""
+        if "induo" in name.lower():
+            ms_i = int(s.get("statusMainState", 0) or 0)
+            flame_t = float(s.get("inputFlameTemperature", 0) or 0)
+            auger = float(s.get("outputDischargeMotor", 0) or 0)
+            is_wood = bool(ms_i in (20, 21) or s.get("inputWood") or s.get("woodMode") or (flame_t >= 120 and auger == 0 and ms_i in (4, 6)))
+            fuel_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fef3c7;color:#92400e;font-weight:700'>Scheitholz</span>" if is_wood else " <span style='padding:1px 6px;border-radius:4px;background:#f1f5f9;color:#475569;font-weight:600'>Pellets</span>"
+        pwr, ti = c.get("heatingPower", "-"), s.get("inputRoomTemperature", "-")
         pel = f" &bull; Verbrauch: {s.get('parameterFeedRateTotal')} kg" if s.get("parameterFeedRateTotal") is not None else ""
-        rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b> (Soll {ts} &deg;C){pel}</div>")
+        rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b>{pel}</div>")
         opts.append(f"<option value='{name}'>{name} (aktuell {pwr} %)</option>")
 
     if rows:
         box = f"<div class='rika-box' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:8px 11px;margin-bottom:10px;font-size:12.5px;color:#7c2d12'><div style='display:flex;justify-content:space-between;align-items:center'><span><b>RIKA Pellet&ouml;fen</b> <span style='font-size:11px'>({datetime.now(TZ).strftime('%d.%m. %H:%M')} Uhr)</span></span><a href='rika_steuerung.html' style='background:#ea580c;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Steuern</a></div>{''.join(rows)}</div><!-- /RIKA_BOX -->"
         open(CACHE_BOX, "w", encoding="utf-8").write(box); inject_box(box)
-    open("site/.rika_opts.html", "w", encoding="utf-8").write("".join(opts))
+
     pwr_opts = "".join(f"<option value='{p}'{' selected' if p == 60 else ''}>{p} %</option>" for p in range(30, 105, 5))
     o_str = "".join(opts) if opts else "<option value='Como'>Como</option><option value='Induo'>Induo</option>"
     ctrl_h = ("<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>RIKA steuern</title>"
