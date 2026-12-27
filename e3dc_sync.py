@@ -112,22 +112,31 @@ if soc is not None:
     if rec.get("soc_max") is None or s_i > int(rec["soc_max"]): rec["soc_max"] = s_i
 
 now_ts = int(now_dt.timestamp())
-last_ts = rec.get("last_ts")
-if last_ts and 60 <= (now_ts - last_ts) <= 3600:
-    dt_h = min((now_ts - last_ts) / 3600.0, 0.26)
-    rec["ist"] = round(float(rec.get("ist", 0.0)) + max(0.0, pv_w) / 1000.0 * dt_h, 2)
-    rec["haus"] = round(float(rec.get("haus", 0.0)) + max(0.0, house_w) / 1000.0 * dt_h, 2)
-    if grid_w >= 0:
-        rec["bezug"] = round(float(rec.get("bezug", 0.0)) + grid_w / 1000.0 * dt_h, 2)
+midnight_ts = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+prev_meta = hist.get("_meta", dict())
+last_ts = rec.get("last_ts") or prev_meta.get("ts")
+if last_ts and last_ts < midnight_ts and (now_ts - last_ts) <= 14400:
+    last_ts = midnight_ts
+if last_ts and 60 <= (now_ts - last_ts) <= 14400:
+    dt_h = (now_ts - last_ts) / 3600.0
+    p_pv = (float(prev_meta.get("pv", pv_w)) + pv_w) / 2.0
+    p_hs = (float(prev_meta.get("hs", house_w)) + house_w) / 2.0
+    p_gr = (float(prev_meta.get("gr", grid_w)) + grid_w) / 2.0
+    p_bt = (float(prev_meta.get("bt", bat_w)) + bat_w) / 2.0
+    rec["ist"] = round(float(rec.get("ist", 0.0)) + max(0.0, p_pv) / 1000.0 * dt_h, 2)
+    rec["haus"] = round(float(rec.get("haus", 0.0)) + max(0.0, p_hs) / 1000.0 * dt_h, 2)
+    if p_gr >= 0:
+        rec["bezug"] = round(float(rec.get("bezug", 0.0)) + p_gr / 1000.0 * dt_h, 2)
     else:
-        rec["einsp"] = round(float(rec.get("einsp", 0.0)) + abs(grid_w) / 1000.0 * dt_h, 2)
-    if bat_w >= 0:
-        rec["bat_in"] = round(float(rec.get("bat_in", 0.0)) + bat_w / 1000.0 * dt_h, 2)
+        rec["einsp"] = round(float(rec.get("einsp", 0.0)) + abs(p_gr) / 1000.0 * dt_h, 2)
+    if p_bt >= 0:
+        rec["bat_in"] = round(float(rec.get("bat_in", 0.0)) + p_bt / 1000.0 * dt_h, 2)
     else:
-        rec["bat_out"] = round(float(rec.get("bat_out", 0.0)) + abs(bat_w) / 1000.0 * dt_h, 2)
+        rec["bat_out"] = round(float(rec.get("bat_out", 0.0)) + abs(p_bt) / 1000.0 * dt_h, 2)
 rec["last_ts"] = now_ts
+hist["_meta"] = {"ts": now_ts, "pv": pv_w, "hs": house_w, "gr": grid_w, "bt": bat_w}
 
-hist = {k: hist[k] for k in sorted(hist.keys())[-30:]}
+hist = {k: hist[k] for k in sorted(k for k in hist.keys() if not k.startswith("_"))[-30:]} | ({"_meta": hist["_meta"]} if "_meta" in hist else dict())
 json.dump(hist, open(HIST_FILE, "w", encoding="utf-8"))
 
 # Gelbe E3/DC-Live-Box (kompakt)
