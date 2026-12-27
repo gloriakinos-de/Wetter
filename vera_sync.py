@@ -1,0 +1,35 @@
+import os, re
+
+os.makedirs("site", exist_ok=True)
+box = (
+    "<div class='vera-box' style='background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#14532d;display:flex;justify-content:space-between;align-items:center'>"
+    "<span><b>Vera Edge Z-Wave</b> &bull; Garage</span>"
+    "<a href='vera_steuerung.html' style='background:#15803d;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Szenen</a>"
+    "</div><!-- /VERA_BOX -->"
+)
+
+if os.path.exists("site/index.html"):
+    idx = open("site/index.html", "r", encoding="utf-8").read()
+    idx = re.sub(r"<div class='vera-box'.*?</div>\s*<!-- /VERA_BOX -->\s*", "", idx, flags=re.S)
+    if "<!-- /NUKI_BOX -->" in idx:
+        idx = idx.replace("<!-- /NUKI_BOX -->", "<!-- /NUKI_BOX -->\n      " + box, 1)
+    elif "<h2>Driedorf</h2>" in idx:
+        idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + box, 1)
+    open("site/index.html", "w", encoding="utf-8").write(idx)
+
+ctrl_h = (
+    "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Vera Edge Szenen</title>"
+    "<style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:15px;max-width:520px}.card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:12px}h2{color:#15803d;margin:0 0 10px 0;font-size:18px}label{display:block;font-weight:600;margin:10px 0 4px 0;font-size:13px;color:#334155}select,input{width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;font-size:15px;box-sizing:border-box}button.send{width:100%;margin-top:14px;padding:11px;background:#15803d;color:#fff;border:none;border-radius:7px;font-size:16px;font-weight:700;cursor:pointer}button.send:disabled{background:#94a3b8}#msg{margin-top:10px;font-size:13.5px;font-weight:600}</style></head><body>"
+    "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
+    "<div class='card'><h2>Vera Edge Z-Wave (Driedorf)</h2><label>Szene ausw&auml;hlen</label>"
+    "<select id='szene'><option value='15'>Garage &ouml;ffnen (Szene 15)</option><option value='13'>Garage schlie&szlig;en (Szene 13)</option></select>"
+    "<button class='send' id='btn' onclick='runVera()'>Szene ausf&uuml;hren</button><div id='msg'></div></div>"
+    "<div class='card' style='background:#f8fafc'><label>Ger&auml;te-Token (lokal gespeichert)</label><input type='password' id='tok' placeholder='github_pat_...' onchange=\"localStorage.setItem('gh_wetter_pat',this.value.trim())\"></div>"
+    "<script>const tokEl=document.getElementById('tok');tokEl.value=localStorage.getItem('gh_wetter_pat')||'';"
+    "async function runVera(){const pat=tokEl.value.trim(),msg=document.getElementById('msg'),btn=document.getElementById('btn');if(!pat){msg.style.color='#b91c1c';msg.textContent='Bitte Token eintragen.';return;}"
+    "const u=location.hostname.split('.').shift(),rp=location.pathname.split('/').filter(Boolean).shift()||'Wetter',apiUrl=location.protocol+'//'+['api','github','com'].join('.')+['','repos',u,rp,'actions','workflows','run_vera_scene.yml','dispatches'].join('/');"
+    "btn.disabled=true;msg.style.color='#0369a1';msg.textContent='Starte Vera-Szene...';try{const r=await fetch(apiUrl,{method:'POST',headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{szene:document.getElementById('szene').value}})});"
+    "if(r.status===204){msg.style.color='#15803d';msg.textContent='Szene ausgel\u00f6st! Zur\u00fcck in 15 Sek...';setTimeout(()=>{location.href='index.html';},15000);}else{msg.style.color='#b91c1c';msg.textContent='Fehler '+r.status;btn.disabled=false;}}catch(e){msg.style.color='#b91c1c';msg.textContent='Fehler: '+e;btn.disabled=false;}}</script></body></html>"
+)
+open("site/vera_steuerung.html", "w", encoding="utf-8").write(ctrl_h)
+print("VERA Sync OK.")

@@ -1,0 +1,27 @@
+name: Vera Edge Szene ausfuehren
+
+on:
+  workflow_dispatch:
+    inputs:
+      szene:
+        description: 'Szenen-ID (15 = Garage oeffnen / 13 = Garage schliessen)'
+        required: true
+        type: choice
+        options:
+          - '15'
+          - '13'
+
+jobs:
+  run-vera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      TZ: Europe/Berlin
+      VERA_URL: ${{ secrets.VERA_URL }}
+      VERA_SCENE_ID: ${{ github.event.inputs.szene }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Vera-Szene starten
+        run: python3 vera_scene.py
