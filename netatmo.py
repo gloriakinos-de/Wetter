@@ -1,6 +1,5 @@
 dr_indoor_vals = None
 sz_dev_id = None
-sz_dev_id = None
 import html
 import os, json, time, urllib.request, urllib.parse
 from datetime import datetime
@@ -120,7 +119,6 @@ for dev in devices:
     if gust_str is not None: dirs = ["N","NNO","NO","ONO","O","OSO","SO","SSO","S","SSW","SW","WSW","W","WNW","NW","NNW"]; d_s = f" {dirs[int((float(gust_ang)+11.25)//22.5)%16]}" if gust_ang is not None else ""; mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h{d_s}</b>{mg_s}")
     if (not is_fav) and temp_in is not None:
         dr_indoor_vals = (temp_in, co2)
-        sz_dev_id = dev.get("_id")
         sz_dev_id = dev.get("_id")
 
     live_cards[target] = (
@@ -474,7 +472,7 @@ if os.path.exists("site/index.html") and live_cards:
                 for dev_i, mod_i, r_target in mod_targets:
                     try:
                         m_q = f"&module_id={urllib.parse.quote(mod_i)}" if mod_i else ""
-                        gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev_i)}{m_q}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
+                        gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev_i)}{m_q}&scale=30min&type=Temperature&date_begin={_t0}&optimize=false")
                         vals_m = list()
                         for ts_s, v in gm_m.get("body", dict()).items():
                             if isinstance(v, list) and v and v[0] is not None:
