@@ -1,4 +1,5 @@
 dr_indoor_vals = None
+sz_dev_id = None
 import html
 import os, json, time, urllib.request, urllib.parse
 from datetime import datetime
@@ -118,6 +119,7 @@ for dev in devices:
     if gust_str is not None: dirs = ["N","NNO","NO","ONO","O","OSO","SO","SSO","S","SSW","SW","WSW","W","WNW","NW","NNW"]; d_s = f" {dirs[int((float(gust_ang)+11.25)//22.5)%16]}" if gust_ang is not None else ""; mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h{d_s}</b>{mg_s}")
     if (not is_fav) and temp_in is not None:
         dr_indoor_vals = (temp_in, co2)
+        sz_dev_id = dev.get("_id")
 
     live_cards[target] = (
         f"<a href='{hist_file}' target='_blank' style='display:block;text-decoration:none;background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#14532d'>"
@@ -442,7 +444,7 @@ if os.path.exists("site/index.html") and live_cards:
                         continue
                     r_raw = str(rm.get("name", "")).strip()
                     d_n = hname if (hname and (not r_raw or (r_raw.lower() == "wohnzimmer" and hname.lower() != "wohnzimmer"))) else (r_raw or hname)
-                    if "pelletsofen" in d_n.lower():
+                    if "pelletsofen" in (r_raw + hname).lower() or "b\u00fcro" in (r_raw + hname).lower() or "buero" in (r_raw + hname).lower():
                         d_n = "B\u00fcro"
                     try:
                         gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
@@ -459,14 +461,14 @@ if os.path.exists("site/index.html") and live_cards:
                             e_r["max"] = round(max(float(e_r["max"]), max(vals_r)), 1)
                     except Exception:
                         pass
-            if dr_dev and dr_dev.get("_id"):
-                mod_targets = [(dr_dev.get("_id"), None, "Schlafzimmer")]
+            if sz_dev_id:
+                mod_targets = [(sz_dev_id, None, "Schlafzimmer")]
                 for m_sub in dr_dev.get("modules", []):
                     mn_sub = str(m_sub.get("module_name", "")).strip()
                     if "schlaf" in mn_sub.lower():
-                        mod_targets.append((dr_dev.get("_id"), m_sub.get("_id"), "Schlafzimmer"))
+                        mod_targets.append((sz_dev_id, m_sub.get("_id"), "Schlafzimmer"))
                     elif "b\u00fcro" in mn_sub.lower() or "buero" in mn_sub.lower() or "pellet" in mn_sub.lower():
-                        mod_targets.append((dr_dev.get("_id"), m_sub.get("_id"), "B\u00fcro"))
+                        mod_targets.append((sz_dev_id, m_sub.get("_id"), "B\u00fcro"))
                 for dev_i, mod_i, r_target in mod_targets:
                     try:
                         m_q = f"&module_id={urllib.parse.quote(mod_i)}" if mod_i else ""
@@ -509,9 +511,6 @@ if os.path.exists("site/index.html") and live_cards:
         for rk_n, rv_n in room_temps_now.items():
             if rk_n in today_series:
                 today_series[rk_n][now_ts_r] = round(float(rv_n), 1)
-        print("NETATMO-SERIES-CNT:", {k: len(v) for k, v in today_series.items()})
-        print("NETATMO-DEVS:", [(d.get("station_name"), d.get("_id"), [(m.get("module_name"), m.get("_id"), m.get("type")) for m in d.get("modules", [])]) for d in devs])
-        print("NETATMO-HOMES:", [(h.get("name"), h.get("id"), [(r.get("name"), r.get("id")) for r in h.get("rooms", [])]) for h in homes])
         all_ts_r = sorted(set(ts_k for mp in today_series.values() for ts_k in mp.keys()))
         r_chart = ""
         if len(all_ts_r) >= 1:
@@ -527,7 +526,7 @@ if os.path.exists("site/index.html") and live_cards:
                 tmin_r = int(min(all_t_r)) - 1
                 tmax_r = int(max(all_t_r)) + 2
                 if tmax_r - tmin_r < 4: tmax_r = tmin_r + 4
-                Wr, Hr, Lr, Rr, Tr, Br = 1260, 340, 64, 28, 22, 34
+                Wr, Hr, Lr, Rr, Tr, Br = 1260, 340, 64, 64, 22, 34
                 pwr_r, phr_r = Wr - Lr - Rr, Hr - Tr - Br
                 ts0, ts1 = all_ts_r[0], all_ts_r[-1]
                 span_ts = max(1, ts1 - ts0)
@@ -537,7 +536,7 @@ if os.path.exists("site/index.html") and live_cards:
                 for st_i in range(6):
                     tv = tmin_r + (tmax_r - tmin_r) * st_i / 5.0
                     yy = y_r(tv)
-                    grid_r.append(f"<line x1='{Lr}' y1='{yy:.1f}' x2='{Wr-Rr}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{Lr-6}' y='{yy+4:.1f}' font-size='14' font-weight='700' text-anchor='end' fill='#475569'>{tv:.1f}&deg;C</text>")
+                    grid_r.append(f"<line x1='{Lr}' y1='{yy:.1f}' x2='{Wr-Rr}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{Lr-6}' y='{yy+4:.1f}' font-size='14' font-weight='700' text-anchor='end' fill='#475569'>{tv:.1f}&deg;C</text><text x='{Wr-Rr+6}' y='{yy+4:.1f}' font-size='14' font-weight='700' text-anchor='start' fill='#475569'>{tv:.1f}&deg;C</text>")
                 step_lbl = max(1, len(all_ts_r) // 12)
                 for idx_t, ts_v in enumerate(all_ts_r):
                     gx = x_r(ts_v)
