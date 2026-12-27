@@ -465,9 +465,9 @@ if os.path.exists("site/index.html") and live_cards:
                             e_r["max"] = round(max(float(e_r["max"]), max(vals_r)), 1)
                     except Exception:
                         pass
-            if sz_dev_id and sz_mod_id:
+            if sz_dev_id:
                 try:
-                    gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(str(sz_dev_id))}&module_id={urllib.parse.quote(str(sz_mod_id))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
+                    gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(str(sz_dev_id))}{f"&module_id={urllib.parse.quote(str(sz_mod_id))}" if sz_mod_id else ""}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
                     vals_m = list()
                     for ts_s, v in gm_m.get("body", dict()).items():
                         if isinstance(v, list) and v and v[0] is not None:
