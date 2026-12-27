@@ -58,6 +58,7 @@ jobs:
           python3 fb_gmain.py
           python3 obi_gmain.py
           python3 rika_sync.py
+          python3 nuki_sync.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
