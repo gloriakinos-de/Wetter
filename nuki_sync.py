@@ -47,12 +47,15 @@ try:
         door_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; T&uuml;r offen</span>" if int(st.get("doorState", 0) or 0) == 3 else ""
         bat_pct = st.get("batteryCharge") if st.get("batteryCharge") is not None else st.get("batteryChargeState")
         bat_crit = bool(st.get("batteryCritical"))
-        bat_txt = ""
         if bat_pct is not None:
             bcol = "#b91c1c" if (bat_crit or int(bat_pct) <= 20) else "#475569"
             bat_txt = f" &bull; Batterie: <b style='color:{bcol}'>{int(bat_pct)} %</b>"
-                if st.get("keypadBatteryCritical"): bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; Keypad schwach</b>"`r`n        if st.get("doorsensorBatteryCritical"): bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; T&uuml;rsensor schwach</b>"`r`n        elif False:
-            bat_txt = " &bull; <b style='color:#b91c1c'>&#9888; Batterie schwach</b>"
+        else:
+            bat_txt = " &bull; <b style='color:#b91c1c'>&#9888; Batterie schwach</b>" if bat_crit else " &bull; Batterie: <b style='color:#15803d'>OK</b>"
+        if st.get("keypadBatteryCritical"):
+            bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; Keypad schwach</b>"
+        if st.get("doorsensorBatteryCritical"):
+            bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; T&uuml;rsensor schwach</b>"
         row = f"<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1'><b>{nm}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{door_tag}{bat_txt}</div>"
         if "gmain" in nm.lower():
             gm_rows.append((nm, row))
