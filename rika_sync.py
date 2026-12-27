@@ -25,12 +25,15 @@ def extra_alerts(name, st):
     s = st.get("sensors", dict())
     ms, sub, warn = int(s.get("statusMainState", 0) or 0), int(s.get("statusSubState", 0) or 0), int(s.get("statusWarning", 0) or 0)
     b = list()
-    door_open = (s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0") or warn == 6)
+    door_open = (s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0") or bool(warn & 4))
+    cover_open = (s.get("inputCover") is False or str(s.get("inputCover")).lower() in ("false", "0") or bool(warn & 2))
     if door_open: b.append(("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c"))
-    if ("induo" in name.lower() or "mein ofen" in name.lower()) and ((ms == 21 and sub in (2, 3)) or warn == 16 or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130)): b.append(("Holz nachlegen", "#fef3c7", "#b45309"))
-    if warn not in (0, 6, 16):
-        w_map = {1: "Reinigung f&auml;llig", 2: "Reinigung / Service f&auml;llig", 4: "Pellets nachf&uuml;llen", 8: "Pellets nachf&uuml;llen"}
-        b.append((w_map.get(warn, f"Warnung ({warn})"), "#fef9c3", "#854d0e"))
+    if cover_open: b.append(("Pelletbeh&auml;lter offen", "#fee2e2", "#b91c1c"))
+    if ("induo" in name.lower() or "mein ofen" in name.lower()) and ((ms == 21 and sub in (2, 3)) or bool(warn & 16) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130)): b.append(("Holz nachlegen", "#fef3c7", "#b45309"))
+    if bool(warn & 1) or int(s.get("statusService", 0) or 0) != 0: b.append(("Reinigung / Service f&auml;llig", "#fef9c3", "#854d0e"))
+    if bool(warn & 8): b.append(("Pellets nachf&uuml;llen", "#fef9c3", "#854d0e"))
+    rem_w = warn & ~31
+    if rem_w: b.append((f"Warnung ({rem_w})", "#fef9c3", "#854d0e"))
     return "".join(f" <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>&#9888; {t}</span>" for t, bg, fg in b)
 
 def state_lbl(st):
@@ -70,7 +73,6 @@ try:
     rows, opts = list(), list()
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
-        print("RIKA-ALL-SENSORS:", name, json.dumps(s, sort_keys=True))
         lbl, bg, fg = state_lbl(st)
         fuel_tag = ""
         if "induo" in name.lower() or "mein ofen" in name.lower():
