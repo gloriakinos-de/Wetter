@@ -1,5 +1,7 @@
 dr_indoor_vals = None
 sz_dev_id = None
+sz_mod_id = None
+sz_dev_id = None
 import html
 import os, json, time, urllib.request, urllib.parse
 from datetime import datetime
@@ -119,6 +121,8 @@ for dev in devices:
     if gust_str is not None: dirs = ["N","NNO","NO","ONO","O","OSO","SO","SSO","S","SSW","SW","WSW","W","WNW","NW","NNW"]; d_s = f" {dirs[int((float(gust_ang)+11.25)//22.5)%16]}" if gust_ang is not None else ""; mg_s = f" (Max {int(max_gust_today)} km/h)" if max_gust_today is not None else ""; parts.append(f"Windb&ouml;e: <b>{int(gust_str)} km/h{d_s}</b>{mg_s}")
     if (not is_fav) and temp_in is not None:
         dr_indoor_vals = (temp_in, co2)
+        sz_dev_id = dev.get("_id")
+        sz_mod_id = next((m.get("_id") for m in dev.get("modules", list()) if "NAModule4" in str(m.get("type", ""))), None)
         sz_dev_id = dev.get("_id")
 
     live_cards[target] = (
@@ -461,30 +465,21 @@ if os.path.exists("site/index.html") and live_cards:
                             e_r["max"] = round(max(float(e_r["max"]), max(vals_r)), 1)
                     except Exception:
                         pass
-            if sz_dev_id:
-                mod_targets = [(sz_dev_id, None, "Schlafzimmer")]
-                for m_sub in dr_dev.get("modules", []):
-                    mn_sub = str(m_sub.get("module_name", "")).strip()
-                    if "schlaf" in mn_sub.lower():
-                        mod_targets.append((sz_dev_id, m_sub.get("_id"), "Schlafzimmer"))
-                    elif "b\u00fcro" in mn_sub.lower() or "buero" in mn_sub.lower() or "pellet" in mn_sub.lower():
-                        mod_targets.append((sz_dev_id, m_sub.get("_id"), "B\u00fcro"))
-                for dev_i, mod_i, r_target in mod_targets:
-                    try:
-                        m_q = f"&module_id={urllib.parse.quote(mod_i)}" if mod_i else ""
-                        gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dev_i)}{m_q}&scale=30min&type=Temperature&date_begin={_t0}&optimize=false")
-                        vals_m = list()
-                        for ts_s, v in gm_m.get("body", dict()).items():
-                            if isinstance(v, list) and v and v[0] is not None:
-                                fv = round(float(v[0]), 1)
-                                vals_m.append(fv)
-                                today_series[r_target][int(ts_s)] = fv
-                        if vals_m:
-                            e_m = td_rooms.setdefault(r_target, {"min": min(vals_m), "max": max(vals_m)})
-                            e_m["min"] = round(min(float(e_m["min"]), min(vals_m)), 1)
-                            e_m["max"] = round(max(float(e_m["max"]), max(vals_m)), 1)
-                    except Exception:
-                        pass
+            if sz_dev_id and sz_mod_id:
+                try:
+                    gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(str(sz_dev_id))}&module_id={urllib.parse.quote(str(sz_mod_id))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
+                    vals_m = list()
+                    for ts_s, v in gm_m.get("body", dict()).items():
+                        if isinstance(v, list) and v and v[0] is not None:
+                            fv = round(float(v[0]), 1)
+                            vals_m.append(fv)
+                            today_series["Schlafzimmer"][int(ts_s)] = fv
+                    if vals_m:
+                        e_m = td_rooms.setdefault("Schlafzimmer", {"min": min(vals_m), "max": max(vals_m)})
+                        e_m["min"] = round(min(float(e_m["min"]), min(vals_m)), 1)
+                        e_m["max"] = round(max(float(e_m["max"]), max(vals_m)), 1)
+                except Exception:
+                    pass
         except Exception:
             pass
         rhist = {k: rhist[k] for k in sorted(rhist.keys())[-30:]}
