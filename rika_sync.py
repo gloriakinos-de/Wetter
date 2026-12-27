@@ -14,7 +14,7 @@ def inject_box(h):
         open("site/index.html", "w", encoding="utf-8").write(re.sub(r"(<h2>Driedorf.*?</h2>)", r"\1\n      " + h, idx, count=1, flags=re.S))
 
 if not (EMAIL and PASSW):
-    if os.path.exists(CACHE_BOX): inject_box(open(CACHE_BOX, "r", encoding="utf-8").read())
+    if os.path.exists(CACHE_BOX): inject_box(open(CACHE_BOX, "r", encoding="utf-8").read().replace("Uhr)</span>", "Uhr &ndash; Zwischenstand)</span>", 1))
     print("RIKA: Secrets fehlen."); raise SystemExit(0)
 
 base = "https://" + ".".join(("www", "rika-firenet", "com"))
@@ -23,17 +23,27 @@ opener.addheaders = (("User-Agent", "Mozilla/5.0"),)
 
 def extra_alerts(name, st):
     s = st.get("sensors", dict())
-    ms, sub, warn = int(s.get("statusMainState", 0) or 0), int(s.get("statusSubState", 0) or 0), int(s.get("statusWarning", 0) or 0)
-    b = list()
-    door_open = (s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0") or bool(warn & 4))
-    is_como = "como" in name.lower(); cover_open = (s.get("inputCover") is False or str(s.get("inputCover")).lower() in ("false", "0") or bool(warn & 2) or (is_como and bool(warn & 8)))
-    if door_open: b.append(("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c"))
-    if cover_open: b.append(("Pelletbeh&auml;lter offen", "#fee2e2", "#b91c1c"))
-    if ("induo" in name.lower() or "mein ofen" in name.lower()) and ((ms == 21 and sub in (2, 3)) or bool(warn & 16) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130)): b.append(("Holz nachlegen", "#fef3c7", "#b45309"))
-    if bool(warn & 1) or int(s.get("statusService", 0) or 0) != 0: b.append(("Reinigung / Service f&auml;llig", "#fef9c3", "#854d0e"))
-    if bool(warn & 8) and not cover_open and not is_como: b.append(("Pellets nachf&uuml;llen", "#fef9c3", "#854d0e"))
-    rem_w = warn & ~31
-    if rem_w: b.append((f"Warnung ({rem_w})", "#fef9c3", "#854d0e"))
+    ms, sub, err, sub_e, warn, srv = [int(s.get(k, 0) or 0) for k in ("statusMainState", "statusSubState", "statusError", "statusSubError", "statusWarning", "statusService")]
+    b, seen = list(), set()
+    add = lambda t, bg, fg: (seen.add(t), b.append((t, bg, fg))) if t not in seen else None
+    if err or sub_e: add(f"{({1:'Nicht gez&uuml;ndet',2:'Pellets leer',5:'Feuerraumt&uuml;r offen',10:'Nicht gez&uuml;ndet'}.get(err, f'St&ouml;rung {err}'))}{f' (Sub {sub_e})' if sub_e else ''}", "#fee2e2", "#b91c1c")
+    if s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0"): add("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c")
+    if s.get("inputCover") is False or str(s.get("inputCover")).lower() in ("false", "0"): add("Pelletbeh&auml;lter offen", "#fee2e2", "#b91c1c")
+    if (ms == 21 and sub in (2, 3)) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130): add("Holz nachlegen", "#fef3c7", "#b45309")
+    if srv: add(f"Service ({srv})", "#fef9c3", "#854d0e")
+    if s.get("statusFrostStarted") is True: add("Frostschutz aktiv", "#e0f2fe", "#0369a1")
+    wmap = {1: "Reinigung / Service f&auml;llig", 2: "Pelletbeh&auml;lter offen", 4: "Feuerraumt&uuml;r offen", 8: "Pellets nachf&uuml;llen / Deckel", 16: "Holz nachlegen"}
+    rem = warn
+    for bit, txt in sorted(wmap.items()):
+        if warn & bit: add(txt, "#fee2e2" if bit in (2, 4) else "#fef9c3", "#b91c1c" if bit in (2, 4) else "#854d0e"); rem &= ~bit
+    bp = 1
+    while rem > 0:
+        if rem & 1: add(f"Warnung Bit {bp} (0x{bp:x})", "#fef9c3", "#854d0e")
+        rem >>= 1; bp <<= 1
+    for kt in ("warnings", "errors", "notifications", "alerts", "alarms"):
+        vt = st.get(kt)
+        if isinstance(vt, list): [add(str(x), "#fef9c3", "#854d0e") for x in vt if x]
+        elif isinstance(vt, str) and vt.strip(): add(vt.strip(), "#fef9c3", "#854d0e")
     return "".join(f" <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>&#9888; {t}</span>" for t, bg, fg in b)
 
 def state_lbl(st):
@@ -41,7 +51,6 @@ def state_lbl(st):
     ms = int(s.get("statusMainState", 0) or 0)
     sub = int(s.get("statusSubState", 0) or 0)
     err = int(s.get("statusError", 0) or 0)
-    if err != 0: return (f"St&ouml;rung: {({1:"Nicht gez&uuml;ndet",2:"Pellets leer",5:"Feuerraumt&uuml;r offen",10:"Nicht gez&uuml;ndet"}.get(err, f"Code {err}/{sub}"))}", "#fee2e2", "#b91c1c")
     if not c.get("onOff"): return ("Aus", "#f1f5f9", "#475569")
     if ms == 1 and sub == 2: return ("Externe Anforderung", "#e0e7ff", "#3730a3")
     if ms == 1 and sub == 3: return ("Frostschutz", "#e0f2fe", "#0369a1")
@@ -108,5 +117,5 @@ try:
     open("site/rika_steuerung.html", "w", encoding="utf-8").write(ctrl_h)
     print(f"RIKA OK ({len(stoves)} Oefen).")
 except Exception as ex:
-    if os.path.exists(CACHE_BOX): inject_box(open(CACHE_BOX, "r", encoding="utf-8").read())
+    if os.path.exists(CACHE_BOX): inject_box(open(CACHE_BOX, "r", encoding="utf-8").read().replace("Uhr)</span>", "Uhr &ndash; Zwischenstand)</span>", 1))
     print("RIKA Fehler:", ex)
