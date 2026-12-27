@@ -32,10 +32,10 @@ def extra_alerts(name, st):
     if (ms == 21 and sub in (2, 3)) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130): add("Holz nachlegen", "#fef3c7", "#b45309")
     if srv: add(f"Service ({srv})", "#fef9c3", "#854d0e")
     if s.get("statusFrostStarted") is True: add("Frostschutz aktiv", "#e0f2fe", "#0369a1")
-    wmap = {1: "Reinigung / Service f&auml;llig", 2: "Pelletbeh&auml;lter offen", 4: "Feuerraumt&uuml;r offen", 8: "Pellets nachf&uuml;llen / Deckel", 16: "Holz nachlegen"}
+    wmap = {1: "Reinigung / Service f&auml;llig", 2: "Pelletbeh&auml;lter offen", 4: "Feuerraumt&uuml;r offen", 8: "Feuerraumt&uuml;r oder Pelletbeh&auml;lterdeckel offen", 16: "Holz nachlegen"}
     rem = warn
     for bit, txt in sorted(wmap.items()):
-        if warn & bit: add(txt, "#fee2e2" if bit in (2, 4) else "#fef9c3", "#b91c1c" if bit in (2, 4) else "#854d0e"); rem &= ~bit
+        if warn & bit: add(txt, "#fee2e2" if bit in (2, 4, 8) else "#fef9c3", "#b91c1c" if bit in (2, 4, 8) else "#854d0e"); rem &= ~bit
     bp = 1
     while rem > 0:
         if rem & 1: add(f"Warnung Bit {bp} (0x{bp:x})", "#fef9c3", "#854d0e")
