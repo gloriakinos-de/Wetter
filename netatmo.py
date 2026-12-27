@@ -423,6 +423,7 @@ if os.path.exists("site/index.html") and live_cards:
                     _dv["B\u00fcro"]["max"] = max(float(_dv["B\u00fcro"]["max"]), float(_oldv["max"]))
         td_key = datetime.now(TZ).strftime("%Y-%m-%d")
         td_rooms = rhist.setdefault(td_key, {})
+        today_series = {rn_s: dict() for rn_s in ("Bad unten", "B\u00fcro", "Bad oben", "Wohnzi", "Schlafzimmer")}
         for r_k, r_val in room_temps_now.items():
             entry = td_rooms.setdefault(r_k, {"min": r_val, "max": r_val})
             if r_val < float(entry["min"]): entry["min"] = round(r_val, 1)
@@ -445,7 +446,13 @@ if os.path.exists("site/index.html") and live_cards:
                         d_n = "B\u00fcro"
                     try:
                         gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
-                        vals_r = [float(v[0]) for v in gm_r.get("body", {}).values() if isinstance(v, list) and v and v[0] is not None]
+                        vals_r = list()
+                        for ts_s, v in gm_r.get("body", dict()).items():
+                            if isinstance(v, list) and v and v[0] is not None:
+                                fv = round(float(v[0]), 1)
+                                vals_r.append(fv)
+                                if d_n in today_series:
+                                    today_series[d_n][int(ts_s)] = fv
                         if vals_r:
                             e_r = td_rooms.setdefault(d_n, {"min": min(vals_r), "max": max(vals_r)})
                             e_r["min"] = round(min(float(e_r["min"]), min(vals_r)), 1)
@@ -454,7 +461,12 @@ if os.path.exists("site/index.html") and live_cards:
                         pass
             if dr_dev and dr_dev.get("_id"):
                 gm_sz = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dr_dev['_id'])}&scale=30min&type=Temperature&date_begin={_t0}&optimize=false")
-                vals_sz = [float(v[0]) for v in gm_sz.get("body", {}).values() if isinstance(v, list) and v and v[0] is not None]
+                vals_sz = list()
+                for ts_s, v in gm_sz.get("body", dict()).items():
+                    if isinstance(v, list) and v and v[0] is not None:
+                        fv = round(float(v[0]), 1)
+                        vals_sz.append(fv)
+                        today_series["Schlafzimmer"][int(ts_s)] = fv
                 if vals_sz:
                     e_sz = td_rooms.setdefault("Schlafzimmer", {"min": min(vals_sz), "max": max(vals_sz)})
                     e_sz["min"] = round(min(float(e_sz["min"]), min(vals_sz)), 1)
@@ -481,9 +493,13 @@ if os.path.exists("site/index.html") and live_cards:
                     cells.append("<td>-</td>")
             r_rows.append(f"<tr><td style='text-align:left;font-weight:600'>{ds}</td>{''.join(cells)}</tr>")
 
-        r_days = sorted(rhist.keys())
+        now_ts_r = int(datetime.now(TZ).timestamp())
+        for rk_n, rv_n in room_temps_now.items():
+            if rk_n in today_series:
+                today_series[rk_n][now_ts_r] = round(float(rv_n), 1)
+        all_ts_r = sorted(set(ts_k for mp in today_series.values() for ts_k in mp.keys()))
         r_chart = ""
-        if len(r_days) >= 1:
+        if len(all_ts_r) >= 1:
             r_cols = (
                 ("Bad unten", "#0284c7"),
                 ("B\u00fcro", "#dc2626"),
@@ -491,53 +507,54 @@ if os.path.exists("site/index.html") and live_cards:
                 ("Wohnzi", "#d97706"),
                 ("Schlafzimmer", "#9333ea"),
             )
-            all_t_r = list()
-            for dk_c in r_days:
-                for rn_c, _ in r_cols:
-                    rv_c = rhist.get(dk_c, dict()).get(rn_c)
-                    if rv_c:
-                        if rv_c.get("min") is not None: all_t_r.append(float(rv_c.get("min")))
-                        if rv_c.get("max") is not None: all_t_r.append(float(rv_c.get("max")))
+            all_t_r = [tv_v for mp in today_series.values() for tv_v in mp.values()]
             if all_t_r:
                 tmin_r = int(min(all_t_r)) - 1
                 tmax_r = int(max(all_t_r)) + 2
                 if tmax_r - tmin_r < 4: tmax_r = tmin_r + 4
                 Wr, Hr, Lr, Rr, Tr, Br = 1260, 340, 64, 28, 22, 34
-                pwr_r, phr_r, n_rd = Wr - Lr - Rr, Hr - Tr - Br, len(r_days)
-                def y_r(val): return Tr + phr_r - ((val - tmin_r) / (tmax_r - tmin_r)) * phr_r
+                pwr_r, phr_r = Wr - Lr - Rr, Hr - Tr - Br
+                ts0, ts1 = all_ts_r[0], all_ts_r[-1]
+                span_ts = max(1, ts1 - ts0)
+                def x_r(t_val): return Lr + ((t_val - ts0) / span_ts) * pwr_r
+                def y_r(v_val): return Tr + phr_r - ((v_val - tmin_r) / (tmax_r - tmin_r)) * phr_r
                 grid_r, tips_r, lines_r = list(), list(), list()
                 for st_i in range(6):
                     tv = tmin_r + (tmax_r - tmin_r) * st_i / 5.0
                     yy = y_r(tv)
                     grid_r.append(f"<line x1='{Lr}' y1='{yy:.1f}' x2='{Wr-Rr}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{Lr-6}' y='{yy+4:.1f}' font-size='14' font-weight='700' text-anchor='end' fill='#475569'>{tv:.1f}&deg;C</text>")
-                for idx_d, dk_c in enumerate(r_days):
-                    gx = Lr + (idx_d / max(1, n_rd - 1)) * pwr_r
-                    dlbl = datetime.strptime(dk_c, "%Y-%m-%d").strftime("%d.%m.")
-                    grid_r.append(f"<line x1='{gx:.1f}' y1='{Tr}' x2='{gx:.1f}' y2='{Hr-Br}' stroke='#f1f5f9'/><text x='{gx:.1f}' y='{Hr-10}' font-size='13' font-weight='700' text-anchor='middle' fill='#475569'>{dlbl}</text>")
-                    t_parts = [f"{rn_c}: {f1(rhist[dk_c][rn_c]['min'])}Â°/{f1(rhist[dk_c][rn_c]['max'])}Â°" for rn_c, _ in r_cols if rhist.get(dk_c, dict()).get(rn_c) and rhist[dk_c][rn_c].get("min") is not None]
-                    tips_r.append(json.dumps(f"{dlbl}: " + (" | ".join(t_parts) if t_parts else "-")))
+                step_lbl = max(1, len(all_ts_r) // 12)
+                for idx_t, ts_v in enumerate(all_ts_r):
+                    gx = x_r(ts_v)
+                    tlbl = datetime.fromtimestamp(ts_v, TZ).strftime("%H:%M")
+                    if idx_t % step_lbl == 0 or idx_t == len(all_ts_r) - 1:
+                        grid_r.append(f"<line x1='{gx:.1f}' y1='{Tr}' x2='{gx:.1f}' y2='{Hr-Br}' stroke='#f1f5f9'/><text x='{gx:.1f}' y='{Hr-10}' font-size='13' font-weight='700' text-anchor='middle' fill='#475569'>{tlbl}</text>")
+                    t_parts = list()
+                    for rn_c, _ in r_cols:
+                        mp_c = today_series.get(rn_c, dict())
+                        if ts_v in mp_c:
+                            t_parts.append(f"{rn_c}: {f1(mp_c[ts_v])}\u00b0C")
+                        elif mp_c:
+                            near_ts = min(mp_c.keys(), key=lambda k: abs(k - ts_v))
+                            if abs(near_ts - ts_v) <= 1800:
+                                t_parts.append(f"{rn_c}: {f1(mp_c[near_ts])}\u00b0C")
+                    tips_r.append(json.dumps(f"Heute {tlbl} Uhr: " + (" | ".join(t_parts) if t_parts else "-")))
                 for rn_c, col_c in r_cols:
-                    pts_max, pts_min = list(), list()
-                    for idx_d, dk_c in enumerate(r_days):
-                        gx = Lr + (idx_d / max(1, n_rd - 1)) * pwr_r
-                        rv_c = rhist.get(dk_c, dict()).get(rn_c)
-                        if rv_c and rv_c.get("max") is not None: pts_max.append(f"{gx:.1f},{y_r(float(rv_c.get('max'))):.1f}")
-                        if rv_c and rv_c.get("min") is not None: pts_min.append(f"{gx:.1f},{y_r(float(rv_c.get('min'))):.1f}")
-                    if len(pts_max) >= 2: lines_r.append(f"<polyline fill='none' stroke='{col_c}' stroke-width='2.6' points='{' '.join(pts_max)}'/>")
-                    elif len(pts_max) == 1:
-                        cx_p, cy_p = pts_max.pop(0).split(",")
+                    mp_c = today_series.get(rn_c, dict())
+                    pts = [f"{x_r(tk):.1f},{y_r(mp_c[tk]):.1f}" for tk in sorted(mp_c.keys())]
+                    if len(pts) >= 2:
+                        lines_r.append(f"<polyline fill='none' stroke='{col_c}' stroke-width='2.6' points='{' '.join(pts)}'/>")
+                    elif len(pts) == 1:
+                        cx_p, cy_p = pts[0].split(",")
                         lines_r.append(f"<circle cx='{cx_p}' cy='{cy_p}' r='4.5' fill='{col_c}'/>")
-                    if len(pts_min) >= 2: lines_r.append(f"<polyline fill='none' stroke='{col_c}' stroke-width='1.8' stroke-dasharray='4,3' opacity='0.8' points='{' '.join(pts_min)}'/>")
-                    elif len(pts_min) == 1:
-                        cx_p, cy_p = pts_min.pop(0).split(",")
-                        lines_r.append(f"<circle cx='{cx_p}' cy='{cy_p}' r='3.5' fill='none' stroke='{col_c}' stroke-width='2'/>")
-                leg_r = "<div style='margin:6px 0;font-size:12.5px'>" + " &nbsp; ".join(f"<b style='color:{c}'>&#9632; {html.escape(n)}</b>" for n, c in r_cols) + " &nbsp; <span style='color:#475569'>(durchgezogen = H&ouml;chst, gestrichelt = Tiefst)</span></div>"
+                leg_r = "<div style='margin:6px 0;font-size:12.5px'>" + " &nbsp; ".join(f"<b style='color:{c}'>&#9632; {html.escape(n)}</b>" for n, c in r_cols) + " &nbsp; <span style='color:#475569'>(Heutiger Tagesverlauf nach Uhrzeit)</span></div>"
+                x_arr = ",".join(f"{x_r(tv):.1f}" for tv in all_ts_r)
                 r_chart = (
-                    f"{leg_r}<div id='hvR' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Raumwerte...</div>"
+                    f"{leg_r}<div id='hvR' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Uhrzeit-Werte...</div>"
                     f"<div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto;border:1px solid #cbd5e1;border-radius:7px;background:#fff;margin-bottom:14px'>"
                     f"<svg id='svgR' viewBox='0 0 {Wr} {Hr}' width='{Wr}' height='{Hr}' style='width:{Wr}px;min-width:{Wr}px;max-width:none;height:auto;display:block;touch-action:pan-x pan-y' onmousemove='mvR(event)' ontouchmove='mvR(event)'>"
                     f"{''.join(grid_r)}{''.join(lines_r)}<line id='clR' x1='{Lr}' y1='{Tr}' x2='{Lr}' y2='{Hr-Br}' stroke='#1e3a8a' stroke-width='1.4' stroke-dasharray='3,3' style='display:none'/></svg></div>"
-                    f"<script>const tR=[{','.join(tips_r)}];function mvR(e){{const s=document.getElementById('svgR'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches.item(0).clientX:e.clientX),x=(cx-r.left)*({Wr}/r.width);let idx=Math.round((x-{Lr})/({pwr_r}/Math.max(1,tR.length-1)));idx=Math.max(0,Math.min(tR.length-1,idx));const gx={Lr}+idx*({pwr_r}/Math.max(1,tR.length-1));const l=document.getElementById('clR');l.setAttribute('x1',gx);l.setAttribute('x2',gx);l.style.display='inline';document.getElementById('hvR').textContent=tR[idx];}}</script>"
+                    f"<script>const tR=[{','.join(tips_r)}],xR=[{x_arr}];function mvR(e){{const s=document.getElementById('svgR'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches.item(0).clientX:e.clientX),x=(cx-r.left)*({Wr}/r.width);let idx=0,best=1e9;for(let i=0;i<xR.length;i++){{const d=Math.abs(xR[i]-x);if(d<best){{best=d;idx=i;}}}}const gx=xR[idx]||0,l=document.getElementById('clR');l.setAttribute('x1',gx);l.setAttribute('x2',gx);l.style.display='inline';document.getElementById('hvR').textContent=tR[idx];}}</script>"
                 )
 
         r_html = (
