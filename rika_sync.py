@@ -21,12 +21,21 @@ base = "https://" + ".".join(("www", "rika-firenet", "com"))
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 opener.addheaders = (("User-Agent", "Mozilla/5.0"),)
 
+def extra_alerts(name, st):
+    s = st.get("sensors", dict())
+    ms, sub, warn = int(s.get("statusMainState", 0) or 0), int(s.get("statusSubState", 0) or 0), int(s.get("statusWarning", 0) or 0)
+    b = list()
+    if s.get("inputDoor") is True or str(s.get("inputDoor")).lower() in ("true", "1", "open"): b.append(("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c"))
+    if ("induo" in name.lower() or "mein ofen" in name.lower()) and ((ms == 21 and sub in (2, 3)) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130)): b.append(("Holz nachlegen", "#fef3c7", "#b45309"))
+    if warn != 0: b.append(("Reinigung f&auml;llig" if warn in (1, 2) else f"Hinweis ({warn})", "#fef9c3", "#854d0e"))
+    return "".join(f" <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>&#9888; {t}</span>" for t, bg, fg in b)
+
 def state_lbl(st):
     s, c = st.get("sensors", dict()), st.get("controls", dict())
     ms = int(s.get("statusMainState", 0) or 0)
     sub = int(s.get("statusSubState", 0) or 0)
     err = int(s.get("statusError", 0) or 0)
-    if err != 0: return ("St&ouml;rung", "#fee2e2", "#b91c1c")
+    if err != 0: return (f"St&ouml;rung: {({1:"Nicht gez&uuml;ndet",2:"Pellets leer",5:"Feuerraumt&uuml;r offen",10:"Nicht gez&uuml;ndet"}.get(err, f"Code {err}/{sub}"))}", "#fee2e2", "#b91c1c")
     if not c.get("onOff"): return ("Aus", "#f1f5f9", "#475569")
     if ms == 1 and sub == 2: return ("Externe Anforderung", "#e0e7ff", "#3730a3")
     if ms == 1 and sub == 3: return ("Frostschutz", "#e0f2fe", "#0369a1")
@@ -70,7 +79,7 @@ try:
                 fuel_tag = " <span style='padding:1px 6px;border-radius:4px;background:#ffedd5;color:#9a3412;font-weight:700'>Pellets</span>"
         pwr, ti = c.get("heatingPower", "-"), s.get("inputRoomTemperature", "-")
         pel = f" &bull; Verbrauch: {s.get('parameterFeedRateTotal')} kg" if s.get("parameterFeedRateTotal") is not None else ""
-        rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b>{pel}</div>")
+        rows.append(f"<div style='margin-top:5px;padding-top:5px;border-top:1px dashed #fed7aa'><b>{name}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{fuel_tag}{extra_alerts(name, st)} &bull; Leistung: <b>{pwr} %</b> &bull; Raum: <b>{ti} &deg;C</b></div>")
         opts.append(f"<option value='{name}'>{name} (aktuell {pwr} %)</option>")
 
     if rows:
