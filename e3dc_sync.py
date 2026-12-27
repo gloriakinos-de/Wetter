@@ -45,6 +45,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     ctx = browser.new_context(locale="de-DE")
     page = ctx.new_page()
+    _api_hits = list()
+    page.on("response", lambda r: _api_hits.append(r.url) if h_api in r.url and r.status == 200 else None)
     page.goto(f"https://{h_web}", wait_until="domcontentloaded", timeout=30000)
 
     page.wait_for_selector("input[type='password']", timeout=20000)
@@ -62,6 +64,8 @@ with sync_playwright() as p:
                 break
         page.wait_for_timeout(1000)
 
+    page.wait_for_timeout(3500)
+    print("E3DC-PORTAL-URLS:", list(dict.fromkeys(_api_hits)))
     browser.close()
 
 if not jwt_token:
@@ -74,12 +78,6 @@ def get_e3dc(ep):
         return json.loads(r.read().decode("utf-8"))
 
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
-for _ep in (f"https://{h_api}/storages/{SERIAL}", f"https://{h_api}/storages/{SERIAL}/energy?from={today_k}&to={today_k}&period=day", f"https://{h_api}/storages/{SERIAL}/history?from={today_k}T00:00:00&to={today_k}T23:59:59"):
-    try:
-        _res = get_e3dc(_ep)
-        print("E3DC-ENERGY-API:", _ep.split(SERIAL)[-1], json.dumps(_res)[:400])
-    except Exception as _ex_ep:
-        print("E3DC-ENERGY-API-ERR:", _ep.split(SERIAL)[-1], _ex_ep)
 
 soc = status.get("SOC")
 dc_pv = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ("POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"))
