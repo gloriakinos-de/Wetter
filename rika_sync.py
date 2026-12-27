@@ -25,11 +25,9 @@ def extra_alerts(name, st):
     s = st.get("sensors", dict())
     ms, sub, warn = int(s.get("statusMainState", 0) or 0), int(s.get("statusSubState", 0) or 0), int(s.get("statusWarning", 0) or 0)
     b = list()
-    if s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0"): b.append(("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c"))
+    if s.get("inputDoor") is True or str(s.get("inputDoor")).lower() in ("true", "1", "open"): b.append(("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c"))
     if ("induo" in name.lower() or "mein ofen" in name.lower()) and ((ms == 21 and sub in (2, 3)) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130)): b.append(("Holz nachlegen", "#fef3c7", "#b45309"))
-    if warn != 0:
-        print("RIKA-WARN:", name, "warn=", warn, "door=", s.get("inputDoor"), "main=", ms, "sub=", sub, "err=", s.get("statusError"))
-        b.append(("Reinigung f&auml;llig" if warn in (1, 2) else f"Hinweis ({warn})", "#fef9c3", "#854d0e"))
+    if warn != 0: b.append(("Reinigung f&auml;llig" if warn in (1, 2) else f"Hinweis ({warn})", "#fef9c3", "#854d0e"))
     return "".join(f" <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>&#9888; {t}</span>" for t, bg, fg in b)
 
 def state_lbl(st):
