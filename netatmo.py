@@ -423,7 +423,11 @@ if os.path.exists("site/index.html") and live_cards:
                     _dv["B\u00fcro"]["max"] = max(float(_dv["B\u00fcro"]["max"]), float(_oldv["max"]))
         td_key = datetime.now(TZ).strftime("%Y-%m-%d")
         td_rooms = rhist.setdefault(td_key, {})
-        today_series = {rn_s: dict() for rn_s in ("Bad unten", "B\u00fcro", "Bad oben", "Wohnzi", "Schlafzimmer")}
+        TSER_FILE = "site/.netatmo_today_series.json"
+        tser_saved = json.load(open(TSER_FILE, "r", encoding="utf-8")) if os.path.exists(TSER_FILE) else dict()
+        today_series = tser_saved.get("rooms", dict()) if tser_saved.get("day") == td_key else dict()
+        for rn_s in ("Bad unten", "B\u00fcro", "Bad oben", "Wohnzi", "Schlafzimmer"):
+            today_series.setdefault(rn_s, dict())
         for r_k, r_val in room_temps_now.items():
             entry = td_rooms.setdefault(r_k, {"min": r_val, "max": r_val})
             if r_val < float(entry["min"]): entry["min"] = round(r_val, 1)
@@ -442,7 +446,7 @@ if os.path.exists("site/index.html") and live_cards:
                         continue
                     r_raw = str(rm.get("name", "")).strip()
                     d_n = hname if (hname and (not r_raw or (r_raw.lower() == "wohnzimmer" and hname.lower() != "wohnzimmer"))) else (r_raw or hname)
-                    if "pelletsofen" in d_n.lower():
+                    if "pelletsofen" in d_n.lower() or "b\u00fcro" in d_n.lower() or "buero" in d_n.lower():
                         d_n = "B\u00fcro"
                     try:
                         gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
@@ -460,7 +464,7 @@ if os.path.exists("site/index.html") and live_cards:
                     except Exception:
                         pass
             if dr_dev and dr_dev.get("_id"):
-                gm_sz = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dr_dev['_id'])}&scale=30min&type=Temperature&date_begin={_t0}&optimize=false")
+                gm_sz = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(dr_dev['_id'])}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
                 vals_sz = list()
                 for ts_s, v in gm_sz.get("body", dict()).items():
                     if isinstance(v, list) and v and v[0] is not None:
@@ -497,6 +501,9 @@ if os.path.exists("site/index.html") and live_cards:
         for rk_n, rv_n in room_temps_now.items():
             if rk_n in today_series:
                 today_series[rk_n][now_ts_r] = round(float(rv_n), 1)
+        for rn_k in list(today_series.keys()):
+            today_series[rn_k] = {int(k): float(v) for k, v in today_series[rn_k].items()}
+        json.dump({"day": td_key, "rooms": {rn_k: {str(k): v for k, v in mp.items()} for rn_k, mp in today_series.items()}}, open(TSER_FILE, "w", encoding="utf-8"))
         all_ts_r = sorted(set(ts_k for mp in today_series.values() for ts_k in mp.keys()))
         r_chart = ""
         if len(all_ts_r) >= 1:
