@@ -509,6 +509,9 @@ if os.path.exists("site/index.html") and live_cards:
         for rk_n, rv_n in room_temps_now.items():
             if rk_n in today_series:
                 today_series[rk_n][now_ts_r] = round(float(rv_n), 1)
+        print("NETATMO-SERIES-CNT:", {k: len(v) for k, v in today_series.items()})
+        print("NETATMO-DEVS:", [(d.get("station_name"), d.get("_id"), [(m.get("module_name"), m.get("_id"), m.get("type")) for m in d.get("modules", [])]) for d in devs])
+        print("NETATMO-HOMES:", [(h.get("name"), h.get("id"), [(r.get("name"), r.get("id")) for r in h.get("rooms", [])]) for h in homes])
         all_ts_r = sorted(set(ts_k for mp in today_series.values() for ts_k in mp.keys()))
         r_chart = ""
         if len(all_ts_r) >= 1:
