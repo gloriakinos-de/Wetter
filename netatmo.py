@@ -481,6 +481,65 @@ if os.path.exists("site/index.html") and live_cards:
                     cells.append("<td>-</td>")
             r_rows.append(f"<tr><td style='text-align:left;font-weight:600'>{ds}</td>{''.join(cells)}</tr>")
 
+        r_days = sorted(rhist.keys())
+        r_chart = ""
+        if len(r_days) >= 1:
+            r_cols = (
+                ("Bad unten", "#0284c7"),
+                ("B\u00fcro", "#dc2626"),
+                ("Bad oben", "#16a34a"),
+                ("Wohnzi", "#d97706"),
+                ("Schlafzimmer", "#9333ea"),
+            )
+            all_t_r = list()
+            for dk_c in r_days:
+                for rn_c, _ in r_cols:
+                    rv_c = rhist.get(dk_c, dict()).get(rn_c)
+                    if rv_c:
+                        if rv_c.get("min") is not None: all_t_r.append(float(rv_c.get("min")))
+                        if rv_c.get("max") is not None: all_t_r.append(float(rv_c.get("max")))
+            if all_t_r:
+                tmin_r = int(min(all_t_r)) - 1
+                tmax_r = int(max(all_t_r)) + 2
+                if tmax_r - tmin_r < 4: tmax_r = tmin_r + 4
+                Wr, Hr, Lr, Rr, Tr, Br = 1260, 340, 64, 28, 22, 34
+                pwr_r, phr_r, n_rd = Wr - Lr - Rr, Hr - Tr - Br, len(r_days)
+                def y_r(val): return Tr + phr_r - ((val - tmin_r) / (tmax_r - tmin_r)) * phr_r
+                grid_r, tips_r, lines_r = list(), list(), list()
+                for st_i in range(6):
+                    tv = tmin_r + (tmax_r - tmin_r) * st_i / 5.0
+                    yy = y_r(tv)
+                    grid_r.append(f"<line x1='{Lr}' y1='{yy:.1f}' x2='{Wr-Rr}' y2='{yy:.1f}' stroke='#e2e8f0'/><text x='{Lr-6}' y='{yy+4:.1f}' font-size='14' font-weight='700' text-anchor='end' fill='#475569'>{tv:.1f}&deg;C</text>")
+                for idx_d, dk_c in enumerate(r_days):
+                    gx = Lr + (idx_d / max(1, n_rd - 1)) * pwr_r
+                    dlbl = datetime.strptime(dk_c, "%Y-%m-%d").strftime("%d.%m.")
+                    grid_r.append(f"<line x1='{gx:.1f}' y1='{Tr}' x2='{gx:.1f}' y2='{Hr-Br}' stroke='#f1f5f9'/><text x='{gx:.1f}' y='{Hr-10}' font-size='13' font-weight='700' text-anchor='middle' fill='#475569'>{dlbl}</text>")
+                    t_parts = [f"{rn_c}: {f1(rhist[dk_c][rn_c]['min'])}Â°/{f1(rhist[dk_c][rn_c]['max'])}Â°" for rn_c, _ in r_cols if rhist.get(dk_c, dict()).get(rn_c) and rhist[dk_c][rn_c].get("min") is not None]
+                    tips_r.append(json.dumps(f"{dlbl}: " + (" | ".join(t_parts) if t_parts else "-")))
+                for rn_c, col_c in r_cols:
+                    pts_max, pts_min = list(), list()
+                    for idx_d, dk_c in enumerate(r_days):
+                        gx = Lr + (idx_d / max(1, n_rd - 1)) * pwr_r
+                        rv_c = rhist.get(dk_c, dict()).get(rn_c)
+                        if rv_c and rv_c.get("max") is not None: pts_max.append(f"{gx:.1f},{y_r(float(rv_c.get('max'))):.1f}")
+                        if rv_c and rv_c.get("min") is not None: pts_min.append(f"{gx:.1f},{y_r(float(rv_c.get('min'))):.1f}")
+                    if len(pts_max) >= 2: lines_r.append(f"<polyline fill='none' stroke='{col_c}' stroke-width='2.6' points='{' '.join(pts_max)}'/>")
+                    elif len(pts_max) == 1:
+                        cx_p, cy_p = pts_max.pop(0).split(",")
+                        lines_r.append(f"<circle cx='{cx_p}' cy='{cy_p}' r='4.5' fill='{col_c}'/>")
+                    if len(pts_min) >= 2: lines_r.append(f"<polyline fill='none' stroke='{col_c}' stroke-width='1.8' stroke-dasharray='4,3' opacity='0.8' points='{' '.join(pts_min)}'/>")
+                    elif len(pts_min) == 1:
+                        cx_p, cy_p = pts_min.pop(0).split(",")
+                        lines_r.append(f"<circle cx='{cx_p}' cy='{cy_p}' r='3.5' fill='none' stroke='{col_c}' stroke-width='2'/>")
+                leg_r = "<div style='margin:6px 0;font-size:12.5px'>" + " &nbsp; ".join(f"<b style='color:{c}'>&#9632; {html.escape(n)}</b>" for n, c in r_cols) + " &nbsp; <span style='color:#475569'>(durchgezogen = H&ouml;chst, gestrichelt = Tiefst)</span></div>"
+                r_chart = (
+                    f"{leg_r}<div id='hvR' style='background:#eff6ff;border:1px solid #bfdbfe;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:6px'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Raumwerte...</div>"
+                    f"<div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto;border:1px solid #cbd5e1;border-radius:7px;background:#fff;margin-bottom:14px'>"
+                    f"<svg id='svgR' viewBox='0 0 {Wr} {Hr}' width='{Wr}' height='{Hr}' style='width:{Wr}px;min-width:{Wr}px;max-width:none;height:auto;display:block;touch-action:pan-x pan-y' onmousemove='mvR(event)' ontouchmove='mvR(event)'>"
+                    f"{''.join(grid_r)}{''.join(lines_r)}<line id='clR' x1='{Lr}' y1='{Tr}' x2='{Lr}' y2='{Hr-Br}' stroke='#1e3a8a' stroke-width='1.4' stroke-dasharray='3,3' style='display:none'/></svg></div>"
+                    f"<script>const tR=[{','.join(tips_r)}];function mvR(e){{const s=document.getElementById('svgR'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches.item(0).clientX:e.clientX),x=(cx-r.left)*({Wr}/r.width);let idx=Math.round((x-{Lr})/({pwr_r}/Math.max(1,tR.length-1)));idx=Math.max(0,Math.min(tR.length-1,idx));const gx={Lr}+idx*({pwr_r}/Math.max(1,tR.length-1));const l=document.getElementById('clR');l.setAttribute('x1',gx);l.setAttribute('x2',gx);l.style.display='inline';document.getElementById('hvR').textContent=tR[idx];}}</script>"
+                )
+
         r_html = (
             "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>Raumtemperaturen Tages-Min/Max</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:14px;max-width:980px}"
@@ -488,7 +547,7 @@ if os.path.exists("site/index.html") and live_cards:
             "th{background:#9a3412;color:#fff;padding:7px 8px;text-align:right}td{padding:6px 8px;text-align:right;border-bottom:1px solid #e2e8f0}"
             "tr:nth-child(even){background:#f8fafc}.nscr::-webkit-scrollbar{height:12px}.nscr::-webkit-scrollbar-track{background:#e2e8f0;border-radius:6px}.nscr::-webkit-scrollbar-thumb{background:#64748b;border-radius:6px}</style></head><body>"
             "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
-            f"<h2>Innentemperaturen: Tagestiefst- &amp; Tagesh&ouml;chstwerte (&deg;C)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Stand: <b>{now_s}</b> (5 R&auml;ume)</div>"
+            f"{r_chart}<h2>Innentemperaturen: Tagestiefst- &amp; Tagesh&ouml;chstwerte (&deg;C)</h2><div style='font-size:12.5px;color:#475569;margin-bottom:8px'>Stand: <b>{now_s}</b> (5 R&auml;ume)</div>"
             f"<div class='nscr' style='max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:auto'><table style='min-width:1260px'><thead><tr><th style='text-align:left'>Tag</th>{th_cols}</tr></thead><tbody>{''.join(r_rows)}</tbody></table></div></body></html>"
         )
         open("site/raumklima_vergleich.html", "w", encoding="utf-8").write(r_html)
