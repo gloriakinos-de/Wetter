@@ -31,7 +31,7 @@ def extra_alerts(name, st):
     if cover_open: b.append(("Pelletbeh&auml;lter offen", "#fee2e2", "#b91c1c"))
     if ("induo" in name.lower() or "mein ofen" in name.lower()) and ((ms == 21 and sub in (2, 3)) or bool(warn & 16) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130)): b.append(("Holz nachlegen", "#fef3c7", "#b45309"))
     if bool(warn & 1) or int(s.get("statusService", 0) or 0) != 0: b.append(("Reinigung / Service f&auml;llig", "#fef9c3", "#854d0e"))
-    if bool(warn & 8) and not cover_open: b.append(("Pellets nachf&uuml;llen", "#fef9c3", "#854d0e"))
+    if bool(warn & 8): b.append(("Pellets nachf&uuml;llen", "#fef9c3", "#854d0e"))
     rem_w = warn & ~31
     if rem_w: b.append((f"Warnung ({rem_w})", "#fef9c3", "#854d0e"))
     return "".join(f" <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>&#9888; {t}</span>" for t, bg, fg in b)
@@ -53,7 +53,8 @@ def state_lbl(st):
     if ms == 4: return ("Heizbetrieb", "#ffedd5", "#c2410c")
     if ms == 5: return ("Reinigung", "#e0f2fe", "#0369a1")
     if ms == 6: return ("Ausbrand", "#fef3c7", "#92400e")
-    if ms in (11, 13, 14): return ("Standby", "#dcfce7", "#15803d")
+    if ms == 11: return ("Scheitholzcheck", "#fef3c7", "#92400e")
+    if ms in (13, 14): return ("Standby", "#dcfce7", "#15803d")
     return (f"Betrieb ({ms}/{sub})", "#dcfce7", "#15803d")
 
 try:
@@ -73,7 +74,6 @@ try:
     rows, opts = list(), list()
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
-        print("RIKA-CHECK:", name, "main=", s.get("statusMainState"), "sub=", s.get("statusSubState"), "warn=", s.get("statusWarning"), "cover=", s.get("inputCover"), "door=", s.get("inputDoor"), "flame=", s.get("inputFlameTemperature"))
         lbl, bg, fg = state_lbl(st)
         fuel_tag = ""
         if "induo" in name.lower() or "mein ofen" in name.lower():
