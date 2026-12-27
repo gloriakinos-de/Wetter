@@ -19,7 +19,7 @@ def inject_nuki(h_dr, h_gm):
 
 if not TOK:
     inject_nuki(open(CACHE_DR, "r", encoding="utf-8").read() if os.path.exists(CACHE_DR) else "", open(CACHE_GM, "r", encoding="utf-8").read() if os.path.exists(CACHE_GM) else "")
-    print("NUKI: NUKI_API_TOKEN fehlt."); raise SystemExit(0)
+    raise SystemExit(0)
 
 STATE_MAP = {
     0: ("Unkalibriert", "#f1f5f9", "#475569"),
