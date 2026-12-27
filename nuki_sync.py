@@ -43,6 +43,7 @@ try:
     for lk in locks:
         nm = str(lk.get("name", "Schloss")).strip()
         st = lk.get("state", dict())
+        print("NUKI-BAT:", nm, {k: v for k, v in st.items() if "bat" in k.lower() or "charge" in k.lower()}, {k: v for k, v in lk.items() if "bat" in k.lower() or "charge" in k.lower()})
         lbl, bg, fg = STATE_MAP.get(int(st.get("state", 255) or 255), ("Unbekannt", "#f1f5f9", "#475569"))
         door_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; T&uuml;r offen</span>" if int(st.get("doorState", 0) or 0) == 3 else ""
         bat_pct = st.get("batteryChargeState")
@@ -51,8 +52,8 @@ try:
         if bat_pct is not None:
             bcol = "#b91c1c" if (bat_crit or int(bat_pct) <= 20) else "#475569"
             bat_txt = f" &bull; Batterie: <b style='color:{bcol}'>{int(bat_pct)} %</b>"
-        else:
-            bat_txt = " &bull; <b style='color:#b91c1c'>&#9888; Batterie schwach</b>" if bat_crit else " &bull; Batterie: <b style='color:#15803d'>OK</b>"
+        elif bat_crit:
+            bat_txt = " &bull; <b style='color:#b91c1c'>&#9888; Batterie schwach</b>"
         row = f"<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1'><b>{nm}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{door_tag}{bat_txt}</div>"
         if "gmain" in nm.lower():
             gm_rows.append((nm, row))
