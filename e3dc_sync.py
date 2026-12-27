@@ -74,6 +74,12 @@ def get_e3dc(ep):
         return json.loads(r.read().decode("utf-8"))
 
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
+for _ep in (f"https://{h_api}/storages/{SERIAL}", f"https://{h_api}/storages/{SERIAL}/energy?from={today_k}&to={today_k}&period=day", f"https://{h_api}/storages/{SERIAL}/history?from={today_k}T00:00:00&to={today_k}T23:59:59"):
+    try:
+        _res = get_e3dc(_ep)
+        print("E3DC-ENERGY-API:", _ep.split(SERIAL)[-1], json.dumps(_res)[:400])
+    except Exception as _ex_ep:
+        print("E3DC-ENERGY-API-ERR:", _ep.split(SERIAL)[-1], _ex_ep)
 
 soc = status.get("SOC")
 dc_pv = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ("POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"))
@@ -102,9 +108,6 @@ if today_k == "2026-12-25" and not rec.get("fix_2512"):
     rec["haus"] = 16.25
     rec["last_ts"] = int(now_dt.timestamp())
     rec["fix_2512"] = True
-if not rec.get("v2_clean"):
-    for k_z in ['ist','bezug','einsp','haus','bat_in','bat_out']: rec[k_z] = 0.0
-    rec["v2_clean"] = True
 for k_z in ['ist','bezug','einsp','haus','bat_in','bat_out']: rec.setdefault(k_z, 0.0)
 if soc is not None:
     s_i = int(round(float(soc)))
@@ -112,30 +115,24 @@ if soc is not None:
     if rec.get("soc_max") is None or s_i > int(rec["soc_max"]): rec["soc_max"] = s_i
 
 pv_w = max(0.0, house_w + bat_w - grid_w) if dc_pv > 15 else 0.0
+bez_w, ein_w = max(0.0, grid_w), max(0.0, -grid_w)
+bin_w, bout_w = max(0.0, bat_w), max(0.0, -bat_w)
 now_ts = int(now_dt.timestamp())
-midnight_ts = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
-prev_meta = hist.get("_meta", dict())
-last_ts = rec.get("last_ts") or prev_meta.get("ts")
-if last_ts and last_ts < midnight_ts and (now_ts - last_ts) <= 14400:
-    last_ts = midnight_ts
-if last_ts and 60 <= (now_ts - last_ts) <= 14400:
+prev_m = rec.get("_meta")
+last_ts = rec.get("last_ts")
+dt_h = 0.0
+if last_ts and prev_m and 60 <= (now_ts - last_ts) <= 7200:
     dt_h = (now_ts - last_ts) / 3600.0
-    p_pv = (float(prev_meta.get("pv", pv_w)) + pv_w) / 2.0
-    p_hs = (float(prev_meta.get("hs", house_w)) + house_w) / 2.0
-    p_gr = (float(prev_meta.get("gr", grid_w)) + grid_w) / 2.0
-    p_bt = (float(prev_meta.get("bt", bat_w)) + bat_w) / 2.0
-    rec["ist"] = round(float(rec.get("ist", 0.0)) + max(0.0, p_pv) / 1000.0 * dt_h, 2)
-    rec["haus"] = round(float(rec.get("haus", 0.0)) + max(0.0, p_hs) / 1000.0 * dt_h, 2)
-    if p_gr >= 0:
-        rec["bezug"] = round(float(rec.get("bezug", 0.0)) + p_gr / 1000.0 * dt_h, 2)
-    else:
-        rec["einsp"] = round(float(rec.get("einsp", 0.0)) + abs(p_gr) / 1000.0 * dt_h, 2)
-    if p_bt >= 0:
-        rec["bat_in"] = round(float(rec.get("bat_in", 0.0)) + p_bt / 1000.0 * dt_h, 2)
-    else:
-        rec["bat_out"] = round(float(rec.get("bat_out", 0.0)) + abs(p_bt) / 1000.0 * dt_h, 2)
+    rec["ist"] = round(float(rec.get("ist", 0.0)) + ((float(prev_m.get("pv", pv_w)) + pv_w) / 2.0) / 1000.0 * dt_h, 2)
+    rec["haus"] = round(float(rec.get("haus", 0.0)) + ((float(prev_m.get("hs", house_w)) + house_w) / 2.0) / 1000.0 * dt_h, 2)
+    rec["bezug"] = round(float(rec.get("bezug", 0.0)) + ((float(prev_m.get("bez", bez_w)) + bez_w) / 2.0) / 1000.0 * dt_h, 2)
+    rec["einsp"] = round(float(rec.get("einsp", 0.0)) + ((float(prev_m.get("ein", ein_w)) + ein_w) / 2.0) / 1000.0 * dt_h, 2)
+    rec["bat_in"] = round(float(rec.get("bat_in", 0.0)) + ((float(prev_m.get("bin", bin_w)) + bin_w) / 2.0) / 1000.0 * dt_h, 2)
+    rec["bat_out"] = round(float(rec.get("bat_out", 0.0)) + ((float(prev_m.get("bout", bout_w)) + bout_w) / 2.0) / 1000.0 * dt_h, 2)
 rec["last_ts"] = now_ts
-hist["_meta"] = {"ts": now_ts, "pv": pv_w, "hs": house_w, "gr": grid_w, "bt": bat_w}
+rec["_meta"] = {"pv": pv_w, "hs": house_w, "bez": bez_w, "ein": ein_w, "bin": bin_w, "bout": bout_w}
+hist.pop("_meta", None)
+print(f"E3DC-DIAG: dt_h={dt_h:.3f} pv={pv_w:.0f}W hs={house_w:.0f}W gr={grid_w:.0f}W bt={bat_w:.0f}W ist={rec['ist']} bez={rec['bezug']} ein={rec['einsp']} haus={rec['haus']}")
 
 hist = {k: hist[k] for k in sorted(k for k in hist.keys() if not k.startswith("_"))[-30:]} | ({"_meta": hist["_meta"]} if "_meta" in hist else dict())
 json.dump(hist, open(HIST_FILE, "w", encoding="utf-8"))
