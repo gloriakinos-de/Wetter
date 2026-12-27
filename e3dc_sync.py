@@ -76,7 +76,7 @@ def get_e3dc(ep):
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
 
 soc = status.get("SOC")
-print("E3DC-PV-KEYS:", {k: v for k, v in status.items() if "PV" in k or "ENERGY" in k}); pv_w = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ["POWER_PV_S1", "POWER_PV_S2"])
+dc_pv = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ("POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"))
 house_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_C_L1", "POWER_C_L2", "POWER_C_L3"])
 bat_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_BAT_1", "POWER_BAT_2", "POWER_BAT_3"])
 
@@ -111,6 +111,7 @@ if soc is not None:
     if rec.get("soc_min") is None or s_i < int(rec["soc_min"]): rec["soc_min"] = s_i
     if rec.get("soc_max") is None or s_i > int(rec["soc_max"]): rec["soc_max"] = s_i
 
+pv_w = max(0.0, house_w + bat_w - grid_w) if dc_pv > 15 else 0.0
 now_ts = int(now_dt.timestamp())
 midnight_ts = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
 prev_meta = hist.get("_meta", dict())
