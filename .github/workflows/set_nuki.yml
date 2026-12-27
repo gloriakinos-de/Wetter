@@ -1,0 +1,80 @@
+name: Nuki Driedorf steuern
+
+on:
+  workflow_dispatch:
+    inputs:
+      schloss:
+        description: 'Schloss (Oben / Unten)'
+        required: true
+        type: choice
+        options:
+          - Oben
+          - Unten
+      aktion:
+        description: 'Aktion (lock / unlock / unlatch)'
+        required: true
+        type: choice
+        options:
+          - lock
+          - unlock
+          - unlatch
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  set-nuki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      TZ: Europe/Berlin
+      NUKI_API_TOKEN: ${{ secrets.NUKI_API_TOKEN }}
+      NUKI_SCHLOSS: ${{ github.event.inputs.schloss }}
+      NUKI_AKTION: ${{ github.event.inputs.aktion }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bisherige Seiten aus Cache laden
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+          restore-keys: wetter-site-cache-
+
+      - name: Nuki-Befehl senden & Status aktualisieren
+        run: |
+          mkdir -p site
+          python3 nuki_set.py
+          python3 nuki_sync.py
+
+      - name: Seiten im Cache sichern
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+
+      - name: Suchmaschinen-Sperre & Passwortschutz anwenden
+        env:
+          SITE_PASS: ${{ secrets.SITE_PASS }}
+        run: python3 protect_site.py
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Kurze Pause fuer GitHub Pages API
+        run: sleep 5
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
