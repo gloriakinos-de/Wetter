@@ -70,6 +70,7 @@ try:
     rows, opts = list(), list()
     for name, st in stoves:
         s, c = st.get("sensors", dict()), st.get("controls", dict())
+        print("RIKA-ALL-SENSORS:", name, json.dumps(s, sort_keys=True))
         lbl, bg, fg = state_lbl(st)
         fuel_tag = ""
         if "induo" in name.lower() or "mein ofen" in name.lower():
