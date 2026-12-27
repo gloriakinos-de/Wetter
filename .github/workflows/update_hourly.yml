@@ -52,6 +52,7 @@ jobs:
           python3 netatmo.py
           python3 rika_sync.py
           python3 nuki_sync.py
+          python3 vera_sync.py
 
       - name: Alle Seiten im Cache sichern
         uses: actions/cache/save@v4
