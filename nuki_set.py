@@ -25,14 +25,4 @@ if not sid:
 req = urllib.request.Request(f"{api_base}/{sid}/action", data=json.dumps({"action": ACT_MAP[ACTION]}).encode("utf-8"), headers=hdrs, method="POST")
 with urllib.request.urlopen(req, timeout=20) as r:
     print(f"NUKI Aktion '{ACTION}' ({ACT_MAP[ACTION]}) an '{sname}' gesendet (HTTP {r.status}).")
-
-for _ in range(8):
-    time.sleep(2)
-    try:
-        st_now = json.loads(urllib.request.urlopen(urllib.request.Request(f"{api_base}/{sid}", headers=hdrs), timeout=15).read().decode("utf-8", "ignore"))
-        cur_s = int(st_now.get("state", dict()).get("state", 0) or 0)
-        if cur_s not in (2, 4, 7):
-            print(f"NUKI Endzustand erreicht (state={cur_s}).")
-            break
-    except Exception:
-        pass
+time.sleep(5)
