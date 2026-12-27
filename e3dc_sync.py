@@ -88,14 +88,6 @@ else:
     grid_w = sum(float(status.get(k, 0) or 0) for k in ["POWER_ROOTLM_L1", "POWER_ROOTLM_L2", "POWER_ROOTLM_L3"])
 
 rec = hist.setdefault(today_k, {})
-if today_k == "2026-12-27" and not rec.get("fix_2712"):
-    rec["ist"] = 3.05
-    rec["bezug"] = 6.23
-    rec["einsp"] = 0.07
-    rec["haus"] = 7.17
-    rec["last_ts"] = int(now_dt.timestamp())
-    hist["_meta"] = {"ts": int(now_dt.timestamp()), "pv": pv_w, "hs": house_w, "gr": grid_w, "bt": bat_w}
-    rec["fix_2712"] = True
 if today_k == "2026-12-26" and not rec.get("fix_2612"):
     rec["ist"] = 1.25
     rec["bezug"] = 8.62
@@ -175,7 +167,7 @@ if os.path.exists("site/index.html"):
 
 # Statistik-Tabelle (mit Ladung, Entladung, Max SOC, Min SOC)
 rows_html = []
-for dk in sorted(hist.keys(), reverse=True):
+for dk in sorted((k for k in hist.keys() if not k.startswith("_")), reverse=True):
     r = hist[dk]
     dt_obj = datetime.strptime(dk, "%Y-%m-%d")
     dt_s = dt_obj.strftime("%a %d.%m.%Y")
