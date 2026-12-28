@@ -30,6 +30,7 @@ jobs:
       OBI_REFRESH_TOKEN: ${{ secrets.OBI_REFRESH_TOKEN }}
       RIKA_EMAIL: ${{ secrets.RIKA_EMAIL }}
       RIKA_PASSWORD: ${{ secrets.RIKA_PASSWORD }}
+      VERA_URL: ${{ secrets.VERA_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
