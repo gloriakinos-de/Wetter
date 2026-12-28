@@ -74,7 +74,7 @@ try:
         rows_html.append(
             f"<div style='display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed #cbd5e1;font-size:12px'>"
             f"<span><b>{it.get('name')}</b> ({int(qty) if qty.is_integer() else qty} Stk. &times; {fmt_eur(px)})</span>"
-            f"<span style='white-space:nowrap'><b>{fmt_eur(val)}</b> <span style='color:{col_b}'>({sgn}{pct_b:.2f} %)</span></span>"
+            f"<span style='white-space:nowrap'><b>{fmt_eur(val)}</b></span>"
             f"</div>"
         )
 
@@ -91,14 +91,22 @@ try:
             f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px'>"
             f"<span><b>Musterdepot:</b> <b style='font-size:15px;color:#1e3a8a'>{fmt_eur(total_val)}</b> "
             f"<span style='font-size:12px;color:{c_day};font-weight:700'>({'+' if day_diff >= 0 else ''}{fmt_eur(day_diff)} / {'+' if day_pct >= 0 else ''}{day_pct:.2f} % heute)</span> "
-            f"<span style='font-size:12px;color:{c_tot}'>[Gesamt: {'+' if tot_diff >= 0 else ''}{fmt_eur(tot_diff)} / {'+' if tot_pct >= 0 else ''}{tot_pct:.2f} %]</span></span>"
-            f"<span style='font-size:11px;color:#64748b'>Stand: {now_s} Uhr</span>"
+            f"</span>"
+            f"<span style='display:flex;align-items:center;gap:8px'><span style='font-size:11px;color:#64748b'>Stand: {now_s} Uhr</span><a href='depot_statistik.html' style='background:#1e3a8a;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Statistik</a></span>"
             f"</div>"
             f"<details style='margin-top:5px'><summary style='cursor:pointer;font-size:11.5px;color:#1e3a8a;font-weight:600'>Einzelpositionen ({len(rows_html)}) anzeigen</summary><div style='margin-top:4px'>{''.join(rows_html)}</div></details>"
             "</div><!-- /DEPOT_BOX -->"
         )
         open(CACHE_DEPOT, "w", encoding="utf-8").write(box)
         inject_depot(box)
+        hd = json.load(open("site/.depot_hist.json", "r", encoding="utf-8")) if os.path.exists("site/.depot_hist.json") else {}
+        tk = datetime.now(TZ).strftime("%Y-%m-%d")
+        rc = hd.setdefault(tk, {}); rc["val"] = round(total_val, 2)
+        rc["min"] = round(min(float(rc.get("min", total_val)), total_val), 2); rc["max"] = round(max(float(rc.get("max", total_val)), total_val), 2)
+        for ko in list(sorted(hd.keys()))[:-30]: hd.pop(ko, None)
+        json.dump(hd, open("site/.depot_hist.json", "w", encoding="utf-8"))
+        htrs = "".join(f"<tr><td><b>{datetime.strptime(k,'%Y-%m-%d').strftime('%d.%m.%Y')}</b></td><td style='text-align:right'>{fmt_eur(float(hd[k].get('min',hd[k]['val'])))}</td><td style='text-align:right'>{fmt_eur(float(hd[k].get('max',hd[k]['val'])))}</td><td style='text-align:right'><b>{fmt_eur(float(hd[k]['val']))}</b></td></tr>" for k in sorted(hd.keys(), reverse=True))
+        open("site/depot_statistik.html", "w", encoding="utf-8").write(f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Musterdepot Statistik</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:13.5px;max-width:860px}}.card{{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:14px}}h2{{color:#1e3a8a;margin:0 0 8px 0;font-size:18px}}table{{width:100%;border-collapse:collapse;font-size:12.5px}}th,td{{padding:7px 8px;border-bottom:1px solid #e2e8f0}}th{{background:#f8fafc;text-align:left}}</style></head><body><div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div><div class='card'><h2>Musterdepot &ndash; Statistik ({now_s} Uhr)</h2><div>Aktueller Gesamtwert: <b style='font-size:16px;color:#1e3a8a'>{fmt_eur(total_val)}</b></div></div><div class='card'><table><thead><tr><th>Position</th><th style='text-align:right'>Wert</th></tr></thead><tbody>{''.join(rows_html).replace('div style=','tr><td colspan=2 style=')}</tbody></table></div><div class='card'><table><thead><tr><th>Datum</th><th style='text-align:right'>Tages-Tief</th><th style='text-align:right'>Tages-Hoch</th><th style='text-align:right'>Depotwert</th></tr></thead><tbody>{htrs}</tbody></table></div></body></html>")
         print(f"DEPOT OK ({len(rows_html)} Positionen, Summe {total_val:.2f} EUR).")
     elif os.path.exists(CACHE_DEPOT):
         inject_depot(open(CACHE_DEPOT, "r", encoding="utf-8").read())
