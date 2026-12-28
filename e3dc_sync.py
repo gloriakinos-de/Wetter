@@ -45,6 +45,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     ctx = browser.new_context(locale="de-DE")
     page = ctx.new_page()
+    _xhr = list()
+    page.on("response", lambda r: _xhr.append(f"{r.status}:{r.url}") if ("e3dc" in r.url and not any(x in r.url for x in (".js", ".css", ".png", ".svg", ".woff"))) else None)
     page.goto(f"https://{h_web}", wait_until="domcontentloaded", timeout=30000)
 
     page.wait_for_selector("input[type='password']", timeout=20000)
@@ -62,6 +64,13 @@ with sync_playwright() as p:
                 break
         page.wait_for_timeout(1000)
 
+    try:
+        page.wait_for_load_state("networkidle", timeout=15000)
+    except Exception:
+        pass
+    page.wait_for_timeout(4000)
+    print("E3DC-XHR:", list(dict.fromkeys(_xhr)))
+    print("E3DC-DOM:", " | ".join(l.strip() for l in page.inner_text("body").splitlines() if l.strip())[:1200])
     browser.close()
 
 if not jwt_token:
