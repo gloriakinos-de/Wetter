@@ -92,7 +92,7 @@ try:
             f"<span><b>Musterdepot:</b> <b style='font-size:15px;color:#1e3a8a'>{fmt_eur(total_val)}</b> "
             f" "
             f"</span>"
-            f"<span style='display:flex;align-items:center;gap:8px'><span style='font-size:11px;color:#64748b'>Stand: {now_s} Uhr</span><a href='depot_statistik.html' style='background:#1e3a8a;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Statistik</a></span>"
+            f"<span style='display:flex;align-items:center;gap:8px'><span style='font-size:11px;color:#64748b'>Stand: {now_s} Uhr</span><a href='depot_statistik.html' target='_blank' rel='noopener' style='background:#1e3a8a;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Statistik</a></span>"
             f"</div>"
             f"<details style='margin-top:5px'><summary style='cursor:pointer;font-size:11.5px;color:#1e3a8a;font-weight:600'>Einzelpositionen ({len(rows_html)}) anzeigen</summary><div style='margin-top:4px'>{''.join(rows_html)}</div></details>"
             "</div><!-- /DEPOT_BOX -->"
