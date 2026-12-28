@@ -199,10 +199,10 @@ for dev in devices:
         try:
             start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
             did = urllib.parse.quote(dev["_id"])
-            m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=5min&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
-            m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=5min&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
-            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=5min&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
-            m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=5min&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
+            m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=max&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
+            m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=max&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
+            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=max&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
+            m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=max&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
 
             all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
             for k in all_k:
@@ -451,7 +451,9 @@ if os.path.exists("site/index.html") and live_cards:
                     if "pelletsofen" in (r_raw + hname).lower() or "b\u00fcro" in (r_raw + hname).lower() or "buero" in (r_raw + hname).lower():
                         d_n = "B\u00fcro"
                     try:
-                        gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
+                        gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=5min&type=temperature&date_begin={_t0}&optimize=false")
+                        if not gm_r.get("body"):
+                            gm_r = get_json(f"https://{host}/api/getroommeasure?home_id={urllib.parse.quote(hid)}&room_id={urllib.parse.quote(str(rid))}&scale=5min&type=temperature&date_begin={_t0}&optimize=false")
                         vals_r = list()
                         for ts_s, v in gm_r.get("body", dict()).items():
                             if isinstance(v, list) and v and v[0] is not None:
@@ -467,7 +469,7 @@ if os.path.exists("site/index.html") and live_cards:
                         pass
             if sz_dev_id:
                 try:
-                    gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(str(sz_dev_id))}{f"&module_id={urllib.parse.quote(str(sz_mod_id))}" if sz_mod_id else ""}&scale=30min&type=temperature&date_begin={_t0}&optimize=false")
+                    gm_m = get_json(f"https://{host}/api/getmeasure?device_id={urllib.parse.quote(str(sz_dev_id))}{f"&module_id={urllib.parse.quote(str(sz_mod_id))}" if sz_mod_id else ""}&scale=5min&type=temperature&date_begin={_t0}&optimize=false")
                     vals_m = list()
                     for ts_s, v in gm_m.get("body", dict()).items():
                         if isinstance(v, list) and v and v[0] is not None:
