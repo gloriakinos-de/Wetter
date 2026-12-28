@@ -14,8 +14,8 @@ def inject_kerbl(h):
     idx = re.sub(r"<div class='kerbl-box'.*?</div>\s*<!-- /KERBL_BOX -->\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
     if "<!-- /VERA_BOX -->" in idx:
         idx = idx.replace("<!-- /VERA_BOX -->", "<!-- /VERA_BOX -->\n      " + h, 1)
-    elif "<h2>Driedorf</h2>" in idx:
-        idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + h, 1)
+    elif "<h2>Driedorf" in idx:
+        idx = re.sub(r"(<h2>Driedorf.*?</h2>)", r"\1\n      " + h, idx, count=1, flags=re.S)
     open("site/index.html", "w", encoding="utf-8").write(idx)
 
 if not (EMAIL and PASSW):
@@ -30,7 +30,7 @@ try:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
         page = ctx.new_page()
-        page.goto("https://app.kerbl-iot.com", wait_until="domcontentloaded", timeout=35000)
+        page.goto("https://kerbl-iot.com", wait_until="domcontentloaded", timeout=35000)
         page.wait_for_timeout(3000)
 
         for sel in ("button:has-text('Alle akzeptieren')", "button:has-text('Akzeptieren')", "button:has-text('Accept')"):
@@ -86,7 +86,7 @@ try:
         badge = f"<span style='padding:1px 7px;border-radius:4px;background:{bg};color:{col};font-weight:700'>{kv_s} kV</span>"
         box = (
             "<div class='kerbl-box' style='background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#14532d;display:flex;justify-content:space-between;align-items:center'>"
-            f"<span><b>KERBL smart</b> &bull; Weidezaun: {badge}</span>"
+            f"<span><b>KERBL smart</b> &bull; Weidezaun (Ziegen): {badge}</span>"
             f"<span style='font-size:11px;color:#475569'>({now_s} Uhr)</span>"
             "</div><!-- /KERBL_BOX -->"
         )
