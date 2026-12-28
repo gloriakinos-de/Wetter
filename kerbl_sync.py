@@ -30,7 +30,7 @@ try:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
         page = ctx.new_page()
-        page.goto("https://kerbl-iot.com", wait_until="domcontentloaded", timeout=35000)
+        page.goto("https://app.kerbl-iot.com", wait_until="domcontentloaded", timeout=35000)
         page.wait_for_timeout(3000)
 
         for sel in ("button:has-text('Alle akzeptieren')", "button:has-text('Akzeptieren')", "button:has-text('Accept')"):
