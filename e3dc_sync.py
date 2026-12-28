@@ -79,13 +79,28 @@ def get_e3dc(ep):
         return json.loads(r.read().decode("utf-8"))
 
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
-_t0 = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
-_t1 = _t0 + 86400000 - 1
-try:
-    _diff_today = get_e3dc(f"https://{h_api}/storages/{SERIAL}/history-values/difference?from={_t0}&to={_t1}&approach=true")
-    print("E3DC-DIFF-TODAY:", json.dumps(_diff_today))
-except Exception as _ex_df:
-    print("E3DC-DIFF-ERR:", _ex_df)
+from datetime import timedelta
+for _days_back in (1, 0):
+    _day_dt = (now_dt - timedelta(days=_days_back)).replace(hour=0, minute=0, second=0, microsecond=0)
+    _dk = _day_dt.strftime("%Y-%m-%d")
+    _t0 = int(_day_dt.timestamp() * 1000)
+    _t1 = int((_day_dt + timedelta(days=1)).timestamp() * 1000) - 1
+    try:
+        _res_d = get_e3dc(f"https://{h_api}/storages/{SERIAL}/history-values/difference?from={_t0}&to={_t1}&approach=true")
+        _df = _res_d.get("diff") or dict()
+        if _df:
+            _r_day = hist.setdefault(_dk, dict())
+            _pv_raw = _df.get("DC_Power") if _df.get("DC_Power") is not None else _df.get("Production", 0)
+            _r_day["ist"] = round(max(0.0, float(_pv_raw or 0)) / 1000.0, 2)
+            _r_day["bezug"] = round(max(0.0, float(_df.get("NetOut", 0) or 0)) / 1000.0, 2)
+            _r_day["einsp"] = round(max(0.0, float(_df.get("NetIn", 0) or 0)) / 1000.0, 2)
+            _r_day["haus"] = round(max(0.0, float(_df.get("Consumption", 0) or 0)) / 1000.0, 2)
+            _r_day["bat_in"] = round(max(0.0, float(_df.get("BatPowerIn", 0) or 0)) / 1000.0, 2)
+            _r_day["bat_out"] = round(max(0.0, float(_df.get("BatPowerOut", 0) or 0)) / 1000.0, 2)
+            if _res_d.get("autarkyPercent") is not None:
+                _r_day["autarkie"] = round(float(_res_d["autarkyPercent"]), 0)
+    except Exception as _ex_df:
+        print("E3DC-DIFF-ERR:", _dk, _ex_df)
 
 soc = status.get("SOC")
 dc_pv = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ("POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"))
@@ -127,14 +142,6 @@ now_ts = int(now_dt.timestamp())
 prev_m = rec.get("_meta")
 last_ts = rec.get("last_ts")
 dt_h = 0.0
-if last_ts and prev_m and 60 <= (now_ts - last_ts) <= 7200:
-    dt_h = (now_ts - last_ts) / 3600.0
-    rec["ist"] = round(float(rec.get("ist", 0.0)) + ((float(prev_m.get("pv", pv_w)) + pv_w) / 2.0) / 1000.0 * dt_h, 2)
-    rec["haus"] = round(float(rec.get("haus", 0.0)) + ((float(prev_m.get("hs", house_w)) + house_w) / 2.0) / 1000.0 * dt_h, 2)
-    rec["bezug"] = round(float(rec.get("bezug", 0.0)) + ((float(prev_m.get("bez", bez_w)) + bez_w) / 2.0) / 1000.0 * dt_h, 2)
-    rec["einsp"] = round(float(rec.get("einsp", 0.0)) + ((float(prev_m.get("ein", ein_w)) + ein_w) / 2.0) / 1000.0 * dt_h, 2)
-    rec["bat_in"] = round(float(rec.get("bat_in", 0.0)) + ((float(prev_m.get("bin", bin_w)) + bin_w) / 2.0) / 1000.0 * dt_h, 2)
-    rec["bat_out"] = round(float(rec.get("bat_out", 0.0)) + ((float(prev_m.get("bout", bout_w)) + bout_w) / 2.0) / 1000.0 * dt_h, 2)
 rec["last_ts"] = now_ts
 rec["_meta"] = {"pv": pv_w, "hs": house_w, "bez": bez_w, "ein": ein_w, "bin": bin_w, "bout": bout_w}
 hist.pop("_meta", None)
