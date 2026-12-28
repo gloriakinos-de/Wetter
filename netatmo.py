@@ -199,10 +199,10 @@ for dev in devices:
         try:
             start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
             did = urllib.parse.quote(dev["_id"])
-            m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=30min&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
-            m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=30min&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
-            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=30min&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
-            m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=30min&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
+            m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=max&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
+            m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=max&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
+            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=max&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
+            m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=max&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
 
             all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
             for k in all_k:
@@ -260,7 +260,7 @@ for dev in devices:
 
         hmin_c = max(0, min(80, int((min([float(x[2]) for x in day_full if x[2] is not None] + [70.0]) - 5) // 10) * 10)); p_temp, p_hum, p_press, p_gust, bars_r, lbls_c, tips_c = [], [], [], [], [], [], []
         n_pts = len(day_full)
-        bw_c = max(4.0, (pw_c / max(1, n_pts)) * 0.55)
+        bw_c = max(1.8, (pw_c / max(1, n_pts)) * 0.65)
         step_l = max(1, n_pts // 5)
 
         for idx_p, (hh, tv, hv, pv, rv, wv) in enumerate(day_full):
