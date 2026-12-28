@@ -31,6 +31,8 @@ jobs:
       RIKA_EMAIL: ${{ secrets.RIKA_EMAIL }}
       RIKA_PASSWORD: ${{ secrets.RIKA_PASSWORD }}
       VERA_URL: ${{ secrets.VERA_URL }}
+      KERBL_EMAIL: ${{ secrets.KERBL_EMAIL }}
+      KERBL_PASSWORD: ${{ secrets.KERBL_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,6 +64,7 @@ jobs:
           python3 nuki_sync.py
           python3 vera_sync.py
           python3 depot_sync.py
+          python3 kerbl_sync.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
