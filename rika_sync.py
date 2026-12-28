@@ -76,6 +76,10 @@ try:
 
     stoves = list()
     for sid, fb in found.items():
+        try:
+            opener.open(f"{base}/web/stove/{sid}", timeout=15).read()
+        except Exception:
+            pass
         st = json.loads(opener.open(f"{base}/api/client/{sid}/status", timeout=20).read().decode("utf-8", "ignore"))
         stoves.append((str(st.get("name") or fb).strip(), st))
     stoves.sort(key=lambda x: 0 if "como" in x.__str__().lower() else 1)
