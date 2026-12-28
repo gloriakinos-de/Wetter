@@ -103,10 +103,37 @@ try:
         tk = datetime.now(TZ).strftime("%Y-%m-%d")
         rc = hd.setdefault(tk, {}); rc["val"] = round(total_val, 2)
         rc["min"] = round(min(float(rc.get("min", total_val)), total_val), 2); rc["max"] = round(max(float(rc.get("max", total_val)), total_val), 2)
+        pts_t = rc.setdefault("pts", [])
+        hh_m = datetime.now(TZ).strftime("%H:%M")
+        if not pts_t or pts_t[-1][0] != hh_m:
+            pts_t.append([hh_m, round(total_val, 2)])
         for ko in list(sorted(hd.keys()))[:-30]: hd.pop(ko, None)
         json.dump(hd, open("site/.depot_hist.json", "w", encoding="utf-8"))
+        d_keys = sorted(hd.keys())
+        c_pts = [(datetime.strptime(k, "%Y-%m-%d").strftime("%d.%m."), float(hd[k]["val"])) for k in d_keys] if len(d_keys) >= 2 else [(p[0], float(p[1])) for p in pts_t]
+        svg_d = ""
+        if len(c_pts) >= 2:
+            W_d, H_d, L_d, R_d, T_d, B_d = 820, 210, 78, 22, 18, 30
+            pw_d, ph_d = W_d - L_d - R_d, H_d - T_d - B_d
+            vs = [p[1] for p in c_pts]
+            vmin, vmax = min(vs), max(vs)
+            pad = max(20.0, (vmax - vmin) * 0.15)
+            vmin -= pad; vmax += pad
+            poly, xl, yl = [], [], []
+            for idx_c, (lbl_c, val_c) in enumerate(c_pts):
+                gx = L_d + (idx_c / max(1, len(c_pts) - 1)) * pw_d
+                gy = T_d + ph_d - ((val_c - vmin) / max(1.0, vmax - vmin)) * ph_d
+                poly.append(f"{gx:.1f},{gy:.1f}")
+                if idx_c == 0 or idx_c == len(c_pts) - 1 or idx_c % max(1, len(c_pts) // 5) == 0:
+                    xl.append(f"<text x='{gx:.1f}' y='{H_d - 8}' font-size='11' text-anchor='middle' fill='#475569'>{lbl_c}</text>")
+            for st_i in range(4):
+                yv = vmin + (vmax - vmin) * (st_i / 3.0)
+                gy_l = T_d + ph_d - (st_i / 3.0) * ph_d
+                yl.append(f"<line x1='{L_d}' y1='{gy_l:.1f}' x2='{W_d - R_d}' y2='{gy_l:.1f}' stroke='#e2e8f0'/><text x='{L_d - 6}' y='{gy_l + 4:.1f}' font-size='11' text-anchor='end' fill='#475569'>{yv:,.0f} &euro;</text>".replace(",", "."))
+            area = f"{L_d},{T_d + ph_d} " + " ".join(poly) + f" {L_d + pw_d},{T_d + ph_d}"
+            svg_d = f"<div class='card'><svg viewBox='0 0 {W_d} {H_d}' style='width:100%;height:auto;display:block'>{''.join(yl)}<polygon points='{area}' fill='#1e3a8a' opacity='0.10'/><polyline points='{' '.join(poly)}' fill='none' stroke='#1e3a8a' stroke-width='2.5'/>{''.join(xl)}</svg></div>"
         htrs = "".join(f"<tr><td><b>{datetime.strptime(k,'%Y-%m-%d').strftime('%d.%m.%Y')}</b></td><td style='text-align:right'>{fmt_eur(float(hd[k].get('min',hd[k]['val'])))}</td><td style='text-align:right'>{fmt_eur(float(hd[k].get('max',hd[k]['val'])))}</td><td style='text-align:right'><b>{fmt_eur(float(hd[k]['val']))}</b></td></tr>" for k in sorted(hd.keys(), reverse=True))
-        open("site/depot_statistik.html", "w", encoding="utf-8").write(f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Musterdepot Statistik</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:13.5px;max-width:860px}}.card{{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:14px}}h2{{color:#1e3a8a;margin:0 0 8px 0;font-size:18px}}table{{width:100%;border-collapse:collapse;font-size:12.5px}}th,td{{padding:7px 8px;border-bottom:1px solid #e2e8f0}}th{{background:#f8fafc;text-align:left}}</style></head><body><div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div><div class='card'><h2>Musterdepot &ndash; Statistik ({now_s} Uhr)</h2><div>Aktueller Gesamtwert: <b style='font-size:16px;color:#1e3a8a'>{fmt_eur(total_val)}</b></div></div><div class='card'><table><thead><tr><th>Position</th><th style='text-align:right'>Wert</th></tr></thead><tbody>{''.join(rows_html).replace('div style=','tr><td colspan=2 style=')}</tbody></table></div><div class='card'><table><thead><tr><th>Datum</th><th style='text-align:right'>Tages-Tief</th><th style='text-align:right'>Tages-Hoch</th><th style='text-align:right'>Depotwert</th></tr></thead><tbody>{htrs}</tbody></table></div></body></html>")
+        open("site/depot_statistik.html", "w", encoding="utf-8").write(f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Musterdepot Statistik</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:13.5px;max-width:860px}}.card{{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:14px}}h2{{color:#1e3a8a;margin:0 0 8px 0;font-size:18px}}table{{width:100%;border-collapse:collapse;font-size:12.5px}}th,td{{padding:7px 8px;border-bottom:1px solid #e2e8f0}}th{{background:#f8fafc;text-align:left}}</style></head><body><div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div><div class='card'><h2>Musterdepot &ndash; Statistik ({now_s} Uhr)</h2><div>Aktueller Gesamtwert: <b style='font-size:16px;color:#1e3a8a'>{fmt_eur(total_val)}</b></div></div>{svg_d}<div class='card'><table><thead><tr><th>Position</th><th style='text-align:right'>Wert</th></tr></thead><tbody>{''.join(rows_html).replace('div style=','tr><td colspan=2 style=')}</tbody></table></div><div class='card'><table><thead><tr><th>Datum</th><th style='text-align:right'>Tages-Tief</th><th style='text-align:right'>Tages-Hoch</th><th style='text-align:right'>Depotwert</th></tr></thead><tbody>{htrs}</tbody></table></div></body></html>")
         print(f"DEPOT OK ({len(rows_html)} Positionen, Summe {total_val:.2f} EUR).")
     elif os.path.exists(CACHE_DEPOT):
         inject_depot(open(CACHE_DEPOT, "r", encoding="utf-8").read())
