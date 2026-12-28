@@ -47,6 +47,8 @@ with sync_playwright() as p:
     page = ctx.new_page()
     _xhr = list()
     page.on("response", lambda r: _xhr.append(f"{r.status}:{r.url}") if ("e3dc" in r.url and not any(x in r.url for x in (".js", ".css", ".png", ".svg", ".woff"))) else None)
+    _xhr = list()
+    page.on("response", lambda r: _xhr.append(f"{r.status}:{r.url}") if ("e3dc" in r.url and not any(x in r.url for x in (".js", ".css", ".png", ".svg", ".woff"))) else None)
     page.goto(f"https://{h_web}", wait_until="domcontentloaded", timeout=30000)
 
     page.wait_for_selector("input[type='password']", timeout=20000)
@@ -71,6 +73,15 @@ with sync_playwright() as p:
     page.wait_for_timeout(4000)
     print("E3DC-XHR:", list(dict.fromkeys(_xhr)))
     print("E3DC-DOM:", " | ".join(l.strip() for l in page.inner_text("body").splitlines() if l.strip())[:1200])
+    try:
+        btn_c = page.locator("button:has-text('Alle akzeptieren')")
+        if btn_c.count() > 0:
+            btn_c.first.click()
+        page.wait_for_timeout(6000)
+    except Exception:
+        pass
+    print("E3DC-XHR:", list(dict.fromkeys(_xhr)))
+    print("E3DC-DOM:", " | ".join(l.strip() for l in page.inner_text("body").splitlines() if l.strip())[:2500])
     browser.close()
 
 if not jwt_token:
