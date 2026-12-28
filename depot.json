@@ -3,7 +3,7 @@
   { "name": "VanEck Morningstar Developed Markets Div. Leaders", "isin": "NL0011683594", "symbols": ["TDIV.DE", "TDIV.AS"], "qty": 944, "buy_eur": 48028.31 },
   { "name": "Vanguard FTSE All-World High Dividend Yield", "isin": "IE00B8GKDB10", "symbols": ["VGWD.DE", "VGWD.F"], "qty": 76, "buy_eur": 6187.92 },
   { "name": "Realty Income Corp", "isin": "US7561091049", "symbols": ["RY6.F", "RY6.DE", "O"], "qty": 91, "buy_eur": 5108.10 },
-  { "name": "Global X NASDAQ 100 Covered Call UCITS ETF", "isin": "IE00BM8R0J59", "symbols": ["QYLD.DE", "QYLD.F"], "qty": 2329, "buy_eur": 34962.61 },
-  { "name": "Global X SuperDividend UCITS ETF", "isin": "IE00077FRP95", "symbols": ["SDIV.DE", "SDIV.F"], "qty": 2384, "buy_eur": 20117.02 },
+  { "name": "Global X NASDAQ 100 Covered Call UCITS ETF", "isin": "IE00BM8R0J59", "symbols": ["QYLP.DE", "QYLP.F", "QYLD.L"], "qty": 2329, "buy_eur": 34962.61 },
+  { "name": "Global X SuperDividend UCITS ETF", "isin": "IE00077FRP95", "symbols": ["SDIP.DE", "SDIP.F", "SDIV.L"], "qty": 2384, "buy_eur": 20117.02 },
   { "name": "iShares J.P. Morgan $ EM Bond EUR Hedged", "isin": "IE00B9M6RS56", "symbols": ["IS3C.DE", "IS3C.F"], "qty": 292, "buy_eur": 19937.03 }
 ]
