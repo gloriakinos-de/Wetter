@@ -258,10 +258,24 @@ for sid, cfg in STATIONS.items():
                 kamin_bis = hh
     if min_luft <= 0:
         gefahren.append(f"<b style='color:#1d4ed8'>Luftfrost bis {f1(min_luft)} &deg;C</b>")
-    if max_boe36 >= 50:
+    if max_boe36 >= 45:
         gefahren.append(f"<b style='color:#c2410c'>Starke bis st&uuml;rmische B&ouml;en bis {f1(max_boe36,0)} km/h{boe_wd}</b> (Spitze um {boe_zeit} Uhr)")
     if min_vis < 1.0:
         gefahren.append(f"<b style='color:#475569'>Dichter Nebel / Sichtweite unter {f1(min_vis)} km</b> (Schwerpunkt um {neb_zeit} Uhr)")
+    try:
+        import subprocess
+        _dwd_pat = "Driedorf|Lahn-Dill" if "driedorf" in cfg["name"].lower() else "Bayerisch Gmain|Berchtesgadener"
+        _raw_w = subprocess.check_output(["python3", "dwd_alerts.py", _dwd_pat], timeout=18).decode("utf-8", "ignore")
+        _dwd_list = json.loads(_raw_w) if _raw_w.strip().startswith("[") else list()
+        _seen_h = set()
+        for _w in _dwd_list:
+            _hl = str(_w.get("headline") or _w.get("event") or "").strip()
+            if _hl and _hl not in _seen_h:
+                _seen_h.add(_hl)
+                gefahren.insert(0, f"<b style='color:#b91c1c'>DWD: {html.escape(_hl)}</b>")
+                alerts.insert(0, (1, f"DWD: {html.escape(_hl)}"))
+    except Exception:
+        pass
     s_gef = f"<div style='margin-top:5px'><b>Gefahren-Check (n&auml;chste 36 Std.):</b> {' &bull; '.join(gefahren)}.</div>" if gefahren else "<div style='margin-top:5px'><b>Gefahren-Check (n&auml;chste 36 Std.):</b> Keine besonderen Wettergefahren (kein Frost oder Sturm) in Sicht.</div>"
     s_kamin = f"<div style='margin-top:4px;color:#7c2d12'><b>Kaminzug-Check:</b> Lockfeuer im Edelstahlschornstein empfohlen ({kamin_von} &ndash; {kamin_bis} Uhr, {kamin_grund}).</div>" if kamin_von else ""
     pv_box = ""
