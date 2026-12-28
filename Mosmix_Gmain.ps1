@@ -1,4 +1,4 @@
-$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991.kmz")
+﻿$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991.kmz")
 $pvKwp=0; $pvBatt=0
 try {
  $ErrorActionPreference='Stop'
@@ -235,10 +235,26 @@ try {
    }
    if($maxGlatt -ge 25){$gefahren+="<b style='color:#b91c1c'>Glätte-/Glatteisgefahr (bis $maxGlatt %)</b> zwischen $glattVon und $glattBis Uhr"}
    if($minLuft -le 0){$gefahren+="<b style='color:#1d4ed8'>Luftfrost bis $(F $minLuft) &deg;C</b> (am Erdboden bis $(F $minBoden) &deg;C)"}elseif($minBoden -le 0){$gefahren+="<b style='color:#1d4ed8'>Bodenfrost bis $(F $minBoden) &deg;C</b>"}
-   if($maxBoe36 -ge 50){$gefahren+="<b style='color:#c2410c'>Starke bis stürmische Böen bis $(F $maxBoe36) km/h$boeWd36</b> (Spitze um $boeZeit Uhr)"}
+   if($maxBoe36 -ge 45){$gefahren+="<b style='color:#c2410c'>Starke bis stürmische Böen bis $(F $maxBoe36) km/h$boeWd36</b> (Spitze um $boeZeit Uhr)"}
    if($maxGew -ge 20){$gefahren+="<b style='color:#b45309'>Gewitterrisiko bis $maxGew %</b> (Schwerpunkt um $gewZeit Uhr)"}
    if($maxNeb -ge 30){$gefahren+="<b style='color:#475569'>Nebelgefahr bis $maxNeb %</b> (Schwerpunkt um $nebZeit Uhr)"}
-   $sGef=if($gefahren.Count -gt 0){"<b>Gefahren-Check (nächste 36 Std.):</b> " + ($gefahren -join ' &bull; ') + "."}else{"<b>Gefahren-Check (nächste 36 Std.):</b> Keine besonderen Wettergefahren (kein Frost, Sturm oder Glatteis) in Sicht."}
+   try {
+      $dwdPat = if($id -eq 'P991'){'Driedorf|Lahn-Dill'}else{'Bayerisch Gmain|Berchtesgadener'}
+      $rawW = python3 dwd_alerts.py $dwdPat 2>$null
+      if($rawW -and $rawW.Trim().StartsWith('[')){
+        $wArr = $rawW | ConvertFrom-Json
+        $seenW = @{}
+        foreach($wIt in $wArr){
+          $hl = if($wIt.headline){$wIt.headline.Trim()}elseif($wIt.event){$wIt.event.Trim()}else{''}
+          if($hl -and !$seenW.ContainsKey($hl)){
+            $seenW[$hl] = $true
+            $hlEsc = [System.Net.WebUtility]::HtmlEncode($hl)
+            $gefahren = @("<b style='color:#b91c1c'>DWD: $hlEsc</b>") + $gefahren
+          }
+        }
+      }
+    } catch {}
+    $sGef=if($gefahren.Count -gt 0){"<b>Gefahren-Check (nächste 36 Std.):</b> " + ($gefahren -join ' &bull; ') + "."}else{"<b>Gefahren-Check (nächste 36 Std.):</b> Keine besonderen Wettergefahren (kein Frost, Sturm oder Glatteis) in Sicht."}
    $sPv=''
    if($pvKwp -gt 0){
     $pvHeute=[math]::Round($days[$k0].Pv,1); $pvMorgen=[math]::Round($days[$k1].Pv,1); $batPct=[math]::Min(100,[math]::Round(($pvMorgen/$pvBatt)*100,0))
