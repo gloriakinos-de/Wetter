@@ -45,10 +45,6 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     ctx = browser.new_context(locale="de-DE")
     page = ctx.new_page()
-    _xhr = list()
-    page.on("response", lambda r: _xhr.append(f"{r.status}:{r.url}") if ("e3dc" in r.url and not any(x in r.url for x in (".js", ".css", ".png", ".svg", ".woff"))) else None)
-    _xhr = list()
-    page.on("response", lambda r: _xhr.append(f"{r.status}:{r.url}") if ("e3dc" in r.url and not any(x in r.url for x in (".js", ".css", ".png", ".svg", ".woff"))) else None)
     page.goto(f"https://{h_web}", wait_until="domcontentloaded", timeout=30000)
 
     page.wait_for_selector("input[type='password']", timeout=20000)
@@ -71,17 +67,6 @@ with sync_playwright() as p:
     except Exception:
         pass
     page.wait_for_timeout(4000)
-    print("E3DC-XHR:", list(dict.fromkeys(_xhr)))
-    print("E3DC-DOM:", " | ".join(l.strip() for l in page.inner_text("body").splitlines() if l.strip())[:1200])
-    try:
-        btn_c = page.locator("button:has-text('Alle akzeptieren')")
-        if btn_c.count() > 0:
-            btn_c.first.click()
-        page.wait_for_timeout(6000)
-    except Exception:
-        pass
-    print("E3DC-XHR:", list(dict.fromkeys(_xhr)))
-    print("E3DC-DOM:", " | ".join(l.strip() for l in page.inner_text("body").splitlines() if l.strip())[:2500])
     browser.close()
 
 if not jwt_token:
@@ -94,12 +79,13 @@ def get_e3dc(ep):
         return json.loads(r.read().decode("utf-8"))
 
 status = get_e3dc(f"https://{h_api}/storages/{SERIAL}/status")
-for _ep in (f"https://{h_api}/storages/{SERIAL}", f"https://{h_api}/storages/{SERIAL}/energy?from={today_k}&to={today_k}&period=day", f"https://{h_api}/storages/{SERIAL}/history?from={today_k}T00:00:00&to={today_k}T23:59:59"):
-    try:
-        _res = get_e3dc(_ep)
-        print("E3DC-ENERGY-API:", _ep.split(SERIAL)[-1], json.dumps(_res)[:400])
-    except Exception as _ex_ep:
-        print("E3DC-ENERGY-API-ERR:", _ep.split(SERIAL)[-1], _ex_ep)
+_t0 = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+_t1 = _t0 + 86400000 - 1
+try:
+    _diff_today = get_e3dc(f"https://{h_api}/storages/{SERIAL}/history-values/difference?from={_t0}&to={_t1}&approach=true")
+    print("E3DC-DIFF-TODAY:", json.dumps(_diff_today))
+except Exception as _ex_df:
+    print("E3DC-DIFF-ERR:", _ex_df)
 
 soc = status.get("SOC")
 dc_pv = float(status["POWER_PV"]) if status.get("POWER_PV") is not None else sum(float(status.get(k, 0) or 0) for k in ("POWER_PV_S1", "POWER_PV_S2", "POWER_PV_S3"))
