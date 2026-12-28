@@ -14,6 +14,18 @@ def inject_vera(h):
         idx = idx.replace("<!-- /NUKI_BOX -->", "<!-- /NUKI_BOX -->\n      " + h, 1)
     elif "<h2>Driedorf</h2>" in idx:
         idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      " + h, 1)
+    idx = re.sub(r"<span id='fastHomeWrap'.*?</span>\s*<!-- /FAST_HOME -->", "", idx, flags=re.S)
+    fast_btn = (
+        "<span id='fastHomeWrap'>"
+        "<button id='btnFastHome' onclick='runFastHome()' style='background:#0f766e;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px'>&#8635; RIKA / Nuki / Vera (20 Sek.)</button>"
+        "<span id='msgFastHome' style='font-size:11.5px;font-weight:600;color:#0f766e;margin-left:6px'></span>"
+        "<script>async function runFastHome(){const pat=localStorage.getItem('gh_wetter_pat')||'';const m=document.getElementById('msgFastHome'),b=document.getElementById('btnFastHome');if(!pat){m.style.color='#b91c1c';m.textContent='Token fehlt (unter Steuern speichern)';return;}const u=location.hostname.split('.').shift(),rp=location.pathname.split('/').filter(Boolean).shift()||'Wetter',url=location.protocol+'//'+['api','github','com'].join('.')+['','repos',u,rp,'actions','workflows','refresh_home.yml','dispatches'].join('/');b.disabled=true;try{const r=await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});if(r.status===204){let s=22;m.style.color='#0f766e';m.textContent='Aktualisiert... Neu laden in '+s+'s';const iv=setInterval(()=>{s--;if(s<=0){clearInterval(iv);location.reload();}else{m.textContent='Aktualisiert... Neu laden in '+s+'s';}},1000);}else{m.style.color='#b91c1c';m.textContent='Fehler '+r.status;b.disabled=false;}}catch(e){m.style.color='#b91c1c';m.textContent='Fehler';b.disabled=false;}}</script>"
+        "</span><!-- /FAST_HOME -->"
+    )
+    if "Netatmo &amp; E3DC</button>" in idx:
+        idx = idx.replace("Netatmo &amp; E3DC</button>", "Netatmo &amp; E3DC</button>\n      " + fast_btn, 1)
+    elif "Netatmo & E3DC</button>" in idx:
+        idx = idx.replace("Netatmo & E3DC</button>", "Netatmo & E3DC</button>\n      " + fast_btn, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx)
 
 badge = ""
