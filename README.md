@@ -20,7 +20,12 @@ Vollautomatisches Wetter-, Energie- und Smart-Home-Cockpit auf GitHub Pages mit 
   * StÃ¼ndlich aktualisierte Grafiken (`mosmix_s_*.html`) sowie kompakte, grafikfreie **48h-Textberichte** (`text_*.html`)
 * **16-Tage-Trendvergleich (`langfrist_Driedorf.ps1`, `Langfrist_Gmain.ps1`, `mosmix_12d.py`):**
   * Modellvergleich zwischen **NOAA GFS (16d)**, **ECMWF IFS (15d)**, **ECMWF AIFS KI (15d)** und **DWD MOSMIX (bis 12d, Violett)**
-* **Nuki TÃ¼rschlÃ¶sser (`nuki_sync.py`, `nuki_set.py`, `nuki_steuerung.html`):**
+* **Musterdepot (`depot.json`, `depot_sync.py`, `depot_statistik.html`):**
+  * Aktueller Gesamtwert &amp; Tagesver&auml;nderung in EUR oberhalb von Driedorf sowie eigene Statistikseite (`depot_statistik.html`)
+  * Positionen &amp; St&uuml;ckzahlen sind jederzeit direkt auf GitHub in `depot.json` editierbar
+* **Vera Edge Z-Wave (`vera_sync.py`, `vera_scene.py`, `vera_steuerung.html`):**
+  * Garagentor-Status (`Geschlossen` / `Offen`) unter Driedorf &amp; Szenen-Ausl&ouml;sung (*Garage &ouml;ffnen / schlie&szlig;en*)
+* **Nuki T&uuml;rschl&ouml;sser (`nuki_sync.py`, `nuki_set.py`, `nuki_steuerung.html`):**
   * StÃ¼ndliche Status- & Batterieanzeige (%) fÃ¼r **Oben** & **Unten** (Driedorf) sowie **Gmain** (Bayerisch Gmain)
   * Steuerung fÃ¼r Driedorf (**AbschlieÃŸen**, **AufschlieÃŸen**, **TÃ¼r Ã¶ffnen**) Ã¼ber den lokalen GerÃ¤te-Token
 * **RIKA Firenet PelletÃ¶fen Driedorf (`rika_sync.py`, `rika_set.py`):**
@@ -45,6 +50,8 @@ Vollautomatisches Wetter-, Energie- und Smart-Home-Cockpit auf GitHub Pages mit 
 | **`update.yml`** | **Wetter Update** | `25 4,7,10,13,16,19,22 * * *` | **05:25, 08:25, 11:25, 14:25, 17:25, 20:25, 23:25 Uhr** (alle 3 Std.) | DWD MOSMIX Detail & Kompakt (inkl. Warnungen), 16d-Trend (+12d MOSMIX), 04h/10h-RÃ¼ckblicke, Startseite, Netatmo & Pages-Deploy |
 | **`update_hourly.yml`** | **Wetter Stuendlich** | `15 * * * *` | **Jede Stunde um :15** (00:15 â€“ 23:15 Uhr) | StÃ¼ndliches `MOSMIX_S`, 48h-Textberichte, **DWD-Warnmail-PrÃ¼fung (`dwd_mail.py`)**, Startseite, Netatmo & Pages-Deploy |
 | **`update_netatmo.yml`** | **Netatmo & E3DC Live** | `*/15 * * * *` | **Alle 15 Minuten** (`:00`, `:15`, `:30`, `:45`) | Live-Abruf fÃ¼r **Netatmo**, **E3/DC S10**, **FRITZ!Box Gmain**, **OBI Energy Tracker** und **RIKA PelletÃ¶fen** + Pages-Deploy |
+| **`refresh_home.yml`** | **RIKA, Nuki &amp; Vera Schnell-Update** | *Manuell / Cockpit-Button* | Bei Klick auf **&#8635; RIKA / Nuki / Vera** | Aktualisiert gezielt &Ouml;fen, Schl&ouml;sser &amp; Garage |
+| **`run_vera_scene.yml`** | **Vera Edge Szene starten** | *Manuell / Cockpit-Button* | Bei Klick auf **Szenen** (`vera_steuerung.html`) | L&ouml;st Garagen-Szenen in Driedorf aus |
 | **`set_nuki.yml`** | **Nuki Driedorf steuern** | *Manuell / Cockpit-Button* | Bei Klick auf **Steuern** (`nuki_steuerung.html`) | SchlieÃŸt oder Ã¶ffnet **Oben** / **Unten** in Driedorf |
 | **`set_rika.yml`** | **RIKA Ofen steuern** | *Manuell / Cockpit-Button* | Bei Klick auf **Steuern** (`rika_steuerung.html`) | Setzt Heizleistung (30â€“100 %) oder Ein/Aus fÃ¼r *Como* / *mein Ofen* und aktualisiert sofort das Cockpit |
 | **`set_thermostat.yml`** | **Heizung Sollwert setzen** | *Manuell / Cockpit-Button* | Bei Klick auf **Sollwert Ã¤ndern** (Driedorf) | Stellt Soll-Temperatur oder Zeitplan fÃ¼r Netatmo-Thermostate ein |
@@ -57,10 +64,16 @@ Vollautomatisches Wetter-, Energie- und Smart-Home-Cockpit auf GitHub Pages mit 
 * **Zugriffsschutz:** `SITE_PASS`
 * **Netatmo:** `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN`
 * **E3/DC S10:** `E3DC_USER`, `E3DC_PASS`, `E3DC_SERIAL`
-* **Nuki TÃ¼rschlÃ¶sser (`nuki_sync.py`, `nuki_set.py`, `nuki_steuerung.html`):**
+* **Musterdepot (`depot.json`, `depot_sync.py`, `depot_statistik.html`):**
+  * Aktueller Gesamtwert &amp; Tagesver&auml;nderung in EUR oberhalb von Driedorf sowie eigene Statistikseite (`depot_statistik.html`)
+  * Positionen &amp; St&uuml;ckzahlen sind jederzeit direkt auf GitHub in `depot.json` editierbar
+* **Vera Edge Z-Wave (`vera_sync.py`, `vera_scene.py`, `vera_steuerung.html`):**
+  * Garagentor-Status (`Geschlossen` / `Offen`) unter Driedorf &amp; Szenen-Ausl&ouml;sung (*Garage &ouml;ffnen / schlie&szlig;en*)
+* **Nuki T&uuml;rschl&ouml;sser (`nuki_sync.py`, `nuki_set.py`, `nuki_steuerung.html`):**
   * StÃ¼ndliche Status- & Batterieanzeige (%) fÃ¼r **Oben** & **Unten** (Driedorf) sowie **Gmain** (Bayerisch Gmain)
   * Steuerung fÃ¼r Driedorf (**AbschlieÃŸen**, **AufschlieÃŸen**, **TÃ¼r Ã¶ffnen**) Ã¼ber den lokalen GerÃ¤te-Token
 * **RIKA Firenet:** `RIKA_EMAIL`, `RIKA_PASSWORD`
 * **Nuki Web API:** `NUKI_API_TOKEN`
+* **Vera Edge (lokal / MyFRITZ!):** `VERA_URL`
 * **FRITZ!Box & OBI (Gmain):** `FB_GMAIN_URL`, `FB_GMAIN_USER`, `FB_GMAIN_PASS`, `OBI_REFRESH_TOKEN`
 * **DWD-Warnmail (Gmail SMTP):** `SMTP_HOST` (`https://gmail.com`), `SMTP_PORT` (`587`), `SMTP_USER`, `SMTP_PASS` (Google App-Passwort), `MAIL_TO`
