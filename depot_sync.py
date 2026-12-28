@@ -90,7 +90,7 @@ try:
             "<div class='depot-box' style='background:#f8fafc;border:1px solid #94a3b8;border-left:5px solid #1e3a8a;border-radius:7px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:#0f172a'>"
             f"<div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px'>"
             f"<span><b>Musterdepot:</b> <b style='font-size:15px;color:#1e3a8a'>{fmt_eur(total_val)}</b> "
-            f"<span style='font-size:12px;color:{c_day};font-weight:700'>({'+' if day_diff >= 0 else ''}{fmt_eur(day_diff)} / {'+' if day_pct >= 0 else ''}{day_pct:.2f} % heute)</span> "
+            f" "
             f"</span>"
             f"<span style='display:flex;align-items:center;gap:8px'><span style='font-size:11px;color:#64748b'>Stand: {now_s} Uhr</span><a href='depot_statistik.html' style='background:#1e3a8a;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Statistik</a></span>"
             f"</div>"
