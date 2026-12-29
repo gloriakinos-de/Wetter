@@ -41,7 +41,7 @@ jobs:
 
       - name: Neolink fuer Reolink 4G bereitstellen
         run: |
-          URL=$(curl -s https://github.com | grep -oE 'https://[^"]+x86_64-unknown-linux-gnu[^"]*' | head -n1)
+          URL=$(curl -s https://api.github.com/repos/thirtythreeforty/neolink/releases/latest | grep -oE 'https://[^"]+x86_64-unknown-linux-gnu[^"]*' | head -n1)
           if [ -n "$URL" ]; then
             curl -sL "$URL" -o /tmp/neolink_pkg
             if file /tmp/neolink_pkg | grep -qi zip; then
