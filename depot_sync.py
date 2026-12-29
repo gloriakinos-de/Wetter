@@ -109,7 +109,7 @@ try:
         for ko in list(sorted(hd.keys()))[:-30]: hd.pop(ko, None)
         json.dump(hd, open("site/.depot_hist.json", "w", encoding="utf-8"))
         d_keys = sorted(hd.keys())
-        c_pts = [(datetime.strptime(k, "%Y-%m-%d").strftime("%d.%m."), float(hd[k]["val"])) for k in d_keys] if len(d_keys) >= 2 else [(p[0], float(p[1])) for p in pts_t]
+        c_pts = [(f"{datetime.strptime(k, '%Y-%m-%d').strftime('%d.%m.')} {p[0]}", float(p[1])) for k in d_keys for p in (hd[k].get("pts") or [["", hd[k]["val"]]])]
         svg_d = ""
         if len(c_pts) >= 2:
             W_d, H_d, L_d, R_d, T_d, B_d = 820, 210, 78, 22, 18, 30
