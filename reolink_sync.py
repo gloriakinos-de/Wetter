@@ -79,7 +79,7 @@ def run_mini_mqtt(stop_evt):
 
 try:
     cams = json.loads(raw_cams)
-    toml_lines = ['[mqtt]', 'broker = "127.0.0.1"', 'port = 1883', '']
+    toml_lines = ['[mqtt]', 'enable = true', 'broker_addr = "127.0.0.1:1883"', '']', 'broker = "127.0.0.1"', 'port = 1883', '']
     cam_names = []
     for c in cams:
         nm = str(c.get("name") or "4G Kamera").strip()
@@ -101,7 +101,7 @@ try:
 
     neo_bin = "/tmp/neolink" if os.path.exists("/tmp/neolink") else "neolink"
     env = os.environ.copy()
-    env["RUST_LOG"] = "info"
+    env["RUST_LOG"] = "neolink=trace,yaserde=debug"
     proc = subprocess.Popen(
         [neo_bin, "rtsp", "--config", cfg_path],
         stdout=subprocess.PIPE,
@@ -109,7 +109,7 @@ try:
         text=True,
         env=env
     )
-    time.sleep(15)
+    time.sleep(22)
     proc.terminate()
     try:
         out, _ = proc.communicate(timeout=3)
@@ -118,7 +118,7 @@ try:
         out, _ = proc.communicate()
     stop_evt.set()
 
-    print("NEOLINK-MQTT:", [(t, p[:120]) for t, p in mqtt_msgs[:15]])
+    print("NEOLINK-MQTT:", [(t, p[:120]) for t, p in mqtt_msgs[:15]]); print("NEOLINK-BAT-LINES:", [l.strip() for l in (out or "").splitlines() if "battery" in l.lower() or "mqtt" in l.lower() or "error" in l.lower()][:15])
 
     bat_map = {}
     for topic, payload in mqtt_msgs:
