@@ -111,7 +111,7 @@ try:
         json.dump(hk, open(hk_f, "w", encoding="utf-8"))
 
         d_keys = sorted(hk.keys())
-        c_pts = [(datetime.strptime(k, "%Y-%m-%d").strftime("%d.%m."), float(hk[k]["max"])) for k in d_keys] if len(d_keys) >= 2 else [(p[0], float(p[1])) for p in pts]
+        c_pts = [(f"{datetime.strptime(k, '%Y-%m-%d').strftime('%d.%m.')} {p[0]}", float(p[1])) for k in d_keys for p in (hk[k].get("pts") or [["", hk[k]["val"]]])]
         svg_k = ""
         if len(c_pts) >= 2:
             W_k, H_k, L_k, R_k, T_k, B_k = 820, 210, 62, 22, 18, 30
