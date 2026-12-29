@@ -210,14 +210,35 @@ for dev in devices:
         m_pr = _gm("", "max", "Pressure")
         m_rn = _gm(f"&module_id={urllib.parse.quote(rain_id)}", "30min", "sum_rain") if rain_id else {}
         m_wn = _gm(f"&module_id={urllib.parse.quote(wind_id)}", "max", "GustStrength") if wind_id else {}
-        all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
-        for k in all_k:
-            hh = datetime.fromtimestamp(int(k), TZ).strftime("%H:%M")
-            tv = m_to.get(k, [None, None])
-            pv = m_pr.get(k, [None])
-            rv = m_rn.get(k, [None])
-            wv = m_wn.get(k, [None])
-            day_full.append((hh, tv[0], tv[1], pv[0], rv[0], wv[0]))
+        slots = {}
+        for k, v in m_to.items():
+            s = (int(k) // 300) * 300
+            d_s = slots.setdefault(s, [None, None, None, 0.0, None])
+            if v and len(v) >= 1 and v[0] is not None: d_s[0] = v[0]
+            if v and len(v) >= 2 and v[1] is not None: d_s[1] = v[1]
+        for k, v in m_pr.items():
+            s = (int(k) // 300) * 300
+            d_s = slots.setdefault(s, [None, None, None, 0.0, None])
+            if v and len(v) >= 1 and v[0] is not None: d_s[2] = v[0]
+        for k, v in m_rn.items():
+            s = (int(k) // 300) * 300
+            d_s = slots.setdefault(s, [None, None, None, 0.0, None])
+            if v and len(v) >= 1 and v[0] is not None: d_s[3] = round(d_s[3] + float(v[0]), 2)
+        for k, v in m_wn.items():
+            s = (int(k) // 300) * 300
+            d_s = slots.setdefault(s, [None, None, None, 0.0, None])
+            if v and len(v) >= 1 and v[0] is not None: d_s[4] = max(float(d_s[4] or 0.0), float(v[0]))
+        last_t, last_h, last_p = None, None, None
+        for s in sorted(slots.keys()):
+            d_s = slots[s]
+            if d_s[0] is not None: last_t = d_s[0]
+            else: d_s[0] = last_t
+            if d_s[1] is not None: last_h = d_s[1]
+            else: d_s[1] = last_h
+            if d_s[2] is not None: last_p = d_s[2]
+            else: d_s[2] = last_p
+            hh = datetime.fromtimestamp(s, TZ).strftime("%H:%M")
+            day_full.append((hh, d_s[0], d_s[1], d_s[2], d_s[3], d_s[4]))
     else:
         g_cache_r = "site/.gmain_hist.json"
         if os.path.exists(g_cache_r):
@@ -244,7 +265,7 @@ for dev in devices:
                     day_full = _dc.get("pts", [])
             except Exception: pass
     if len(day_full) >= 2:
-        W_c, H_c, L_c, R_c, T_c, B_c = 1260, 360, 82, 76, 24, 36
+        W_c, H_c, L_c, R_c, T_c, B_c = 1260, 424, 88, 82, 24, 36
         pw_c = W_c - L_c - R_c
         h1_c, gap_c, h2_c = 200, 28, 148
         y1_c, y2_c = T_c, T_c + h1_c + gap_c
@@ -267,7 +288,7 @@ for dev in devices:
 
         hmin_c = max(0, min(80, int((min([float(x[2]) for x in day_full if x[2] is not None] + [70.0]) - 5) // 10) * 10)); p_temp, p_hum, p_press, p_gust, bars_r, lbls_c, tips_c = [], [], [], [], [], [], []
         n_pts = len(day_full)
-        bw_c = max(1.8, (pw_c / max(1, n_pts)) * 0.65)
+        bw_c = max(8.0, (pw_c / max(1, n_pts)) * 1.4)
         step_l = max(1, n_pts // 5)
 
         for idx_p, (hh, tv, hv, pv, rv, wv) in enumerate(day_full):
