@@ -29,7 +29,6 @@ jobs:
       NUKI_API_TOKEN: ${{ secrets.NUKI_API_TOKEN }}
       VERA_URL: ${{ secrets.VERA_URL }}
       RING_TOKEN: ${{ secrets.RING_TOKEN }}
-      REOLINK_CAMS: ${{ secrets.REOLINK_CAMS }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,8 +40,6 @@ jobs:
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
 
-      - name: Reolink-AIO bereitstellen
-        run: pip install --quiet reolink-aio
       - name: Wetterdaten abrufen und HTML bauen
         shell: pwsh
         run: |
@@ -83,7 +80,6 @@ jobs:
           python3 depot_sync.py
           python3 kerbl_sync.py
           python3 ring_sync.py
-          python3 reolink_sync.py
 
       - name: Alle Seiten im Cache sichern
         uses: actions/cache/save@v4
