@@ -201,7 +201,7 @@ for dev in devices:
             did = urllib.parse.quote(dev["_id"])
             m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=max&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
             m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=max&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
-            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=max&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
+            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=30min&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
             m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=max&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
 
             all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
