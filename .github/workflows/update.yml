@@ -26,6 +26,7 @@ jobs:
       RIKA_EMAIL: ${{ secrets.RIKA_EMAIL }}
       RIKA_PASSWORD: ${{ secrets.RIKA_PASSWORD }}
       NUKI_TOKEN: ${{ secrets.NUKI_TOKEN }}
+      NUKI_API_TOKEN: ${{ secrets.NUKI_API_TOKEN }}
       VERA_URL: ${{ secrets.VERA_URL }}
       RING_TOKEN: ${{ secrets.RING_TOKEN }}
       REOLINK_CAMS: ${{ secrets.REOLINK_CAMS }}
