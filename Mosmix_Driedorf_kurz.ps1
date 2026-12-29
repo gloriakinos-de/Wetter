@@ -1,4 +1,4 @@
-$id='P991'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_L409_k.kmz")
+$id='L409'; $name='Driedorf (Kurz)'; $out='site/mosmix_driedorf_kurz.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_L409_k.kmz")
 $pvKwp=13.75; $pvBatt=18.0
 try {
  $ErrorActionPreference='Stop'
@@ -63,27 +63,25 @@ try {
    $radKj=At 'Rad1h' $i ''
    if($null -ne $radKj -and $radKj -gt 0){
     $ghiW = $radKj / 3.6
-     $doy = $dt.DayOfYear; $hMid = ($dt.Hour - 0.5)
-     if($hMid -lt 0){$hMid+=24}
-     $decl = 23.44 * [math]::Sin((2*[math]::PI/365)*($doy - 81)) * [math]::PI / 180
-     $ha = ($hMid - 12.0) * 15.0 * [math]::PI / 180
-     $sinEl = [math]::Sin($latRad)*[math]::Sin($decl) + [math]::Cos($latRad)*[math]::Cos($decl)*[math]::Cos($ha)
-     $sa = [math]::Max(0.05, $sinEl)
-     $el = [math]::Asin($sa)
-     $cosInc = [math]::Sin($el)*[math]::Cos($tiltRad) + [math]::Cos($el)*[math]::Sin($tiltRad)*[math]::Cos($ha)
-     $ratio = [math]::Max(0.2, [math]::Min(3.2, ($cosInc / [math]::Max(0.08, $sa))))
-     $kt = [math]::Max(0.0, [math]::Min(1.2, ($ghiW / [math]::Max(30.0, (1050.0 * $sa)))))
-     $ds = if($kt -le 0.22){1.0}elseif($kt -lt 0.80){1.0 - 0.85*(($kt - 0.22)/0.58)}else{0.15}
-     $rr = (Fb @('RR1c','RR3c') $i '').V
-     $wmPv = (Fb @('wwM','wwM6','wwMh') $i 'I').V; $wwPv = At 'ww' $i 'I'
-     $isFogPv = (($null -ne $wmPv -and $wmPv -ge 30) -or ($null -ne $wwPv -and $wwPv -ge 40 -and $wwPv -le 49))
-     $diffFak = if($rr -gt 0.1){1.25}elseif($isFogPv){1.85}else{1.55}
-     $gtiW = $ghiW * ((1.0 - $ds)*$ratio + $ds*$diffFak)
-     $tMod = if($null -ne $t2){$t2 + ($gtiW/800.0)*22.0}else{10.0}
-     $tempFak = [math]::Max(0.75, [math]::Min(1.08, (1.0 - 0.0038 * ($tMod - 25.0))))
-     $snowFak = if($schneeDeck -ge 3.0){0.25}elseif($schneeDeck -gt 0.5){0.60}else{1.0}
-     $kw = [math]::Round([math]::Min($pvKwp, ($pvKwp * ($gtiW/1000.0) * 0.82 * $tempFak * $snowFak)), 2)
-     $pvH[$i] = $kw
+    $doy = $dt.DayOfYear; $hMid = ($dt.Hour - 0.5)
+    if($hMid -lt 0){$hMid+=24}
+    $decl = 23.44 * [math]::Sin((2*[math]::PI/365)*($doy - 81)) * [math]::PI / 180
+    $ha = ($hMid - 12.0) * 15.0 * [math]::PI / 180
+    $sinEl = [math]::Sin($latRad)*[math]::Sin($decl) + [math]::Cos($latRad)*[math]::Cos($decl)*[math]::Cos($ha)
+    $el = [math]::Asin([math]::Max(0.05,$sinEl))
+    $cosInc = [math]::Sin($el)*[math]::Cos($tiltRad) + [math]::Cos($el)*[math]::Sin($tiltRad)*[math]::Cos($ha)
+    $ratio = [math]::Min(3.15,[math]::Max(0.85,($cosInc / [math]::Max(0.12,[math]::Sin($el)))))
+    $wo = At 'N' $i 'I'; $rr = (Fb @('RR1c','RR3c') $i '').V
+    $wmPv = (Fb @('wwM','wwM6','wwMh') $i 'I').V; $wwPv = At 'ww' $i 'I'
+    $isFogPv = (($null -ne $wmPv -and $wmPv -ge 30) -or ($null -ne $wwPv -and $wwPv -ge 40 -and $wwPv -le 49))
+    $diffAnteil = if($null -ne $wo){[math]::Min(0.82,[math]::Max(0.10,[math]::Pow(($wo/100.0),1.60)))}else{0.45}
+    $diffFak = if($rr -gt 0.1){1.25}elseif($isFogPv){1.85}else{1.55}
+    $gtiW = $ghiW * ((1 - $diffAnteil)*$ratio + $diffAnteil*$diffFak)
+    $tMod = if($null -ne $t2){$t2 + ($gtiW/800.0)*25.0}else{15.0}
+    $tempFak = [math]::Min(1.10, (1.0 - 0.0038 * ($tMod - 25.0)))
+    $snowFak = if($schneeDeck -ge 3.0){0.15}elseif($schneeDeck -gt 0.5){0.55}else{1.0}
+    $kw = [math]::Round([math]::Min($pvKwp, ($pvKwp * ($gtiW/1000.0) * 0.82 * $tempFak * $snowFak)), 2)
+    $pvH[$i] = $kw
     if($days.Contains($k)){$days[$k].Pv += $kw}
    }
   }
