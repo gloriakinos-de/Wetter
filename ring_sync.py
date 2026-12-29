@@ -75,8 +75,7 @@ try:
     for k in ("doorbots", "authorized_doorbots", "stickup_cams"):
         for d in devs.get(k) or []:
             name = str(d.get("description") or "Ring Kamera").strip()
-            print("RING-DEV:", name);
-            if not any(w in name.lower() for w in ("oben", "unten", "haust", "klingel", "eingang")):
+            if not any(w in name.lower() for w in ("0ben", "oben", "unten")):
                 continue
             bat = d.get("battery_life")
             bat2 = d.get("battery_life_2")
