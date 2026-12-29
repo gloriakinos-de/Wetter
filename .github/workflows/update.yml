@@ -41,13 +41,6 @@ jobs:
           key: wetter-site-cache-${{ github.run_id }}
           restore-keys: wetter-site-cache-
 
-      - name: Neolink fuer Reolink 4G bereitstellen
-        run: |
-          curl -sL "https://github.com/thirtythreeforty/neolink/releases/download/v0.4.0/release-ubuntu-20.04.zip" -o /tmp/neolink_pkg
-          unzip -qo /tmp/neolink_pkg -d /tmp/neo_dir && find /tmp/neo_dir -type f -name neolink -exec cp {} /tmp/neolink \;
-          chmod +x /tmp/neolink
-          sudo apt-get update -qq && sudo apt-get install -y -qq libgstrtspserver-1.0-0
-          /tmp/neolink --version
       - name: Wetterdaten abrufen und HTML bauen
         shell: pwsh
         run: |
