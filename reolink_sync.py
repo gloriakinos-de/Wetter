@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Europe/Berlin")
 os.makedirs("site", exist_ok=True)
 BOX_CACHE = "site/.reolink_box.html"
+HIST_CACHE = "site/.reolink_hist.json"
 
 def inject_reolink(h):
     if not h or not os.path.exists("site/index.html"):
@@ -26,6 +27,7 @@ if not raw_cams:
 
 try:
     cams = json.loads(raw_cams)
+    hist = json.load(open(HIST_CACHE, "r", encoding="utf-8")) if os.path.exists(HIST_CACHE) else {}
     toml_lines = []
     cam_names = []
     for c in cams:
@@ -63,35 +65,48 @@ try:
         proc.wait(timeout=3)
 
     out = open(log_path, "r", encoding="utf-8", errors="ignore").read() if os.path.exists(log_path) else ""
-    xml_hits = [l.strip() for l in out.splitlines() if any(k in l.lower() for k in ("battery", "charge", "startelement", "characters", "connected", "error"))]
-    print("NEOLINK-XML:", " | ".join(xml_hits[:25]))
+    now_s = datetime.now(TZ).strftime("%d.%m. %H:%M")
 
-    bat_map = {}
     cur_cam = None
+    in_bat_tag = False
     for line in out.splitlines():
         for nm in cam_names:
             if nm in line:
                 cur_cam = nm
+        if re.search(r'StartElement\((?:battery(?:Percent|_level)?|charge)\b', line, re.I):
+            in_bat_tag = True
+            continue
+        if in_bat_tag:
+            m_c = re.search(r'Characters\((\d{1,3})\)', line)
+            if m_c and cur_cam:
+                val = int(m_c.group(1))
+                if 0 <= val <= 100:
+                    hist[cur_cam] = {"bat": val, "ts": now_s}
+            in_bat_tag = False
         m_b = re.search(r'(?:battery(?:Percent|_level)?|charge)[^0-9]{0,12}(\d{1,3})\b', line, re.I)
         if m_b and cur_cam:
             val = int(m_b.group(1))
             if 0 <= val <= 100:
-                bat_map[cur_cam] = val
+                hist[cur_cam] = {"bat": val, "ts": now_s}
+
+    json.dump(hist, open(HIST_CACHE, "w", encoding="utf-8"))
 
     parts = []
     for nm in cam_names:
-        if nm in bat_map:
-            b_val = bat_map[nm]
+        if nm in hist:
+            b_val = int(hist[nm]["bat"])
+            b_ts = hist[nm].get("ts", "")
             if b_val >= 40:
                 bg, col = "#dcfce7", "#15803d"
             elif b_val >= 20:
                 bg, col = "#fef3c7", "#b45309"
             else:
                 bg, col = "#fee2e2", "#b91c1c"
-            parts.append(f"<b>{nm}:</b> <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{col};font-weight:700'>{b_val} %</span>")
+            parts.append(f"<b>{nm}:</b> <span style='padding:1px 6px;border-radius:4px;background:{bg};color:{col};font-weight:700'>{b_val} %</span> <span style='font-size:11px;color:#64748b'>({b_ts})</span>")
+        else:
+            parts.append(f"<b>{nm}:</b> <span style='padding:1px 6px;border-radius:4px;background:#e2e8f0;color:#475569;font-weight:600'>Schlafmodus</span>")
 
     if parts:
-        now_s = datetime.now(TZ).strftime("%d.%m. %H:%M")
         box = (
             "<div class='reolink-box' style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#0f172a;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px'>"
             f"<span><b>Reolink 4G</b> &bull; {' &nbsp;|&nbsp; '.join(parts)}</span>"
@@ -100,9 +115,7 @@ try:
         )
         open(BOX_CACHE, "w", encoding="utf-8").write(box)
         inject_reolink(box)
-        print("REOLINK OK:", len(parts), "Kameras")
-    elif os.path.exists(BOX_CACHE):
-        inject_reolink(open(BOX_CACHE, "r", encoding="utf-8").read())
+        print("REOLINK OK:", len(parts), "Kameras angezeigt")
 except Exception as ex:
     if os.path.exists(BOX_CACHE):
         inject_reolink(open(BOX_CACHE, "r", encoding="utf-8").read())
