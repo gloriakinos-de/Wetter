@@ -65,6 +65,8 @@ try:
         proc.wait(timeout=3)
 
     out = open(log_path, "r", encoding="utf-8", errors="ignore").read() if os.path.exists(log_path) else ""
+    els = re.findall(r'(?:StartElement\(([^,\)]+)|Characters\(([^\)]+)\))', out)
+    print("NEOLINK-ELEMENTS:", [a or b for a, b in els][:60])
     now_s = datetime.now(TZ).strftime("%d.%m. %H:%M")
 
     cur_cam = None
