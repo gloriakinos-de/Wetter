@@ -41,18 +41,10 @@ jobs:
 
       - name: Neolink fuer Reolink 4G bereitstellen
         run: |
-          URL=$(curl -s https://api.github.com/repos/thirtythreeforty/neolink/releases/latest | grep -oE 'https://[^"]+x86_64-unknown-linux-gnu[^"]*' | head -n1)
-          if [ -n "$URL" ]; then
-            curl -sL "$URL" -o /tmp/neolink_pkg
-            if file /tmp/neolink_pkg | grep -qi zip; then
-              unzip -qo /tmp/neolink_pkg -d /tmp/neo_dir && find /tmp/neo_dir -type f -name neolink -exec cp {} /tmp/neolink \;
-            elif file /tmp/neolink_pkg | grep -qi gzip; then
-              mkdir -p /tmp/neo_dir && tar -xzf /tmp/neolink_pkg -C /tmp/neo_dir && find /tmp/neo_dir -type f -name neolink -exec cp {} /tmp/neolink \;
-            else
-              cp /tmp/neolink_pkg /tmp/neolink
-            fi
-            chmod +x /tmp/neolink || true
-          fi
+          curl -sL "https://github.com/thirtythreeforty/neolink/releases/download/v0.4.0/release-ubuntu-20.04.zip" -o /tmp/neolink_pkg
+          unzip -qo /tmp/neolink_pkg -d /tmp/neo_dir && find /tmp/neo_dir -type f -name neolink -exec cp {} /tmp/neolink \;
+          chmod +x /tmp/neolink
+          ls -lh /tmp/neolink
       - name: Wetterdaten abrufen und HTML bauen
         shell: pwsh
         run: |
