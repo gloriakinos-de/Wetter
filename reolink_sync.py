@@ -1,4 +1,4 @@
-import os, re, json, signal, subprocess, time
+import os, re, json, asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -25,11 +25,8 @@ if not raw_cams:
         inject_reolink(open(BOX_CACHE, "r", encoding="utf-8").read())
     raise SystemExit(0)
 
-try:
-    cams = json.loads(raw_cams)
-    hist = json.load(open(HIST_CACHE, "r", encoding="utf-8")) if os.path.exists(HIST_CACHE) else {}
-    toml_lines = []
-    cam_names = []
+async def query_all(cams, hist, now_s):
+    from reolink_aio.api import Host
     for c in cams:
         nm = str(c.get("name") or "4G Kamera").strip()
         uid = str(c.get("uid") or "").strip()
@@ -37,64 +34,35 @@ try:
         pwd = str(c.get("pass") or "").strip()
         if not uid:
             continue
-        cam_names.append(nm)
-        toml_lines.append(
-            f'[[cameras]]\nname = {json.dumps(nm)}\nuid = {json.dumps(uid)}\nusername = {json.dumps(usr)}\npassword = {json.dumps(pwd)}\n'
-        )
-
-    cfg_path = "/tmp/neolink.toml"
-    log_path = "/tmp/neo.log"
-    open(cfg_path, "w", encoding="utf-8").write("\n".join(toml_lines))
-
-    neo_bin = "/tmp/neolink" if os.path.exists("/tmp/neolink") else "neolink"
-    env = os.environ.copy()
-    env["RUST_LOG"] = "neolink=debug,yaserde=debug"
-    with open(log_path, "w", encoding="utf-8") as lf:
-        proc = subprocess.Popen(
-            [neo_bin, "rtsp", "--config", cfg_path],
-            stdout=lf,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-            env=env
-        )
-        time.sleep(15)
+        host = None
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except Exception:
-            proc.kill()
-        proc.wait(timeout=3)
+            host = Host("", usr, pwd, uid=uid, timeout=10)
+            await asyncio.wait_for(host.get_host_data(), timeout=12)
+            bat = host.battery_percent(0)
+            print(f"REOLINK-AIO {nm} ({uid}): battery={bat}")
+            if bat is not None:
+                hist[nm] = {"bat": int(round(float(bat))), "ts": now_s}
+        except Exception as ex:
+            print(f"REOLINK-AIO {nm} ({uid}): err={type(ex).__name__}: {ex}")
+        finally:
+            if host:
+                try:
+                    await host.logout()
+                except Exception:
+                    pass
 
-    out = open(log_path, "r", encoding="utf-8", errors="ignore").read() if os.path.exists(log_path) else ""
-    els = re.findall(r'(?:StartElement\(([^,\)]+)|Characters\(([^\)]+)\))', out)
-    print("NEOLINK-ELEMENTS:", [a or b for a, b in els][:60])
+try:
+    cams = json.loads(raw_cams)
+    hist = json.load(open(HIST_CACHE, "r", encoding="utf-8")) if os.path.exists(HIST_CACHE) else {}
     now_s = datetime.now(TZ).strftime("%d.%m. %H:%M")
-
-    cur_cam = None
-    in_bat_tag = False
-    for line in out.splitlines():
-        for nm in cam_names:
-            if nm in line:
-                cur_cam = nm
-        if re.search(r'StartElement\((?:battery(?:Percent|_level)?|charge)\b', line, re.I):
-            in_bat_tag = True
-            continue
-        if in_bat_tag:
-            m_c = re.search(r'Characters\((\d{1,3})\)', line)
-            if m_c and cur_cam:
-                val = int(m_c.group(1))
-                if 0 <= val <= 100:
-                    hist[cur_cam] = {"bat": val, "ts": now_s}
-            in_bat_tag = False
-        m_b = re.search(r'(?:battery(?:Percent|_level)?|charge)[^0-9]{0,12}(\d{1,3})\b', line, re.I)
-        if m_b and cur_cam:
-            val = int(m_b.group(1))
-            if 0 <= val <= 100:
-                hist[cur_cam] = {"bat": val, "ts": now_s}
-
+    asyncio.run(query_all(cams, hist, now_s))
     json.dump(hist, open(HIST_CACHE, "w", encoding="utf-8"))
 
     parts = []
-    for nm in cam_names:
+    for c in cams:
+        nm = str(c.get("name") or "4G Kamera").strip()
+        if not c.get("uid"):
+            continue
         if nm in hist:
             b_val = int(hist[nm]["bat"])
             b_ts = hist[nm].get("ts", "")
@@ -117,7 +85,6 @@ try:
         )
         open(BOX_CACHE, "w", encoding="utf-8").write(box)
         inject_reolink(box)
-        print("REOLINK OK:", len(parts), "Kameras angezeigt")
 except Exception as ex:
     if os.path.exists(BOX_CACHE):
         inject_reolink(open(BOX_CACHE, "r", encoding="utf-8").read())
