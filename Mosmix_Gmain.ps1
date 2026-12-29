@@ -1,4 +1,4 @@
-﻿$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991.kmz")
+$id='P991'; $name='Gmain'; $out='site/mosmix_gmain.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991.kmz")
 $pvKwp=0; $pvBatt=0
 try {
  $ErrorActionPreference='Stop'
@@ -242,17 +242,16 @@ try {
       $dwdPat = if($id -eq 'P991'){'Driedorf|Lahn-Dill'}else{'Bayerisch Gmain|Berchtesgadener'}
       $rawW = python3 dwd_alerts.py $dwdPat 2>$null
       if($rawW -and $rawW.Trim().StartsWith('[')){
-        $wArr = $rawW | ConvertFrom-Json
         $seenW = @{}
-        foreach($wIt in $wArr){
-          $hl = if($wIt.headline){$wIt.headline.Trim()}elseif($wIt.event){$wIt.event.Trim()}else{''}
-          if($hl -and !$seenW.ContainsKey($hl)){
-            $seenW[$hl] = $true
-            $hlEsc = [System.Net.WebUtility]::HtmlEncode($hl)
-            $gefahren = @("<b style='color:#b91c1c'>DWD: $hlEsc</b>") + $gefahren
+          foreach($wIt in $hits){
+            $hl = if($wIt.headline){([string]$wIt.headline).Trim()}elseif($wIt.event){([string]$wIt.event).Trim()}else{''}
+            if($hl -and !$seenW.ContainsKey($hl)){
+              $seenW[$hl] = $true
+              $hlEsc = [System.Net.WebUtility]::HtmlEncode($hl)
+              $gefahren = @("<b style='color:#b91c1c'>DWD: $hlEsc</b>") + $gefahren
+            }
           }
         }
-      }
     } catch {}
     $sGef=if($gefahren.Count -gt 0){"<b>Gefahren-Check (nächste 36 Std.):</b> " + ($gefahren -join ' &bull; ') + "."}else{"<b>Gefahren-Check (nächste 36 Std.):</b> Keine besonderen Wettergefahren (kein Frost, Sturm oder Glatteis) in Sicht."}
    $sPv=''
