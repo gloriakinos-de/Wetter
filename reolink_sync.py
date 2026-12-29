@@ -79,7 +79,7 @@ def run_mini_mqtt(stop_evt):
 
 try:
     cams = json.loads(raw_cams)
-    toml_lines = ['[mqtt]', 'enable = true', 'broker_addr = "127.0.0.1:1883"', '']', 'broker = "127.0.0.1"', 'port = 1883', '']
+    toml_lines = ['[mqtt]', 'enable = true', 'broker_addr = "127.0.0.1:1883"', '']
     cam_names = []
     for c in cams:
         nm = str(c.get("name") or "4G Kamera").strip()
@@ -118,7 +118,9 @@ try:
         out, _ = proc.communicate()
     stop_evt.set()
 
-    print("NEOLINK-MQTT:", [(t, p[:120]) for t, p in mqtt_msgs[:15]]); print("NEOLINK-BAT-LINES:", [l.strip() for l in (out or "").splitlines() if "battery" in l.lower() or "mqtt" in l.lower() or "error" in l.lower()][:15])
+    print("NEOLINK-MQTT:", [(t, p[:120]) for t, p in mqtt_msgs[:15]])
+    bat_l = [l.strip() for l in (out or "").splitlines() if "battery" in l.lower() or "mqtt" in l.lower() or "error" in l.lower()]
+    print("NEOLINK-BAT-LINES:", bat_l[:15])
 
     bat_map = {}
     for topic, payload in mqtt_msgs:
