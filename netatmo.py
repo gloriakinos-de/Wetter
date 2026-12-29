@@ -196,24 +196,28 @@ for dev in devices:
     # Tagesverlauf-Daten (Zeit, Temp, Feuchte, Druck, Regen, Boe) sammeln
     day_full = []
     if not is_fav:
-        try:
-            start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
-            did = urllib.parse.quote(dev["_id"])
-            m_to = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(out_id)}&scale=max&type=Temperature,Humidity&date_begin={start_today}&optimize=false").get("body", {}) if out_id else {}
-            m_pr = get_json(f"https://{host}/api/getmeasure?device_id={did}&scale=max&type=Pressure&date_begin={start_today}&optimize=false").get("body", {})
-            m_rn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(rain_id)}&scale=30min&type=sum_rain&date_begin={start_today}&optimize=false").get("body", {}) if rain_id else {}
-            m_wn = get_json(f"https://{host}/api/getmeasure?device_id={did}&module_id={urllib.parse.quote(wind_id)}&scale=max&type=GustStrength&date_begin={start_today}&optimize=false").get("body", {}) if wind_id else {}
-
-            all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
-            for k in all_k:
-                hh = datetime.fromtimestamp(int(k), TZ).strftime("%H:%M")
-                tv = m_to.get(k, [None, None])
-                pv = m_pr.get(k, [None])
-                rv = m_rn.get(k, [None])
-                wv = m_wn.get(k, [None])
-                day_full.append((hh, tv[0], tv[1], pv[0], rv[0], wv[0]))
-        except Exception:
-            pass
+        start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+        did = urllib.parse.quote(dev["_id"])
+        def _gm(mod_s, sc_s, tp_s):
+            try:
+                b = get_json(f"https://{host}/api/getmeasure?device_id={did}{mod_s}&scale={sc_s}&type={tp_s}&date_begin={start_today}&limit=1024&optimize=false").get("body", {})
+                if not b and sc_s == "max":
+                    b = get_json(f"https://{host}/api/getmeasure?device_id={did}{mod_s}&scale=30min&type={tp_s}&date_begin={start_today}&limit=1024&optimize=false").get("body", {})
+                return b if isinstance(b, dict) else {}
+            except Exception:
+                return {}
+        m_to = _gm(f"&module_id={urllib.parse.quote(out_id)}", "max", "Temperature,Humidity") if out_id else {}
+        m_pr = _gm("", "max", "Pressure")
+        m_rn = _gm(f"&module_id={urllib.parse.quote(rain_id)}", "30min", "sum_rain") if rain_id else {}
+        m_wn = _gm(f"&module_id={urllib.parse.quote(wind_id)}", "max", "GustStrength") if wind_id else {}
+        all_k = sorted(set(list(m_to.keys()) + list(m_pr.keys()) + list(m_rn.keys()) + list(m_wn.keys())), key=lambda x: int(x))
+        for k in all_k:
+            hh = datetime.fromtimestamp(int(k), TZ).strftime("%H:%M")
+            tv = m_to.get(k, [None, None])
+            pv = m_pr.get(k, [None])
+            rv = m_rn.get(k, [None])
+            wv = m_wn.get(k, [None])
+            day_full.append((hh, tv[0], tv[1], pv[0], rv[0], wv[0]))
     else:
         g_cache_r = "site/.gmain_hist.json"
         if os.path.exists(g_cache_r):
@@ -232,9 +236,12 @@ for dev in devices:
     chart_svg = ""
     if not is_fav:
         if len(day_full) >= 2:
-            json.dump(day_full, open("site/.driedorf_day_cache.json", "w", encoding="utf-8"))
+            json.dump({"date": today_key, "pts": day_full}, open("site/.driedorf_day_cache.json", "w", encoding="utf-8"))
         elif os.path.exists("site/.driedorf_day_cache.json"):
-            try: day_full = json.load(open("site/.driedorf_day_cache.json", "r", encoding="utf-8"))
+            try:
+                _dc = json.load(open("site/.driedorf_day_cache.json", "r", encoding="utf-8"))
+                if isinstance(_dc, dict) and _dc.get("date") == today_key:
+                    day_full = _dc.get("pts", [])
             except Exception: pass
     if len(day_full) >= 2:
         W_c, H_c, L_c, R_c, T_c, B_c = 1260, 360, 82, 76, 24, 36
