@@ -208,11 +208,13 @@ for sid, cfg in STATIONS.items():
         pv = pv_kw(dt, t2, rad, rr, wi, cfg["lat"], cfg["lon"], cfg["kwp"]); sd_cm = sd_map.get(dt.strftime("%Y-%m-%dT%H"))
         rows.append((dt,t2,rh,wd,ff,fx,pr,so,rr,sn,wp,ws,wt,wz,wm,vis,cl,cl_low,wt_txt,pv,sd_cm))
         dk = dt.strftime("%Y-%m-%d")
-        days.setdefault(dk, {"l":dt.strftime("%a %d.%m."),"min":99,"max":-99,"rr":0,"sn":0,"so":0,"pv":0,"fx":0,"wp":0,"sd":None,"ww":[]})
+        days.setdefault(dk, {"l":dt.strftime("%a %d.%m."),"min":99,"max":-99,"rr":0,"sn":0,"so":0,"pv":0,"fx":0,"wp":0,"sd":None,"ww":[],"prs":[],"wds":{}})
         dy = days[dk]
         if t2 is not None: dy["min"], dy["max"] = min(dy["min"],t2), max(dy["max"],t2)
         if fx is not None: dy["fx"] = max(dy["fx"],fx)
         if wp is not None: dy["wp"] = max(dy["wp"],wp)
+        if pr is not None: dy["prs"].append(float(pr))
+        if wd != "-": dy["wds"][wd] = dy["wds"].get(wd, 0) + 1
         dy["rr"] += rr; dy["sn"] += sn; dy["sd"] = sd_cm if (sd_cm is not None and (dy["sd"] is None or sd_cm > dy["sd"])) else dy["sd"]; dy["so"] += so/60; dy["pv"] += pv
         if wt_txt != "-" and wt_txt not in dy["ww"]: dy["ww"].append(wt_txt)
 
@@ -435,63 +437,72 @@ for sid, cfg in STATIONS.items():
     d10_list = list(days.values())[:10]
     gfx10 = ""
     if len(d10_list) >= 2:
-        W10, H10, L10, R10, T10, B10 = 1100, 270, 62, 62, 22, 34
-        pw10 = W10 - L10 - R10
-        h1_10, gap10, h2_10 = 135, 18, 61
-        y1_10, y2_10 = T10, T10 + h1_10 + gap10
+        W10, L10, R10 = 1100, 62, 62; pw10 = W10 - L10 - R10
+        y1_10, h1_10, y2_10, h2_10, y3_10, h3_10, y4_10, h4_10 = 26, 110, 154, 95, 267, 82, 367, 88; H10 = 489
         t10_min = min([x["min"] for x in d10_list if x["min"] < 90] + [0.0]) - 1.5
         t10_max = max([x["max"] for x in d10_list if x["max"] > -90] + [10.0]) + 1.5
         r10_max = max([float(x["rr"] + x["sn"]) for x in d10_list] + [5.0])
+        sum_tot10 = max(10.0, sum([float(x["rr"] + x["sn"]) for x in d10_list]) * 1.1)
+        sd10_max = max([float(x["sd"] or 0.0) for x in d10_list] + [10.0])
         f10_max = max([float(x["fx"]) for x in d10_list] + [40.0])
+        so10_max = max([float(x["so"]) for x in d10_list] + [4.0])
+        pv10_max = max([float(x["pv"]) for x in d10_list] + [10.0])
         svg10 = [f"<svg id='svg10' viewBox='0 0 {W10} {H10}' width='{W10}' height='{H10}' style='width:{W10}px;min-width:{W10}px;max-width:none;height:auto;display:block;touch-action:pan-x pan-y' onmousemove='mv10(evt)' ontouchmove='mv10(evt)'>"]
-        svg10.append(f"<text x='14' y='{y1_10+h1_10/2:.0f}' font-size='11.5' font-weight='700' fill='#dc2626' text-anchor='middle' transform='rotate(-90 14,{y1_10+h1_10/2:.0f})'>Temp (&deg;C)</text>")
-        svg10.append(f"<text x='{W10-14}' y='{y1_10+h1_10/2:.0f}' font-size='11.5' font-weight='700' fill='#d97706' text-anchor='middle' transform='rotate(90 {W10-14},{y1_10+h1_10/2:.0f})'>B&ouml;en (km/h)</text>")
-        svg10.append(f"<text x='14' y='{y2_10+h2_10/2:.0f}' font-size='11.5' font-weight='700' fill='#2563eb' text-anchor='middle' transform='rotate(-90 14,{y2_10+h2_10/2:.0f})'>Regen (mm)</text>")
-        for gi in range(5):
-            gy = y1_10 + (gi / 4.0) * h1_10
-            tv_g = t10_max - (gi / 4.0) * (t10_max - t10_min)
-            fv_g = f10_max - (gi / 4.0) * f10_max
-            svg10.append(f"<line x1='{L10}' y1='{gy:.1f}' x2='{W10-R10}' y2='{gy:.1f}' stroke='#e2e8f0'/>")
-            svg10.append(f"<text x='{L10-6}' y='{gy+4:.1f}' font-size='11' text-anchor='end' fill='#475569'>{tv_g:.0f}&deg;</text>")
-            svg10.append(f"<text x='{W10-R10+6}' y='{gy+4:.1f}' font-size='11' text-anchor='start' fill='#d97706'>{fv_g:.0f}</text>")
+        svg10.append(f"<text x='14' y='{y1_10+h1_10/2:.0f}' font-size='11' font-weight='700' fill='#dc2626' text-anchor='middle' transform='rotate(-90 14,{y1_10+h1_10/2:.0f})'>Temp (&deg;C)</text>")
+        svg10.append(f"<text x='14' y='{y2_10+h2_10/2:.0f}' font-size='11' font-weight='700' fill='#2563eb' text-anchor='middle' transform='rotate(-90 14,{y2_10+h2_10/2:.0f})'>Niederschl. (mm)</text>")
+        svg10.append(f"<text x='{W10-14}' y='{y2_10+h2_10/2:.0f}' font-size='11' font-weight='700' fill='#1d4ed8' text-anchor='middle' transform='rotate(90 {W10-14},{y2_10+h2_10/2:.0f})'>Summe / Decke</text>")
+        svg10.append(f"<text x='14' y='{y3_10+h3_10/2:.0f}' font-size='11' font-weight='700' fill='#d97706' text-anchor='middle' transform='rotate(-90 14,{y3_10+h3_10/2:.0f})'>B&ouml;en (km/h)</text>")
+        svg10.append(f"<text x='14' y='{y4_10+h4_10/2:.0f}' font-size='11' font-weight='700' fill='#15803d' text-anchor='middle' transform='rotate(-90 14,{y4_10+h4_10/2:.0f})'>{'PV / Sonne' if cfg['kwp']>0 else 'Sonne (Std)'}</text>")
+        svg10.append(f"<text x='{W10-14}' y='{y4_10+h4_10/2:.0f}' font-size='11' font-weight='700' fill='#64748b' text-anchor='middle' transform='rotate(90 {W10-14},{y4_10+h4_10/2:.0f})'>Druck (hPa)</text>")
+        for gi in range(4):
+            gy1 = y1_10 + (gi / 3.0) * h1_10; tv_g = t10_max - (gi / 3.0) * (t10_max - t10_min)
+            svg10.append(f"<line x1='{L10}' y1='{gy1:.1f}' x2='{W10-R10}' y2='{gy1:.1f}' stroke='#e2e8f0'/><text x='{L10-6}' y='{gy1+4:.1f}' font-size='10.5' text-anchor='end' fill='#475569'>{tv_g:.0f}&deg;</text>")
         if t10_min <= 0 <= t10_max:
             y0_10 = y1_10 + h1_10 - ((0 - t10_min) / max(1, t10_max - t10_min)) * h1_10
             svg10.append(f"<line x1='{L10}' y1='{y0_10:.1f}' x2='{W10-R10}' y2='{y0_10:.1f}' stroke='#0284c7' stroke-width='1.3' stroke-dasharray='5,3'/>")
-        svg10.append(f"<line x1='{L10}' y1='{y2_10}' x2='{W10-R10}' y2='{y2_10}' stroke='#cbd5e1'/>")
-        svg10.append(f"<line x1='{L10}' y1='{y2_10+h2_10}' x2='{W10-R10}' y2='{y2_10+h2_10}' stroke='#cbd5e1'/>")
-        p_tmax, p_tmin, p_fx10, tips10 = [], [], [], []
-        n10 = len(d10_list)
-        bw10 = min(38.0, (pw10 / max(1, n10)) * 0.45)
+        for py_b, ph_b in [(y2_10, h2_10), (y3_10, h3_10), (y4_10, h4_10)]:
+            svg10.append(f"<line x1='{L10}' y1='{py_b}' x2='{W10-R10}' y2='{py_b}' stroke='#cbd5e1'/><line x1='{L10}' y1='{py_b+ph_b}' x2='{W10-R10}' y2='{py_b+ph_b}' stroke='#cbd5e1'/>")
+        svg10.append(f"<text x='{L10-6}' y='{y2_10+10}' font-size='10' text-anchor='end' fill='#2563eb'>{r10_max:.0f}mm</text><text x='{W10-R10+6}' y='{y2_10+10}' font-size='10' text-anchor='start' fill='#1d4ed8'>{sum_tot10:.0f}mm</text><text x='{L10-6}' y='{y3_10+10}' font-size='10' text-anchor='end' fill='#d97706'>{f10_max:.0f}</text><text x='{W10-R10+6}' y='{y4_10+10}' font-size='10' text-anchor='start' fill='#64748b'>1025</text><text x='{W10-R10+6}' y='{y4_10+h4_10}' font-size='10' text-anchor='start' fill='#64748b'>975</text>")
+        ang_map = {"N":180,"NNO":202,"NO":225,"ONO":247,"O":270,"OSO":292,"SO":315,"SSO":337,"S":0,"SSW":22,"SW":45,"WSW":67,"W":90,"WNW":112,"NW":135,"NNW":157}
+        p_tmax, p_tmin, p_sum10, p_sd10, p_fx10, p_pr10, p_pv10, tips10 = [], [], [], [], [], [], [], []
+        n10 = len(d10_list); bw10 = min(34.0, (pw10 / max(1, n10)) * 0.42); cum_rr = 0.0
         for idx10, dv in enumerate(d10_list):
             gx = L10 + (idx10 / max(1, n10 - 1)) * pw10
-            svg10.append(f"<line x1='{gx:.1f}' y1='{y1_10}' x2='{gx:.1f}' y2='{y2_10+h2_10}' stroke='#f1f5f9'/>")
-            svg10.append(f"<text x='{gx:.1f}' y='{H10-10}' font-size='11.5' font-weight='600' text-anchor='middle' fill='#334155'>{dv['l']}</text>")
+            svg10.append(f"<line x1='{gx:.1f}' y1='{y1_10}' x2='{gx:.1f}' y2='{y4_10+h4_10}' stroke='#f1f5f9'/><text x='{gx:.1f}' y='{H10-10}' font-size='11.5' font-weight='600' text-anchor='middle' fill='#334155'>{dv['l']}</text>")
             if dv["max"] > -90:
                 ymx = y1_10 + h1_10 - ((dv["max"] - t10_min) / max(1, t10_max - t10_min)) * h1_10
-                p_tmax.append(f"{gx:.1f},{ymx:.1f}")
-                svg10.append(f"<circle cx='{gx:.1f}' cy='{ymx:.1f}' r='3.5' fill='#dc2626'/>")
-                svg10.append(f"<text x='{gx:.1f}' y='{max(y1_10+12,ymx-6):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#dc2626'>{f1(dv['max'],0)}&deg;</text>")
+                p_tmax.append(f"{gx:.1f},{ymx:.1f}"); svg10.append(f"<circle cx='{gx:.1f}' cy='{ymx:.1f}' r='3.5' fill='#dc2626'/><text x='{gx:.1f}' y='{max(y1_10+12,ymx-6):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#dc2626'>{f1(dv['max'],0)}&deg;</text>")
             if dv["min"] < 90:
                 ymn = y1_10 + h1_10 - ((dv["min"] - t10_min) / max(1, t10_max - t10_min)) * h1_10
-                p_tmin.append(f"{gx:.1f},{ymn:.1f}")
-                svg10.append(f"<circle cx='{gx:.1f}' cy='{ymn:.1f}' r='3.5' fill='#0284c7'/>")
-                svg10.append(f"<text x='{gx:.1f}' y='{min(y1_10+h1_10-3,ymn+13):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#0284c7'>{f1(dv['min'],0)}&deg;</text>")
-            yfx = y1_10 + h1_10 - (min(f10_max, float(dv["fx"])) / max(1, f10_max)) * h1_10
-            p_fx10.append(f"{gx:.1f},{yfx:.1f}")
-            rr_tot = float(dv["rr"] or 0) + float(dv["sn"] or 0)
-            if rr_tot > 0:
-                bh = max(3.0, (min(r10_max, rr_tot) / max(1, r10_max)) * h2_10)
-                col_b = "#38bdf8" if float(dv["sn"] or 0) > float(dv["rr"] or 0) else "#2563eb"
-                svg10.append(f"<rect x='{gx-bw10/2:.1f}' y='{y2_10+h2_10-bh:.1f}' width='{bw10:.1f}' height='{bh:.1f}' fill='{col_b}' opacity='0.82' rx='2'/>")
-                svg10.append(f"<text x='{gx:.1f}' y='{max(y2_10+11,y2_10+h2_10-bh-3):.1f}' font-size='10' font-weight='700' text-anchor='middle' fill='#1d4ed8'>{f1(rr_tot)}</text>")
-            tips10.append(f"'{dv['l']} | Min: {f1(dv['min'])}\u00b0C | Max: {f1(dv['max'])}\u00b0C | Regen: {f1(dv['rr'])} mm | Schnee: {f1(dv['sn'])} mm | B\u00f6en: {f1(dv['fx'],0)} km/h | Sonne: {f1(dv['so'])} Std'")
-        if len(p_fx10) >= 2: svg10.append(f"<polyline fill='none' stroke='#d97706' stroke-width='2' stroke-dasharray='4,2' points='{' '.join(p_fx10)}'/>")
-        if len(p_tmin) >= 2: svg10.append(f"<polyline fill='none' stroke='#0284c7' stroke-width='2.4' points='{' '.join(p_tmin)}'/>")
-        if len(p_tmax) >= 2: svg10.append(f"<polyline fill='none' stroke='#dc2626' stroke-width='2.6' points='{' '.join(p_tmax)}'/>")
-        svg10.append(f"<line id='crs10' x1='{L10}' y1='{y1_10}' x2='{L10}' y2='{y2_10+h2_10}' stroke='#1e3a8a' stroke-width='1.4' stroke-dasharray='3,3' style='display:none'/></svg>")
-        leg10 = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Max (&deg;C)</b> &nbsp; <b style='color:#0284c7'>&#9473; Min (&deg;C)</b> &nbsp; <b style='color:#2563eb'>&#9646; Niederschlag (mm)</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b></div>"
+                p_tmin.append(f"{gx:.1f},{ymn:.1f}"); svg10.append(f"<circle cx='{gx:.1f}' cy='{ymn:.1f}' r='3.5' fill='#0284c7'/><text x='{gx:.1f}' y='{min(y1_10+h1_10-3,ymn+13):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#0284c7'>{f1(dv['min'],0)}&deg;</text>")
+            rr_v, sn_v = float(dv["rr"] or 0), float(dv["sn"] or 0); cum_rr += rr_v + sn_v
+            ysum = y2_10 + h2_10 - (min(sum_tot10, cum_rr) / max(1, sum_tot10)) * h2_10; p_sum10.append(f"{gx:.1f},{ysum:.1f}")
+            if idx10 == n10 - 1 and cum_rr > 0: svg10.append(f"<text x='{gx:.1f}' y='{max(y2_10+11,ysum-4):.1f}' font-size='10' font-weight='700' text-anchor='middle' fill='#1d4ed8'>{f1(cum_rr,0)}mm</text>")
+            if rr_v > 0:
+                bh_r = max(3.0, (min(r10_max, rr_v) / max(1, r10_max)) * h2_10); svg10.append(f"<rect x='{gx-bw10/2:.1f}' y='{y2_10+h2_10-bh_r:.1f}' width='{bw10:.1f}' height='{bh_r:.1f}' fill='#2563eb' opacity='0.85' rx='2'/>")
+            if sn_v > 0:
+                bh_s = max(3.0, (min(r10_max, sn_v) / max(1, r10_max)) * h2_10); off_x = (bw10 * 0.25) if rr_v > 0 else 0; svg10.append(f"<rect x='{gx-bw10/2+off_x:.1f}' y='{y2_10+h2_10-bh_s:.1f}' width='{bw10:.1f}' height='{bh_s:.1f}' fill='#7dd3fc' opacity='0.9' rx='2'/>")
+            if (rr_v + sn_v) > 0: svg10.append(f"<text x='{gx:.1f}' y='{y2_10+h2_10-3}' font-size='9.5' font-weight='700' text-anchor='middle' fill='#0f172a'>{f1(rr_v+sn_v)}</text>")
+            if dv.get("sd") is not None:
+                ysd = y2_10 + h2_10 - (min(sd10_max, float(dv["sd"])) / max(1, sd10_max)) * h2_10; p_sd10.append(f"{gx:.1f},{ysd:.1f}"); svg10.append(f"<circle cx='{gx:.1f}' cy='{ysd:.1f}' r='2.8' fill='#7c3aed'/>")
+                if float(dv["sd"]) > 0: svg10.append(f"<text x='{gx:.1f}' y='{max(y2_10+11,ysd-5):.1f}' font-size='9.5' font-weight='700' text-anchor='middle' fill='#6d28d9'>{f1(dv['sd'],0)}cm</text>")
+            yfx = y3_10 + h3_10 - (min(f10_max, float(dv["fx"])) / max(1, f10_max)) * h3_10; p_fx10.append(f"{gx:.1f},{yfx:.1f}"); svg10.append(f"<text x='{gx:.1f}' y='{max(y3_10+12,yfx-5):.1f}' font-size='10' font-weight='700' text-anchor='middle' fill='#b45309'>{f1(dv['fx'],0)}</text>")
+            top_wd = max(dv["wds"], key=dv["wds"].get) if dv.get("wds") else "-"
+            if top_wd in ang_map: svg10.append(f"<g transform='translate({gx:.1f},{y3_10+h3_10-12}) rotate({ang_map[top_wd]})'><path d='M0,-6 L4,5 L0,2 L-4,5 Z' fill='#1e3a8a'/></g>")
+            so_v = float(dv["so"] or 0)
+            if so_v > 0:
+                bh_so = max(3.0, (min(so10_max, so_v) / max(1, so10_max)) * h4_10); svg10.append(f"<rect x='{gx-bw10/2:.1f}' y='{y4_10+h4_10-bh_so:.1f}' width='{bw10:.1f}' height='{bh_so:.1f}' fill='#facc15' opacity='0.78' rx='2'/><text x='{gx:.1f}' y='{y4_10+h4_10-3}' font-size='9.5' font-weight='700' text-anchor='middle' fill='#854d0e'>&#9728;{f1(so_v)}h</text>")
+            if cfg["kwp"] > 0:
+                ypv = y4_10 + h4_10 - (min(pv10_max, float(dv["pv"])) / max(1, pv10_max)) * h4_10; p_pv10.append(f"{gx:.1f},{ypv:.1f}"); svg10.append(f"<circle cx='{gx:.1f}' cy='{ypv:.1f}' r='3' fill='#15803d'/><text x='{gx:.1f}' y='{max(y4_10+12,ypv-5):.1f}' font-size='10' font-weight='700' text-anchor='middle' fill='#15803d'>&#9889;{f1(dv['pv'])}kWh</text>")
+            pr_avg = (sum(dv["prs"]) / len(dv["prs"])) if dv.get("prs") else None
+            if pr_avg is not None: p_pr10.append(f"{gx:.1f},{y4_10 + h4_10 - ((max(975.0, min(1025.0, pr_avg)) - 975.0) / 50.0) * h4_10:.1f}")
+            tips10.append(f"'{dv['l']} | Min: {f1(dv['min'])}\u00b0C | Max: {f1(dv['max'])}\u00b0C | Regen: {f1(rr_v)} mm | Schnee: {f1(sn_v)} mm (Summe: {f1(cum_rr)} mm){f' | Decke: {f1(dv[\"sd\"])} cm' if dv.get('sd') is not None else ''} | B\u00f6en: {f1(dv['fx'],0)} km/h ({top_wd}){f' | Druck: {f1(pr_avg)} hPa' if pr_avg is not None else ''} | Sonne: {f1(so_v)} Std{f' | PV: {f1(dv[\"pv\"])} kWh' if cfg['kwp']>0 else ''}'")
+        for pts_l, col_l, w_l, da_l in [(p_sum10,'#1d4ed8','2',''),(p_sd10,'#7c3aed','2',''),(p_fx10,'#d97706','2.2',''),(p_pr10,'#64748b','1.8','4,2'),(p_pv10,'#15803d','2.2',''),(p_tmin,'#0284c7','2.4',''),(p_tmax,'#dc2626','2.6','')]:
+            if len(pts_l) >= 2: svg10.append(f"<polyline fill='none' stroke='{col_l}' stroke-width='{w_l}'{f\" stroke-dasharray='{da_l}'\" if da_l else ''} points='{' '.join(pts_l)}'/>")
+        svg10.append(f"<line id='crs10' x1='{L10}' y1='{y1_10}' x2='{L10}' y2='{y4_10+h4_10}' stroke='#1e3a8a' stroke-width='1.4' stroke-dasharray='3,3' style='display:none'/></svg>")
+        leg10 = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Max (&deg;C)</b> &nbsp; <b style='color:#0284c7'>&#9473; Min (&deg;C)</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen</b> &nbsp; <b style='color:#7dd3fc'>&#9646; Schnee</b> &nbsp; <b style='color:#1d4ed8'>&#9473; Summe</b> &nbsp; <b style='color:#7c3aed'>&#9473; Decke (cm)</b> &nbsp; <b style='color:#d97706'>&#9473; B&ouml;en</b> &nbsp; <b style='color:#64748b'>&#9476; Druck (hPa)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne</b>" + (" &nbsp; <b style='color:#15803d'>&#9473; PV (kWh)</b>" if cfg["kwp"]>0 else "") + "</div>"
         hv10 = f"<div id='hv10' style='background:#eff6ff;border:1px solid #93c5fd;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:12px;max-width:1100px'>Maus &uuml;ber 10-Tage-Grafik bewegen oder antippen f&uuml;r Tageswerte...</div><script>const t10=[{','.join(tips10)}];function mv10(e){{const s=document.getElementById('svg10'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*({W10}/r.width);let i=Math.round((x-{L10})/({pw10}/Math.max(1,t10.length-1)));i=Math.max(0,Math.min(t10.length-1,i));const gx={L10}+i*({pw10}/Math.max(1,t10.length-1)),c=document.getElementById('crs10');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='inline';document.getElementById('hv10').textContent=t10[i];}}</script>"
-        gfx10 = f"<h3>10-Tage-Grafik</h3>{leg10}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg10)}</div>{hv10}"
+        gfx10 = f"<h3>Verlauf (10 Tage)</h3>{leg10}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg10)}</div>{hv10}"
     d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['sd'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[-1])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
