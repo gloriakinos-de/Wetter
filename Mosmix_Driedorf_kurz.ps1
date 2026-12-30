@@ -29,7 +29,7 @@ try {
   $omHost = 'api.' + 'open-meteo' + '.com'
   $sdLat = if($name -like '*Driedorf*'){'50.63'}else{'47.72'}
   $sdLon = if($name -like '*Driedorf*'){'8.17'}else{'12.90'}
-  $sdUrl = "https://$omHost/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
+  $sdUrl = "https://api.open-meteo.com/v1/forecast?latitude=$sdLat&longitude=$sdLon&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
   $sdJson = (Invoke-RestMethod -Uri $sdUrl -TimeoutSec 6)
   $hT = @($sdJson.hourly.time); $hIfs = @($sdJson.hourly.snow_depth_ecmwf_ifs025); $hGfs = @($sdJson.hourly.snow_depth_gfs_seamless)
   for($hi=0; $hi -lt $hT.Count; $hi++){

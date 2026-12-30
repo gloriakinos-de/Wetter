@@ -20,7 +20,7 @@ def get_700hpa_dirs(lat, lon):
     out = {}
     try:
         u = "https://api.open-meteo.com/v1/forecast?latitude=" + str(lat) + "&longitude=" + str(lon) + "&hourly=wind_direction_700hPa&timezone=Europe%2FBerlin&forecast_days=4"
-        raw = json.loads(urllib.request.urlopen(u, timeout=10).read().decode("utf-8"))
+        raw = json.loads(urllib.request.urlopen(u, timeout=6).read().decode("utf-8"))
         d_gen = ["Norden","Nord-Nordosten","Nordosten","Ost-Nordosten","Osten","Ost-S&uuml;dosten","S&uuml;dosten","S&uuml;d-S&uuml;dosten","S&uuml;den","S&uuml;d-S&uuml;dwesten","S&uuml;dwesten","West-S&uuml;dwesten","Westen","West-Nordwesten","Nordwesten","Nord-Nordwesten"]
         ts_l = raw.get("hourly", {}).get("time", [])
         wd_l = raw.get("hourly", {}).get("wind_direction_700hPa", [])
@@ -35,7 +35,7 @@ def get_snow_depth(lat, lon):
     res = {}
     try:
         host = "api." + "open-meteo" + ".com"
-        u = f"https://{host}/v1/forecast?latitude={lat}&longitude={lon}&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
+        u = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&models=ecmwf_ifs025,gfs_seamless&hourly=snow_depth&forecast_days=11&timezone=Europe%2FBerlin"
         req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=15) as r:
             j = json.loads(r.read().decode("utf-8"))
