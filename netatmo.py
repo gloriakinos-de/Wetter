@@ -138,7 +138,7 @@ for dev in devices:
         g_data = json.load(open(g_cache, "r", encoding="utf-8")) if os.path.exists(g_cache) else {}
         dk = datetime.now(TZ).strftime("%Y-%m-%d")
         rec = g_data.get(dk, {"temps": [], "min": min_out, "max": max_out, "hum": hum_out, "press": press, "rain": rain_24h, "gust": gust_str})
-        rec.setdefault("full_pts", []).append([now_dt.strftime("%H:%M"), temp_out, hum_out, press, rain_1h, gust_str])
+        slot_dt = now_dt.replace(minute=(now_dt.minute // 5) * 5, second=0, microsecond=0); rec.setdefault("full_pts", []).append([slot_dt.strftime("%H:%M"), temp_out, hum_out, press, rain_1h, gust_str, int(slot_dt.timestamp())])
         if temp_out is not None: rec["temps"].append(float(temp_out))
         if min_out is not None: rec["min"] = float(min_out) if rec["min"] is None else min(rec["min"], float(min_out))
         if max_out is not None: rec["max"] = float(max_out) if rec["max"] is None else max(rec["max"], float(max_out))
@@ -195,7 +195,7 @@ for dev in devices:
 
     # Tagesverlauf-Daten (Zeit, Temp, Feuchte, Druck, Regen, Boe) sammeln
     day_full = []
-    if not is_fav:
+    if True:
         start_today = int(now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
         did = urllib.parse.quote(dev["_id"])
         def _gm(mod_s, sc_s, tp_s):
@@ -239,18 +239,25 @@ for dev in devices:
             else: d_s[2] = last_p
             hh = datetime.fromtimestamp(s, TZ).strftime("%H:%M")
             day_full.append((hh, d_s[0], d_s[1], d_s[2], d_s[3], d_s[4]))
-    else:
+    if is_fav and len(day_full) < 2:
         g_cache_r = "site/.gmain_hist.json"
         if os.path.exists(g_cache_r):
             try:
                 gd_r = json.load(open(g_cache_r, "r", encoding="utf-8")).get(today_key, {})
                 f_pts = gd_r.get("full_pts", [])
-                if len(f_pts) < 2 and gd_r.get("pts"):
-                    for pt in gd_r.get("pts", []):
-                        day_full.append((pt[0], pt[1], None, None, None, None))
+                slot_map = {}
                 for pt in f_pts:
-                    if not day_full or day_full[-1][0] != pt[0]:
-                        day_full.append((pt[0], pt[1], pt[2], pt[3], pt[4], pt[5]))
+                    hh_m, mm_m = map(int, str(pt[0]).split(":"))
+                    s_min = hh_m * 60 + (mm_m // 5) * 5
+                    slot_map[s_min] = (pt[1], pt[2], pt[3], pt[4], pt[5])
+                if slot_map:
+                    s_keys = sorted(slot_map.keys())
+                    cur_v = slot_map[s_keys[0]]
+                    for m_i in range(s_keys[0], s_keys[-1] + 1, 5):
+                        if m_i in slot_map:
+                            cur_v = slot_map[m_i]
+                        hh_s = f"{m_i // 60:02d}:{m_i % 60:02d}"
+                        day_full.append((hh_s, cur_v[0], cur_v[1], cur_v[2], cur_v[3], cur_v[4]))
             except Exception:
                 pass
 
