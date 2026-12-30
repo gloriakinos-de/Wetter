@@ -1,3 +1,5 @@
+import os, shutil
+if os.path.exists('site/index.html'): shutil.copyfile('site/index.html', 'site/.index_raw.html')
 import os, base64, subprocess
 
 SITE_PASS = os.environ.get("SITE_PASS", "").strip()

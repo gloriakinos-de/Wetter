@@ -62,7 +62,7 @@ $html = @"
 <body>
 <div class="wrap">
   <h1>Wetter-Cockpit</h1>
-  <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
+  <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnDepot" onclick="runWf('depot')" style="background:#15803d;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Depot</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
 <script>
 async function runWf(mode){
   let pat = (localStorage.getItem('gh_wetter_pat')||'').trim();
@@ -75,14 +75,14 @@ async function runWf(mode){
   const u = window.location.hostname.split('.')[0], rp = window.location.pathname.split('/')[1] || 'Wetter';
   const baseApi = window.location.protocol + '//' + ['api','github','com'].join('.') + ['','repos',u,rp,'actions','workflows'].join('/');
   b1.disabled = b2.disabled = b3.disabled = true; msg.style.color = '#0369a1';
-  msg.textContent = mode === 'hourly' ? 'Starte schnellen MOSMIX_S-Lauf...' : (mode === 'live' ? 'Starte Netatmo & E3DC Live-Abruf...' : 'Starte Komplett-Lauf (inkl. 16d-Trend)...');
+  msg.textContent = mode === 'depot' ? 'Starte Musterdepot-Update...' : (mode === 'hourly' ? 'Starte schnellen MOSMIX_S-Lauf...' : (mode === 'live' ? 'Starte Netatmo & E3DC Live-Abruf...' : 'Starte Komplett-Lauf (inkl. 16d-Trend)...'));
   try {
     const lr = await fetch(baseApi, {headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json'}});
     if(!lr.ok){ throw new Error('Workflow-Liste ('+lr.status+')'); }
     const wfs = (await lr.json()).workflows || [];
-    const wf = mode === 'hourly'
+    const wf = mode === 'depot' ? (wfs.find(w => /update_depot\.yml$/i.test(w.path)) || wfs.find(w => /musterdepot/i.test(w.name))) : (mode === 'hourly'
       ? (wfs.find(w => /update_hourly\.yml$/i.test(w.path)) || wfs.find(w => /stuendlich/i.test(w.name)))
-      : (mode === 'live' ? (wfs.find(w => /update_netatmo\.yml$/i.test(w.path)) || wfs.find(w => /netatmo/i.test(w.name))) : (wfs.find(w => /update\.yml$/i.test(w.path)) || wfs.find(w => /wetter update/i.test(w.name))));
+      : (mode === 'live' ? (wfs.find(w => /update_netatmo\.yml$/i.test(w.path)) || wfs.find(w => /netatmo/i.test(w.name))) : (wfs.find(w => /update\.yml$/i.test(w.path)) || wfs.find(w => /wetter update/i.test(w.name)))));
     if(!wf){ throw new Error('Workflow nicht gefunden'); }
     const dr = await fetch(baseApi + '/' + wf.id + '/dispatches', {
       method:'POST',
@@ -90,9 +90,9 @@ async function runWf(mode){
       body: JSON.stringify({ref:'main'})
     });
     if(dr.status === 204){
-      const waitSec = mode === 'hourly' ? 35 : (mode === 'live' ? 45 : 90);
+      const waitSec = mode === 'depot' ? 20 : (mode === 'hourly' ? 35 : (mode === 'live' ? 45 : 90));
       msg.style.color = '#15803d';
-      msg.textContent = (mode === 'hourly' ? 'MOSMIX_S-Lauf gestartet!' : (mode === 'live' ? 'Netatmo & E3DC Live gestartet!' : 'Komplett-Lauf gestartet!')) + ' Seite aktualisiert sich in ' + waitSec + ' Sekunden...';
+      msg.textContent = (mode === 'depot' ? 'Musterdepot-Update gestartet!' : (mode === 'hourly' ? 'MOSMIX_S-Lauf gestartet!' : (mode === 'live' ? 'Netatmo & E3DC Live gestartet!' : 'Komplett-Lauf gestartet!'))) + ' Seite aktualisiert sich in ' + waitSec + ' Sekunden...';
       setTimeout(()=>{ location.reload(); }, waitSec * 1000);
     } else {
       throw new Error('Status ' + dr.status);
