@@ -218,7 +218,7 @@ for sid, cfg in STATIONS.items():
         r_sum, s_sum = round(dy["rr"], 1), round(dy["sn"], 1)
         r_joined = "/".join(r_types)
         rr_700 = {}
-        for rx in dr:
+        for rx in [r for r in rows if r[0].strftime("%Y-%m-%d") == dk]:
             if (rx[8] and rx[8] > 0.05) or (rx[9] and rx[9] > 0.05):
                 d7 = w700_map.get(rx[0].strftime("%Y-%m-%dT%H:00"))
                 if d7: rr_700[d7] = rr_700.get(d7, 0) + 1
