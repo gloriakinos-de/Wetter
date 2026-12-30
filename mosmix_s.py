@@ -19,11 +19,11 @@ import json
 def get_700hpa_dirs(lat, lon):
     out = {}
     try:
-        u = "https://api.open-meteo.com/v1/forecast?latitude=" + str(lat) + "&longitude=" + str(lon) + "&hourly=wind_direction_700hpa&timezone=Europe%2FBerlin&forecast_days=4"
+        u = "https://api.open-meteo.com/v1/forecast?latitude=" + str(lat) + "&longitude=" + str(lon) + "&hourly=wind_direction_700hPa&timezone=Europe%2FBerlin&forecast_days=4"
         raw = json.loads(urllib.request.urlopen(u, timeout=10).read().decode("utf-8"))
         d_gen = ["Norden","Nord-Nordosten","Nordosten","Ost-Nordosten","Osten","Ost-S&uuml;dosten","S&uuml;dosten","S&uuml;d-S&uuml;dosten","S&uuml;den","S&uuml;d-S&uuml;dwesten","S&uuml;dwesten","West-S&uuml;dwesten","Westen","West-Nordwesten","Nordwesten","Nord-Nordwesten"]
         ts_l = raw.get("hourly", {}).get("time", [])
-        wd_l = raw.get("hourly", {}).get("wind_direction_700hpa", [])
+        wd_l = raw.get("hourly", {}).get("wind_direction_700hPa", [])
         for t_s, deg in zip(ts_l, wd_l):
             if deg is not None:
                 out[t_s] = d_gen[int(round((float(deg) % 360) / 22.5)) % 16]
@@ -218,7 +218,7 @@ for sid, cfg in STATIONS.items():
         r_sum, s_sum = round(dy["rr"], 1), round(dy["sn"], 1)
         r_joined = "/".join(r_types)
         rr_700 = {}
-        for rx in [r for r in rows if r[0].strftime("%Y-%m-%d") == dk]:
+        for rx in dr:
             if (rx[8] and rx[8] > 0.05) or (rx[9] and rx[9] > 0.05):
                 d7 = w700_map.get(rx[0].strftime("%Y-%m-%dT%H:00"))
                 if d7: rr_700[d7] = rr_700.get(d7, 0) + 1
@@ -453,7 +453,7 @@ for sid, cfg in STATIONS.items():
         elif rr_p >= 0.8:
             n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Regen (Regenmenge um {f1(rr_p)} mm{d7_p})."
         elif rr_p > 0:
-            n_desc = f"Vereinzelt f&auml;llt etwas leichter Regen oder Spr&uuml;hregen (geringe Menge um {f1(rr_p)} mm)."
+            n_desc = f"Vereinzelt f&auml;llt etwas leichter Regen oder Spr&uuml;hregen (geringe Menge um {f1(rr_p)} mm{d7_p})."
         elif cl_low_p >= 80:
             n_desc = "Es bleibt weitgehend trocken, aus einer geschlossenen tiefen Wolkendecke ist aber lokal leichter Spr&uuml;h- bzw. Nieselregen m&ouml;glich."
         else:

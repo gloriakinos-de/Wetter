@@ -113,12 +113,12 @@ try {
   } else { $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>" }
   $w700Map = @{}
   try {
-   $omUrl = 'https://api.open-meteo.com/v1/forecast?latitude=50.63&longitude=8.17&hourly=wind_direction_700hpa&timezone=Europe%2FBerlin&forecast_days=4'
+   $omUrl = 'https://api.open-meteo.com/v1/forecast?latitude=50.63&longitude=8.17&hourly=wind_direction_700hPa&timezone=Europe%2FBerlin&forecast_days=4'
    $omRaw = (& curl -s -S -L --connect-timeout 5 --max-time 10 "$omUrl") | ConvertFrom-Json
-   if ($omRaw.hourly.time -and $omRaw.hourly.wind_direction_700hpa) {
+   if ($omRaw.hourly.time -and $omRaw.hourly.wind_direction_700hPa) {
     $dGen = @('Norden','Nord-Nordosten','Nordosten','Ost-Nordosten','Osten','Ost-S&uuml;dosten','S&uuml;dosten','S&uuml;d-S&uuml;dosten','S&uuml;den','S&uuml;d-S&uuml;dwesten','S&uuml;dwesten','West-S&uuml;dwesten','Westen','West-Nordwesten','Nordwesten','Nord-Nordwesten')
     for ($wi = 0; $wi -lt $omRaw.hourly.time.Count; $wi++) {
-     $deg = $omRaw.hourly.wind_direction_700hpa[$wi]
+     $deg = $omRaw.hourly.wind_direction_700hPa[$wi]
      if ($null -ne $deg) {
       $idx16 = [int]([math]::Round((([double]$deg) % 360) / 22.5)) % 16
       $w700Map[[string]$omRaw.hourly.time[$wi]] = $dGen[$idx16]
