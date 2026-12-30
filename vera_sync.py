@@ -29,10 +29,13 @@ def inject_vera(h):
     open("site/index.html", "w", encoding="utf-8").write(idx)
 
 badge = ""
+vera_down = False
 if BASE:
     try:
         req = urllib.request.Request(f"{BASE}/data_request?id=sdata", headers={"User-Agent": "Mozilla/5.0"})
         sdata = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore"))
+        lt = int(sdata.get("loadtime", 0) or 0)
+        lt_s = datetime.fromtimestamp(lt, TZ).strftime("%d.%m. %H:%M") if lt > 0 else "-"
         dev34 = next((d for d in sdata.get("devices", list()) if int(d.get("id", 0) or 0) == 34), None)
         if dev34 is not None:
             tr = str(dev34.get("tripped", "0")).strip()
@@ -41,11 +44,24 @@ if BASE:
             else:
                 badge = " <span style='padding:1px 7px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700'>Geschlossen</span>"
             badge += f" <span style='font-size:11px;color:#475569'>({datetime.now(TZ).strftime('%H:%M')} Uhr)</span>"
-            print(f"VERA Status OK: Garagentormelder (34) tripped={tr}")
+            print(f"VERA Status OK: Garagentormelder (34) tripped={tr} | Luup-Start={lt_s}")
+        else:
+            vera_down = True
+            print(f"VERA WARNUNG: sdata ohne Geraet 34 (Luup-Start={lt_s})")
     except Exception as ex:
-        print("VERA Status Hinweis:", ex)
+        vera_down = True
+        print("VERA ABSTURZ/TIMEOUT:", ex)
 
-if not badge and os.path.exists(CACHE_VERA):
+if vera_down:
+    now_err = datetime.now(TZ).strftime("%d.%m. %H:%M")
+    box_err = (
+        "<div class='vera-box' style='background:#fef2f2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#7f1d1d;display:flex;justify-content:space-between;align-items:center'>"
+        f"<span><b>Vera Edge Z-Wave</b> &bull; <span style='padding:1px 7px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar / abgest&uuml;rzt!</span> <span style='font-size:11px'>({now_err} Uhr)</span></span>"
+        "<a href='vera_steuerung.html' style='background:#b91c1c;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Szenen</a>"
+        "</div><!-- /VERA_BOX -->"
+    )
+    inject_vera(box_err)
+elif not badge and os.path.exists(CACHE_VERA):
     inject_vera(open(CACHE_VERA, "r", encoding="utf-8").read())
 else:
     box = (
