@@ -54,7 +54,19 @@ try:
     for lk in locks:
         nm = str(lk.get("name", "Schloss")).strip()
         st = lk.get("state", dict())
+        srv_st = int(lk.get("serverState", 0) or 0)
+        last_up = str(lk.get("lastActiveDbUpdate", "") or "")
+        print(f"NUKI-DETAIL: {nm} | state={st.get('state')} | serverState={srv_st} | lastActive={last_up}")
         lbl, bg, fg = STATE_MAP.get(int(st.get("state", 255) or 255), ("Unbekannt", "#f1f5f9", "#475569"))
+        off_tag = ""
+        if srv_st != 0:
+            off_s = ""
+            try:
+                if last_up:
+                    off_s = " (letzter Kontakt " + datetime.fromisoformat(last_up.replace("Z", "+00:00")).astimezone(TZ).strftime("%d.%m. %H:%M") + ")"
+            except Exception:
+                pass
+            off_tag = f" <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Offline{off_s}</span>"
         door_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; T&uuml;r offen</span>" if int(st.get("doorState", 0) or 0) == 3 else ""
         bat_pct = st.get("batteryCharge") if st.get("batteryCharge") is not None else st.get("batteryChargeState")
         bat_crit = bool(st.get("batteryCritical"))
@@ -67,7 +79,7 @@ try:
             bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; Keypad schwach</b>"
         if st.get("doorsensorBatteryCritical"):
             bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; T&uuml;rsensor schwach</b>"
-        row = f"<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1'><b>{nm}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{door_tag}{bat_txt}</div>"
+        row = f"<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1'><b>{nm}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{door_tag}{off_tag}{bat_txt}</div>"
         if "gmain" in nm.lower():
             gm_rows.append((nm, row))
         else:
