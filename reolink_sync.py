@@ -67,7 +67,7 @@ for nm, _ in CAMS:
         ds = datetime.fromtimestamp(alerts[nm], TZ).strftime("%d.%m. %H:%M")
         items.append(f"<span style='display:inline-flex;align-items:center;gap:4px'><b>{sn}:</b> <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>Akku schwach! ({ds})</span><button type='button' onclick=\"resetReolink('{nm}',this)\" style='background:#15803d;color:#fff;border:none;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;cursor:pointer'>&#10003; Reset</button></span>")
     else:
-        items.append(f"<span><b>{sn}:</b> <span style='padding:1px 6px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700'>OK</span></span>")
+        items.append(f"<span style='display:inline-flex;align-items:center;gap:4px'><b>{sn}:</b> <span style='padding:1px 6px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700'>OK</span><button type='button' onclick=\"resetReolink('{nm}',this)\" style='background:#64748b;color:#fff;border:none;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:600;cursor:pointer'>&#10003; Reset</button></span>")
 
 now_s = datetime.now(TZ).strftime("%d.%m. %H:%M")
 box = f"<div class='reolink-box' style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#0f172a;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px'><span style='display:flex;flex-wrap:wrap;align-items:center;gap:8px'><b>Reolink 4G (Ziegen)</b> &bull; {' &nbsp;|&nbsp; '.join(items)}</span><span style='font-size:11px;color:#475569'>({now_s} Uhr)</span></div><!-- /REOLINK_BOX -->"
