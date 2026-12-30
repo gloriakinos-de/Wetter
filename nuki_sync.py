@@ -58,6 +58,22 @@ try:
         last_up = str(lk.get("lastActiveDbUpdate", "") or "")
         print(f"NUKI-DETAIL: {nm} | state={st.get('state')} | serverState={srv_st} | lastActive={last_up}")
         lbl, bg, fg = STATE_MAP.get(int(st.get("state", 255) or 255), ("Unbekannt", "#f1f5f9", "#475569"))
+        since_str = ""
+        try:
+            sid_l = lk.get("smartlockId")
+            ev_dt = ""
+            if sid_l:
+                lreq = urllib.request.Request(f"{api_url}/{sid_l}/log?limit=1", headers={"Authorization": f"Bearer {TOK}", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+                logs1 = json.loads(urllib.request.urlopen(lreq, timeout=8).read().decode("utf-8", "ignore"))
+                if logs1 and isinstance(logs1, list) and logs1[0].get("date"):
+                    ev_dt = str(logs1[0]["date"])
+            if not ev_dt:
+                ev_dt = str(lk.get("updateDate") or "")
+            if ev_dt:
+                dt_ev = datetime.fromisoformat(ev_dt.replace("Z", "+00:00")).astimezone(TZ)
+                since_str = f" <span style='color:#64748b;font-size:11.5px'>(seit {dt_ev.strftime('%d.%m. %H:%M')})</span>"
+        except Exception:
+            pass
         off_tag = f" <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Offline ({last_up[:16].replace('T',' ')})</span>" if srv_st != 0 else ""
         door_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; T&uuml;r offen</span>" if int(st.get("doorState", 0) or 0) == 3 else ""
         bat_pct = st.get("batteryCharge") if st.get("batteryCharge") is not None else st.get("batteryChargeState")
@@ -71,7 +87,7 @@ try:
             bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; Keypad schwach</b>"
         if st.get("doorsensorBatteryCritical"):
             bat_txt += " &bull; <b style='color:#b91c1c'>&#9888; T&uuml;rsensor schwach</b>"
-        row = f"<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1'><b>{nm}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{door_tag}{off_tag}{bat_txt}</div>"
+        row = f"<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1'><b>{nm}:</b> <span style='padding:1px 7px;border-radius:4px;background:{bg};color:{fg};font-weight:700'>{lbl}</span>{since_str}{door_tag}{off_tag}{bat_txt}</div>"
         if "gmain" in nm.lower():
             gm_rows.append((nm, row))
         else:
