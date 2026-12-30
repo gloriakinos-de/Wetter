@@ -30,6 +30,8 @@ jobs:
       OBI_REFRESH_TOKEN: ${{ secrets.OBI_REFRESH_TOKEN }}
       RIKA_EMAIL: ${{ secrets.RIKA_EMAIL }}
       RIKA_PASSWORD: ${{ secrets.RIKA_PASSWORD }}
+      GMAIL_USER: ${{ secrets.GMAIL_USER }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       VERA_URL: ${{ secrets.VERA_URL }}
       KERBL_EMAIL: ${{ secrets.KERBL_EMAIL }}
       KERBL_PASSWORD: ${{ secrets.KERBL_PASSWORD }}
@@ -66,6 +68,7 @@ jobs:
           python3 depot_sync.py
           python3 kerbl_sync.py
           python3 ring_sync.py
+          python3 reolink_sync.py
 
       - name: Seiten im Cache sichern
         uses: actions/cache/save@v4
