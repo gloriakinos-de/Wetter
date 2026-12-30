@@ -127,7 +127,7 @@ now = datetime.now(TZ)
 idx_boxes = {}
 for sid, cfg in STATIONS.items():
     if sid not in found: continue
-    d = found[sid]; sd_map = get_snow_depth(cfg["lat"], cfg["lon"]); w700_map = get_700hpa_dirs(cfg["lat"], cfg["lon"]); w700_map = get_700hpa_dirs(cfg["lat"], cfg["lon"])
+    d = found[sid]; sd_map = get_snow_depth(cfg["lat"], cfg["lon"]); w700_map = get_700hpa_dirs(cfg["lat"], cfg["lon"])
     def g(p, i, m=""):
         a = d.get(p)
         if not a or i >= len(a) or a[i] is None: return None
@@ -218,7 +218,7 @@ for sid, cfg in STATIONS.items():
         r_sum, s_sum = round(dy["rr"], 1), round(dy["sn"], 1)
         r_joined = "/".join(r_types)
         rr_700 = {}
-        for rx in [r for r in rows if r[0].strftime("%Y-%m-%d") == dk]:
+        for rx in dr:
             if (rx[8] and rx[8] > 0.05) or (rx[9] and rx[9] > 0.05):
                 d7 = w700_map.get(rx[0].strftime("%Y-%m-%dT%H:00"))
                 if d7: rr_700[d7] = rr_700.get(d7, 0) + 1
@@ -439,7 +439,7 @@ for sid, cfg in STATIONS.items():
         w_desc = " &rarr; ".join(w_list[:4]).lower() if w_list else "wechselhaft"
 
         rr_700_p = {}
-        for rx in p_rows:
+        for rx in sub_rows:
             if (rx[8] and rx[8] > 0.05) or (rx[9] and rx[9] > 0.05):
                 d7 = w700_map.get(rx[0].strftime("%Y-%m-%dT%H:00"))
                 if d7: rr_700_p[d7] = rr_700_p.get(d7, 0) + 1
