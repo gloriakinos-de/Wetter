@@ -16,6 +16,21 @@ WW = {0:"Klar",1:"Heiter",2:"Wolkig",3:"Bedeckt",4:"Rauch/Dunst",5:"Trockener Du
 
 import json
 
+def get_700hpa_dirs(lat, lon):
+    out = {}
+    try:
+        u = "https://api.open-meteo.com/v1/forecast?latitude=" + str(lat) + "&longitude=" + str(lon) + "&hourly=wind_direction_700hpa&timezone=Europe%2FBerlin&forecast_days=4"
+        raw = json.loads(urllib.request.urlopen(u, timeout=10).read().decode("utf-8"))
+        d_gen = ["Norden","Nord-Nordosten","Nordosten","Ost-Nordosten","Osten","Ost-S&uuml;dosten","S&uuml;dosten","S&uuml;d-S&uuml;dosten","S&uuml;den","S&uuml;d-S&uuml;dwesten","S&uuml;dwesten","West-S&uuml;dwesten","Westen","West-Nordwesten","Nordwesten","Nord-Nordwesten"]
+        ts_l = raw.get("hourly", {}).get("time", [])
+        wd_l = raw.get("hourly", {}).get("wind_direction_700hpa", [])
+        for t_s, deg in zip(ts_l, wd_l):
+            if deg is not None:
+                out[t_s] = d_gen[int(round((float(deg) % 360) / 22.5)) % 16]
+    except Exception:
+        pass
+    return out
+
 def get_snow_depth(lat, lon):
     res = {}
     try:
@@ -202,27 +217,33 @@ for sid, cfg in STATIONS.items():
         wann_rr = f"vor allem {' und '.join(r_phases)} " if 0 < len(r_phases) < 4 else ("ganzt&auml;gig " if len(r_phases) == 4 else "zeitweise ")
         r_sum, s_sum = round(dy["rr"], 1), round(dy["sn"], 1)
         r_joined = "/".join(r_types)
+        rr_700 = {}
+        for rx in dr:
+            if (rx[8] and rx[8] > 0.05) or (rx[9] and rx[9] > 0.05):
+                d7 = w700_map.get(rx[0].strftime("%Y-%m-%dT%H:00"))
+                if d7: rr_700[d7] = rr_700.get(d7, 0) + 1
+        d7_txt = f", aus {max(rr_700, key=rr_700.get)} heranziehend" if rr_700 else ""
         if "Glatteis" in r_joined:
-            n_str = f"Vorsicht: Es f&auml;llt {wann_rr}gefrierender Regen mit Glatteisgefahr ({f1(r_sum)} mm)."
+            n_str = f"Vorsicht: Es f&auml;llt {wann_rr}gefrierender Regen mit Glatteisgefahr ({f1(r_sum)} mm{d7_txt})."
         elif r_sum > 0 and s_sum > 0:
-            n_str = f"Es f&auml;llt {wann_rr}teils Schneeregen, teils Schnee ({f1(r_sum)} mm Regen, {f1(s_sum)} mm Schnee)."
+            n_str = f"Es f&auml;llt {wann_rr}teils Schneeregen, teils Schnee ({f1(r_sum)} mm Regen, {f1(s_sum)} mm Schnee{d7_txt})."
         elif s_sum > 0:
-            n_str = f"Es f&auml;llt {wann_rr}etwas Schnee ({f1(s_sum)} mm)."
+            n_str = f"Es f&auml;llt {wann_rr}etwas Schnee ({f1(s_sum)} mm{d7_txt})."
         elif r_sum > 0:
             if "Starkregen" in r_joined or max_rr_h >= 5.0:
-                n_str = f"Es f&auml;llt {wann_rr}kr&auml;ftiger Regen bzw. Starkregen ({f1(r_sum)} mm)."
+                n_str = f"Es f&auml;llt {wann_rr}kr&auml;ftiger Regen bzw. Starkregen ({f1(r_sum)} mm{d7_txt})."
             elif "Gewitter" in r_joined:
-                n_str = f"Es ziehen {wann_rr}einzelne Gewitter mit kr&auml;ftigen Schauern durch ({f1(r_sum)} mm)."
+                n_str = f"Es ziehen {wann_rr}einzelne Gewitter mit kr&auml;ftigen Schauern durch ({f1(r_sum)} mm{d7_txt})."
             elif "Schauer" in r_joined:
-                n_str = f"Es ziehen {wann_rr}einzelne Schauer durch ({f1(r_sum)} mm)."
+                n_str = f"Es ziehen {wann_rr}einzelne Schauer durch ({f1(r_sum)} mm{d7_txt})."
             elif "Spr&uuml;hregen" in r_joined and r_sum < 1.5:
-                n_str = f"Es f&auml;llt {wann_rr}leichter Spr&uuml;hregen ({f1(r_sum)} mm)."
+                n_str = f"Es f&auml;llt {wann_rr}leichter Spr&uuml;hregen ({f1(r_sum)} mm{d7_txt})."
             elif r_sum < 0.6:
-                n_str = f"Vereinzelt f&auml;llt {wann_rr}etwas leichter Regen bzw. Nieselregen ({f1(r_sum)} mm)."
+                n_str = f"Vereinzelt f&auml;llt {wann_rr}etwas leichter Regen bzw. Nieselregen ({f1(r_sum)} mm{d7_txt})."
             elif r_sum >= 8.0:
-                n_str = f"Es f&auml;llt {wann_rr}l&auml;nger anhaltender, ergiebiger Regen ({f1(r_sum)} mm)."
+                n_str = f"Es f&auml;llt {wann_rr}l&auml;nger anhaltender, ergiebiger Regen ({f1(r_sum)} mm{d7_txt})."
             else:
-                n_str = f"Es f&auml;llt {wann_rr}leichter bis m&auml;&szlig;iger Regen ({f1(r_sum)} mm)."
+                n_str = f"Es f&auml;llt {wann_rr}leichter bis m&auml;&szlig;iger Regen ({f1(r_sum)} mm{d7_txt})."
         elif max_cl_low >= 80:
             n_str = "Es bleibt weitgehend trocken, aus dichten tiefen Wolken ist aber lokal leichter Spr&uuml;h-/Nieselregen m&ouml;glich."
         else:
@@ -417,14 +438,20 @@ for sid, cfg in STATIONS.items():
         top_w = max(wd_c, key=wd_c.get) if wd_c else ""
         w_desc = " &rarr; ".join(w_list[:4]).lower() if w_list else "wechselhaft"
 
+        rr_700_p = {}
+        for rx in p_rows:
+            if (rx[8] and rx[8] > 0.05) or (rx[9] and rx[9] > 0.05):
+                d7 = w700_map.get(rx[0].strftime("%Y-%m-%dT%H:00"))
+                if d7: rr_700_p[d7] = rr_700_p.get(d7, 0) + 1
+        d7_p = f", aus {max(rr_700_p, key=rr_700_p.get)} heranziehend" if rr_700_p else ""
         if sn_p > 0 and rr_p > 0:
-            n_desc = f"Es f&auml;llt verbreitet Schneeregen und Schnee (insgesamt rund {f1(rr_p)} mm Niederschlag, davon {f1(sn_p)} mm als Schnee)."
+            n_desc = f"Es f&auml;llt verbreitet Schneeregen und Schnee (insgesamt rund {f1(rr_p)} mm Niederschlag, davon {f1(sn_p)} mm als Schnee{d7_p})."
         elif sn_p > 0:
-            n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Schnee (Neuschneemenge um {f1(sn_p)} mm)."
+            n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Schnee (Neuschneemenge um {f1(sn_p)} mm{d7_p})."
         elif rr_p >= 4.0:
-            n_desc = f"Es zieht l&auml;nger anhaltender oder kr&auml;ftiger Regen durch (Regenmenge um {f1(rr_p)} mm)."
+            n_desc = f"Es zieht l&auml;nger anhaltender oder kr&auml;ftiger Regen durch (Regenmenge um {f1(rr_p)} mm{d7_p})."
         elif rr_p >= 0.8:
-            n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Regen (Regenmenge um {f1(rr_p)} mm)."
+            n_desc = f"Es f&auml;llt zeitweise leichter bis m&auml;&szlig;iger Regen (Regenmenge um {f1(rr_p)} mm{d7_p})."
         elif rr_p > 0:
             n_desc = f"Vereinzelt f&auml;llt etwas leichter Regen oder Spr&uuml;hregen (geringe Menge um {f1(rr_p)} mm)."
         elif cl_low_p >= 80:

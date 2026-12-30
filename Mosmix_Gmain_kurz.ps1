@@ -109,13 +109,28 @@ try {
     [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'><div><b style='font-size:15px'>&#9888; $($w.headline)</b> ($name) &bull; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>$desc$inst</div></details></div>") }
    $warnHtml=$sbW.ToString()
   } else { $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>" }
+  $w700Map = @{}
+  try {
+   $omUrl = 'https://api.open-meteo.com/v1/forecast?latitude=47.72&longitude=12.90&hourly=wind_direction_700hpa&timezone=Europe%2FBerlin&forecast_days=4'
+   $omRaw = (& curl -s -S -L --connect-timeout 5 --max-time 10 "$omUrl") | ConvertFrom-Json
+   if ($omRaw.hourly.time -and $omRaw.hourly.wind_direction_700hpa) {
+    $dGen = @('Norden','Nord-Nordosten','Nordosten','Ost-Nordosten','Osten','Ost-S&uuml;dosten','S&uuml;dosten','S&uuml;d-S&uuml;dosten','S&uuml;den','S&uuml;d-S&uuml;dwesten','S&uuml;dwesten','West-S&uuml;dwesten','Westen','West-Nordwesten','Nordwesten','Nord-Nordwesten')
+    for ($wi = 0; $wi -lt $omRaw.hourly.time.Count; $wi++) {
+     $deg = $omRaw.hourly.wind_direction_700hpa[$wi]
+     if ($null -ne $deg) {
+      $idx16 = [int]([math]::Round((([double]$deg) % 360) / 22.5)) % 16
+      $w700Map[[string]$omRaw.hourly.time[$wi]] = $dGen[$idx16]
+     }
+    }
+   }
+  } catch {}
  $berichtHtml=''
  try {
   $ks=@($days.Keys)
   if($ks.Count -ge 2){
    function DayText($dk,$label,$isToday){
     $st=$days[$dk]; $wMorning=''; $wAfternoon=''; $wdCnt=@{}; $maxBoe=0; $maxRrH=0.0; $rTypes=@()
-    $nMorn=@(); $nAft=@(); $nebPhases=@(); $rrPhases=@(); $jetztH=(Get-Date).Hour
+    $nMorn=@(); $nAft=@(); $nebPhases=@(); $rrPhases=@(); $rr700Cnt=@{}; $jetztH=(Get-Date).Hour
     for($i=0;$i -lt $ts.Count;$i++){
      $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime()
      if($dt.AddMinutes(-1).ToString('yyyy-MM-dd') -eq $dk){
@@ -125,7 +140,7 @@ try {
       $wmVal=(Fb @('wwM','wwM6','wwMh') $i 'I').V
       $fut=(!$isToday -or $dt -ge (Get-Date)); if($fut -and ($ww -match 'Nebel' -or ($null -ne $wmVal -and $wmVal -ge 40)) -and !$nebPhases.Contains($ph)){$nebPhases+=$ph}
       $rr1=(Fb @('RR1c','RR3c') $i '').V; $sn1=(Fb @('RRS1c','RRS3c') $i '').V
-      if($null -ne $rr1 -and $rr1 -gt $maxRrH){$maxRrH=$rr1}
+      if($null -ne $rr1 -and $rr1 -gt $maxRrH){$maxRrH=$rr1}; if((($null -ne $rr1 -and $rr1 -gt 0.05) -or ($null -ne $sn1 -and $sn1 -gt 0.05))){ $k7 = $dt.ToString('yyyy-MM-ddTHH:00'); if($w700Map.ContainsKey($k7)){ $d7 = $w700Map[$k7]; $rr700Cnt[$d7] = [int]$rr700Cnt[$d7] + 1 } }
       if($fut -and (($null -ne $rr1 -and $rr1 -gt 0.05) -or ($null -ne $sn1 -and $sn1 -gt 0.05)) -and !$rrPhases.Contains($ph)){$rrPhases+=$ph}
       if($ww){
        if($h -ge 6 -and $h -le 12 -and !$wMorning){$wMorning=$ww.ToLower()}
@@ -151,7 +166,9 @@ try {
     $verlauf=if($useSplit -and $wMorning -and $wAfternoon -and $wTrend -and $wMorning -notmatch 'nebel' -and $wAfternoon -notmatch 'nebel'){"vormittags $wMorning, nachmittags $wTrend ($wAfternoon)"}elseif($useSplit -and $wMorning -and $wAfternoon -and $wMorning -ne $wAfternoon){"vormittags $wMorning, nachmittags $wAfternoon"}elseif($useSplit -and $wMorning -and $wAfternoon){"ganzt&auml;gig $wMorning"}elseif($useSplit -and $wMorning){"überwiegend $wMorning"}elseif($wTrend){"im weiteren Verlauf $wTrend ($wAll)"}else{"im weiteren Verlauf $wAll"}
     if($nebPhases.Count -gt 0 -and $verlauf -notmatch 'nebel'){$verlauf+=", $($nebPhases -join ' und ') neblig"}
     $wannRr=if($rrPhases.Count -gt 0 -and $rrPhases.Count -lt 4){"vor allem $($rrPhases -join ' und ') "}elseif($rrPhases.Count -eq 4){"ganzt&auml;gig "}else{"zeitweise "}
-    $rSum=[math]::Round($st.R,1); $sSum=[math]::Round($st.S,1); $rJoined=($rTypes -join '/')
+    $rr700Dir = if($rr700Cnt.Count -gt 0){ ($rr700Cnt.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key }else{ '' }
+      $dirTxt = if($rr700Dir){ ", aus $rr700Dir heranziehend" }else{ "" }
+      $rSum=[math]::Round($st.R,1); $sSum=[math]::Round($st.S,1); $rJoined=($rTypes -join '/')
     $nStr=if($rJoined -match 'Glatteis'){"Vorsicht: Es fällt $wannRr gefrierender Regen mit Glatteisgefahr ($(F $rSum) mm, Risiko $($st.Wp)%)."}
           elseif($st.R -gt 0 -and $st.S -gt 0){"Es fällt $wannRr teils Schneeregen, teils Schnee ($(F $rSum) mm Regen, $(F $sSum) mm Schnee)."}
           elseif($st.S -gt 0){"Es fällt $wannRr etwas Schnee ($(F $sSum) mm)."}
