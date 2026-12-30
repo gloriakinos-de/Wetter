@@ -57,6 +57,7 @@ jobs:
           python3 depot_sync.py
           python3 kerbl_sync.py
           python3 ring_sync.py
+          python3 reolink_sync.py
 
       - name: Alle Seiten im Cache sichern
         uses: actions/cache/save@v4
