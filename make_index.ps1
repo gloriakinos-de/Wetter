@@ -41,7 +41,7 @@ $html = @"
 <meta http-equiv="refresh" content="900">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wetter-Cockpit</title>
+<title>Cockpit</title>
 <style>
   body { font-family: Segoe UI, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 16px; }
   .wrap { max-width: 960px; margin: 0 auto; }
@@ -61,7 +61,7 @@ $html = @"
 </head>
 <body>
 <div class="wrap">
-  <h1>Wetter-Cockpit</h1>
+  <h1>Cockpit</h1>
   <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnDepot" onclick="runWf('depot')" style="background:#15803d;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Depot</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
 <script>
   async function resetReolink(cam, btn){

@@ -349,7 +349,7 @@ for sid, cfg in STATIONS.items():
         bat_pct = min(100, round((days[d_keys[1]]["pv"] / 18.0) * 100))
         pv_box = f"<div style='margin-top:5px;color:#15803d'><b>PV-Prognose:</b> Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh</b>, morgen ca. <b>{f1(days[d_keys[1]]['pv'])} kWh</b> (~<b>{bat_pct} %</b> Speicherladung).</div>"
     box = f"<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:10px 14px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.6'>{s_heute}<div style='margin-top:4px'>{s_morgen}</div>{s_gef}{s_kamin}{pv_box}</div>"
-    nav = "<div style='margin-bottom:8px'><a href='index.html' style='display:inline-block;padding:5px 10px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600;font-size:13px'>&larr; Wetter-Cockpit</a></div>"
+    nav = "<div style='margin-bottom:8px'><a href='index.html' style='display:inline-block;padding:5px 10px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600;font-size:13px'>&larr; Cockpit</a></div>"
     g48 = fut[:48]
     W, L, R = 1100, 62, 62; pw = W-L-R; y1,h1,y2,h2,y3,h3 = 34,185,240,120,382,115; H = y3+h3+34
     tvs = [r[1] for r in g48 if r[1] is not None]
@@ -432,11 +432,71 @@ for sid, cfg in STATIONS.items():
     leg = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne (Min)</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen (mm)</b> &nbsp; <b style='color:#64748b'>&#9473; Wolken (%)</b> &nbsp; <b style='color:#0284c7'>&#9473; Wind</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b>" + (" &nbsp; <b style='color:#16a34a'>&#9473; PV (kW)</b>" if cfg["kwp"]>0 else "") + "</div>"
     hv = f"<div style='display:flex;gap:8px;align-items:center;margin-bottom:12px;max-width:1100px'><button type='button' onclick='togBoxS(this)' style='padding:6px 10px;border:1px solid #93c5fd;background:#fff;color:#1e3a8a;border-radius:6px;font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap'>K&auml;stchen: AN</button><div id='hvS' style='flex:1;margin-bottom:0;position:sticky;left:0;white-space:normal;background:#eff6ff;border:1px solid #93c5fd;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;color:#1e3a8a'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Stundenwerte...</div></div><script>let showBoxS=true;function togBoxS(b){{showBoxS=!showBoxS;b.textContent=showBoxS?'K\u00e4stchen: AN':'K\u00e4stchen: AUS';if(!showBoxS)document.getElementById('ttG').style.display='none';}}const tS=[{','.join(tips)}];function mvS(e){{const s=document.getElementById('svgS'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*(1100/r.width);let i=Math.round((x-62)/({pw}/Math.max(1,tS.length-1)));i=Math.max(0,Math.min(tS.length-1,i));const gx=62+i*({pw}/Math.max(1,tS.length-1)),c=document.getElementById('crs');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='block';const txt=tS[i];const d=document.createElement('textarea');d.innerHTML=txt;const cl=d.value;document.getElementById('hvS').textContent=cl;const pts=cl.split(' | '),g=document.getElementById('ttG'),bx=(gx>740?gx-295:gx+50);g.setAttribute('transform','translate('+bx+',0)');g.style.display=showBoxS?'block':'none';document.getElementById('tt1').textContent=(pts[0]||'')+' \u2013 '+(pts[1]||'');document.getElementById('tt2').textContent=(pts[2]||'')+' | '+(pts[3]||'');document.getElementById('tt3').textContent=pts[4]||'';document.getElementById('tt4').textContent=(pts[5]||'')+' | '+(pts[6]||'');document.getElementById('tt5').textContent=pts[7]||'';document.getElementById('tt6').textContent=pts[8]||'';}}</script>"
     gfx = f"{leg}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg)}</div>{hv}"
+    d10_list = list(days.values())[:10]
+    gfx10 = ""
+    if len(d10_list) >= 2:
+        W10, H10, L10, R10, T10, B10 = 1100, 270, 62, 62, 22, 34
+        pw10 = W10 - L10 - R10
+        h1_10, gap10, h2_10 = 135, 18, 61
+        y1_10, y2_10 = T10, T10 + h1_10 + gap10
+        t10_min = min([x["min"] for x in d10_list if x["min"] < 90] + [0.0]) - 1.5
+        t10_max = max([x["max"] for x in d10_list if x["max"] > -90] + [10.0]) + 1.5
+        r10_max = max([float(x["rr"] + x["sn"]) for x in d10_list] + [5.0])
+        f10_max = max([float(x["fx"]) for x in d10_list] + [40.0])
+        svg10 = [f"<svg id='svg10' viewBox='0 0 {W10} {H10}' width='{W10}' height='{H10}' style='width:{W10}px;min-width:{W10}px;max-width:none;height:auto;display:block;touch-action:pan-x pan-y' onmousemove='mv10(evt)' ontouchmove='mv10(evt)'>"]
+        svg10.append(f"<text x='14' y='{y1_10+h1_10/2:.0f}' font-size='11.5' font-weight='700' fill='#dc2626' text-anchor='middle' transform='rotate(-90 14,{y1_10+h1_10/2:.0f})'>Temp (&deg;C)</text>")
+        svg10.append(f"<text x='{W10-14}' y='{y1_10+h1_10/2:.0f}' font-size='11.5' font-weight='700' fill='#d97706' text-anchor='middle' transform='rotate(90 {W10-14},{y1_10+h1_10/2:.0f})'>B&ouml;en (km/h)</text>")
+        svg10.append(f"<text x='14' y='{y2_10+h2_10/2:.0f}' font-size='11.5' font-weight='700' fill='#2563eb' text-anchor='middle' transform='rotate(-90 14,{y2_10+h2_10/2:.0f})'>Regen (mm)</text>")
+        for gi in range(5):
+            gy = y1_10 + (gi / 4.0) * h1_10
+            tv_g = t10_max - (gi / 4.0) * (t10_max - t10_min)
+            fv_g = f10_max - (gi / 4.0) * f10_max
+            svg10.append(f"<line x1='{L10}' y1='{gy:.1f}' x2='{W10-R10}' y2='{gy:.1f}' stroke='#e2e8f0'/>")
+            svg10.append(f"<text x='{L10-6}' y='{gy+4:.1f}' font-size='11' text-anchor='end' fill='#475569'>{tv_g:.0f}&deg;</text>")
+            svg10.append(f"<text x='{W10-R10+6}' y='{gy+4:.1f}' font-size='11' text-anchor='start' fill='#d97706'>{fv_g:.0f}</text>")
+        if t10_min <= 0 <= t10_max:
+            y0_10 = y1_10 + h1_10 - ((0 - t10_min) / max(1, t10_max - t10_min)) * h1_10
+            svg10.append(f"<line x1='{L10}' y1='{y0_10:.1f}' x2='{W10-R10}' y2='{y0_10:.1f}' stroke='#0284c7' stroke-width='1.3' stroke-dasharray='5,3'/>")
+        svg10.append(f"<line x1='{L10}' y1='{y2_10}' x2='{W10-R10}' y2='{y2_10}' stroke='#cbd5e1'/>")
+        svg10.append(f"<line x1='{L10}' y1='{y2_10+h2_10}' x2='{W10-R10}' y2='{y2_10+h2_10}' stroke='#cbd5e1'/>")
+        p_tmax, p_tmin, p_fx10, tips10 = [], [], [], []
+        n10 = len(d10_list)
+        bw10 = min(38.0, (pw10 / max(1, n10)) * 0.45)
+        for idx10, dv in enumerate(d10_list):
+            gx = L10 + (idx10 / max(1, n10 - 1)) * pw10
+            svg10.append(f"<line x1='{gx:.1f}' y1='{y1_10}' x2='{gx:.1f}' y2='{y2_10+h2_10}' stroke='#f1f5f9'/>")
+            svg10.append(f"<text x='{gx:.1f}' y='{H10-10}' font-size='11.5' font-weight='600' text-anchor='middle' fill='#334155'>{dv['l']}</text>")
+            if dv["max"] > -90:
+                ymx = y1_10 + h1_10 - ((dv["max"] - t10_min) / max(1, t10_max - t10_min)) * h1_10
+                p_tmax.append(f"{gx:.1f},{ymx:.1f}")
+                svg10.append(f"<circle cx='{gx:.1f}' cy='{ymx:.1f}' r='3.5' fill='#dc2626'/>")
+                svg10.append(f"<text x='{gx:.1f}' y='{max(y1_10+12,ymx-6):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#dc2626'>{f1(dv['max'],0)}&deg;</text>")
+            if dv["min"] < 90:
+                ymn = y1_10 + h1_10 - ((dv["min"] - t10_min) / max(1, t10_max - t10_min)) * h1_10
+                p_tmin.append(f"{gx:.1f},{ymn:.1f}")
+                svg10.append(f"<circle cx='{gx:.1f}' cy='{ymn:.1f}' r='3.5' fill='#0284c7'/>")
+                svg10.append(f"<text x='{gx:.1f}' y='{min(y1_10+h1_10-3,ymn+13):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#0284c7'>{f1(dv['min'],0)}&deg;</text>")
+            yfx = y1_10 + h1_10 - (min(f10_max, float(dv["fx"])) / max(1, f10_max)) * h1_10
+            p_fx10.append(f"{gx:.1f},{yfx:.1f}")
+            rr_tot = float(dv["rr"] or 0) + float(dv["sn"] or 0)
+            if rr_tot > 0:
+                bh = max(3.0, (min(r10_max, rr_tot) / max(1, r10_max)) * h2_10)
+                col_b = "#38bdf8" if float(dv["sn"] or 0) > float(dv["rr"] or 0) else "#2563eb"
+                svg10.append(f"<rect x='{gx-bw10/2:.1f}' y='{y2_10+h2_10-bh:.1f}' width='{bw10:.1f}' height='{bh:.1f}' fill='{col_b}' opacity='0.82' rx='2'/>")
+                svg10.append(f"<text x='{gx:.1f}' y='{max(y2_10+11,y2_10+h2_10-bh-3):.1f}' font-size='10' font-weight='700' text-anchor='middle' fill='#1d4ed8'>{f1(rr_tot)}</text>")
+            tips10.append(f"'{dv['l']} | Min: {f1(dv['min'])}\u00b0C | Max: {f1(dv['max'])}\u00b0C | Regen: {f1(dv['rr'])} mm | Schnee: {f1(dv['sn'])} mm | B\u00f6en: {f1(dv['fx'],0)} km/h | Sonne: {f1(dv['so'])} Std'")
+        if len(p_fx10) >= 2: svg10.append(f"<polyline fill='none' stroke='#d97706' stroke-width='2' stroke-dasharray='4,2' points='{' '.join(p_fx10)}'/>")
+        if len(p_tmin) >= 2: svg10.append(f"<polyline fill='none' stroke='#0284c7' stroke-width='2.4' points='{' '.join(p_tmin)}'/>")
+        if len(p_tmax) >= 2: svg10.append(f"<polyline fill='none' stroke='#dc2626' stroke-width='2.6' points='{' '.join(p_tmax)}'/>")
+        svg10.append(f"<line id='crs10' x1='{L10}' y1='{y1_10}' x2='{L10}' y2='{y2_10+h2_10}' stroke='#1e3a8a' stroke-width='1.4' stroke-dasharray='3,3' style='display:none'/></svg>")
+        leg10 = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Max (&deg;C)</b> &nbsp; <b style='color:#0284c7'>&#9473; Min (&deg;C)</b> &nbsp; <b style='color:#2563eb'>&#9646; Niederschlag (mm)</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b></div>"
+        hv10 = f"<div id='hv10' style='background:#eff6ff;border:1px solid #93c5fd;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:600;color:#1e3a8a;margin-bottom:12px;max-width:1100px'>Maus &uuml;ber 10-Tage-Grafik bewegen oder antippen f&uuml;r Tageswerte...</div><script>const t10=[{','.join(tips10)}];function mv10(e){{const s=document.getElementById('svg10'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*({W10}/r.width);let i=Math.round((x-{L10})/({pw10}/Math.max(1,t10.length-1)));i=Math.max(0,Math.min(t10.length-1,i));const gx={L10}+i*({pw10}/Math.max(1,t10.length-1)),c=document.getElementById('crs10');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='inline';document.getElementById('hv10').textContent=t10[i];}}</script>"
+        gfx10 = f"<h3>10-Tage-Grafik</h3>{leg10}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg10)}</div>{hv10}"
     d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['sd'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[-1])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
     pvh2 = "<th>PV (kW)</th>" if cfg["kwp"]>0 else ""
-    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
+    html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MOSMIX_S {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;margin:10px;font-size:14px}}h2{{color:#1e3a8a;margin:0 0 4px}}table{{border-collapse:collapse;width:100%;max-width:1300px;background:#fff;font-size:12.5px;margin-bottom:14px}}th,td{{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;white-space:nowrap}}th{{background:#e2e8f0;text-align:center}}td:first-child{{text-align:left}}@media(max-width:950px){{table{{display:block;overflow-x:auto}}}}</style></head><body>{nav}<h2>DWD MOSMIX_S (St&uuml;ndlich) &ndash; {cfg['name']}</h2><div style='margin-bottom:10px;color:#475569'>Station: <b>{meta.get(sid, "")}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Abgerufen: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{box}{gfx}{gfx10}<h3>10-Tage-&Uuml;bersicht</h3><table><thead><tr><th>Tag</th><th>Wetter</th><th>Min</th><th>Max</th><th>B&ouml;en</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sonne</th>{pvh}</tr></thead><tbody>{d_tr}</tbody></table><h3>Stundenverlauf (72h)</h3><table><thead><tr><th>Zeit</th><th>Wetter</th><th>Temp</th><th>Feuchte</th><th>Wind</th><th>Druck</th><th>Sonne</th><th>Regen</th><th>Schnee</th><th>Decke</th><th>Sicht</th><th>Wolken</th><th>Tiefe W.</th>{pvh2}</tr></thead><tbody>{h_tr}</tbody></table></body></html>"
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So ")]: html=html.replace(e,g)
     open(cfg["out"], "w", encoding="utf-8").write(html)
     cur_r = fut[0] if fut else (rows[-1] if rows else None)
