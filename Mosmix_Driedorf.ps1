@@ -251,7 +251,6 @@ try {
           if($hl -and !$seenW.ContainsKey($hl)){
             $seenW[$hl] = $true
             $hlEsc = [System.Net.WebUtility]::HtmlEncode($hl)
-            $gefahren = @("<b style='color:#b91c1c'>DWD: $hlEsc</b>") + $gefahren
           }
         }
       }
