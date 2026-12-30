@@ -1,3 +1,4 @@
+import re
 import os, math, zipfile, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -30,6 +31,64 @@ def get_700hpa_dirs(lat, lon):
     except Exception:
         pass
     return out
+
+_DWD_CAP_RAW = None
+def get_dwd_warn_html(sid, loc_name):
+    global _DWD_CAP_RAW
+    import io, html
+    pat = r"(?:806532004|06532004|106532000|Driedorf)" if sid == "L409" else r"(?:809172115|09172115|109172000|Bayerisch Gmain)"
+    hits = []
+    seen = set()
+    try:
+        if _DWD_CAP_RAW is None:
+            _DWD_CAP_RAW = urllib.request.urlopen("https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip", timeout=10).read()
+        zf = zipfile.ZipFile(io.BytesIO(_DWD_CAP_RAW))
+        for zn in zf.namelist():
+            if not zn.lower().endswith(".xml"):
+                continue
+            xb = zf.read(zn)
+            xs = xb.decode("utf-8", "ignore")
+            if not re.search(pat, xs, re.I):
+                continue
+            root = ET.fromstring(xb)
+            for inf in root.iter():
+                if inf.tag.endswith("info"):
+                    lang = ""
+                    vals = {}
+                    for ch in inf:
+                        tg = ch.tag.split("}")[-1]
+                        if tg in ("language", "headline", "event", "description", "instruction", "severity", "effective", "onset", "expires"):
+                            vals[tg] = (ch.text or "").strip()
+                    if vals.get("language") and not vals["language"].lower().startswith("de"):
+                        continue
+                    hl = vals.get("headline") or vals.get("event") or "DWD-Wetterwarnung"
+                    key = (hl, vals.get("onset", ""), vals.get("expires", ""))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    hits.append(vals)
+    except Exception:
+        pass
+    if hits:
+        cards = []
+        for w in hits:
+            sev = w.get("severity", "").lower()
+            bg = "#fee2e2;border-color:#dc2626;color:#7f1d1d" if sev in ("severe", "extreme") else "#fef3c7;border-color:#d97706;color:#78350f"
+            hl = html.escape(w.get("headline") or w.get("event") or "DWD-Wetterwarnung")
+            von = w.get("onset") or w.get("effective") or ""
+            bis = w.get("expires") or ""
+            try:
+                if von: von = datetime.fromisoformat(von).astimezone(TZ).strftime("%d.%m. %H:%M")
+            except Exception: pass
+            try:
+                if bis: bis = datetime.fromisoformat(bis).astimezone(TZ).strftime("%d.%m. %H:%M")
+            except Exception: pass
+            t_rng = f"{von} &ndash; {bis} Uhr" if (von or bis) else "aktuell"
+            desc = html.escape(w.get("description", "")).replace("\n", "<br>")
+            inst = f"<div style='margin-top:6px;font-style:italic'>{html.escape(w['instruction']).replace(chr(10), '<br>')}</div>" if w.get("instruction") else ""
+            cards.append(f"<div style='background:{bg};border-left:5px solid;padding:8px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px'><div><b style='font-size:15px'>&#9888; {hl}</b> ({html.escape(loc_name)}) &bull; <b>G&uuml;ltig: {t_rng}</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>{desc}{inst}</div></details></div>")
+        return "".join(cards)
+    return f"<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:7px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r {html.escape(loc_name)}</div>"
 
 def get_snow_depth(lat, lon):
     res = {}
@@ -507,7 +566,8 @@ for sid, cfg in STATIONS.items():
         if afternoon: p_blocks.append(phase_report(f"{d_name} &ndash; Nachmittag (12 bis 18 Uhr)", afternoon))
         if evening: p_blocks.append(phase_report(f"{d_name} &ndash; Abend &amp; Nacht (18 bis 24 Uhr)", evening))
 
-    txt_html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>48h Textbericht {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:14px;font-size:15.5px;line-height:1.62;max-width:800px}}h2{{color:#1e3a8a;margin:4px 0}}h3{{color:#1e40af;margin:18px 0 10px;font-size:16.5px}}.sum{{background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:11px 14px;border-radius:6px;margin-bottom:14px}}.blk{{background:#fff;border:1px solid #cbd5e1;border-left:4px solid #2563eb;padding:11px 14px;margin-bottom:10px;border-radius:6px}}.btitle{{font-weight:700;color:#1e3a8a;margin-bottom:4px;font-size:15.5px}}</style></head><body>{nav}<h2>Ausf&uuml;hrlicher 48h-Textbericht &ndash; {cfg['name']}</h2><div style='font-size:13px;color:#475569;margin-bottom:12px'>Station: <b>{meta.get(sid, '')}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Stand: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div><div class='sum'>{s_gef}{s_kamin}{pv_box}</div><h3>Detaillierter Ablauf der n&auml;chsten 48 Stunden</h3>{''.join(p_blocks)}</body></html>"
+    warn_html = get_dwd_warn_html(sid, 'Driedorf' if sid == 'L409' else 'Bayerisch Gmain')
+    txt_html = f"<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>48h Textbericht {cfg['name']}</title><style>body{{font-family:Segoe UI,Arial,sans-serif;background:#f8fafc;color:#0f172a;margin:14px;font-size:15.5px;line-height:1.62;max-width:800px}}h2{{color:#1e3a8a;margin:4px 0}}h3{{color:#1e40af;margin:18px 0 10px;font-size:16.5px}}.sum{{background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:11px 14px;border-radius:6px;margin-bottom:14px}}.blk{{background:#fff;border:1px solid #cbd5e1;border-left:4px solid #2563eb;padding:11px 14px;margin-bottom:10px;border-radius:6px}}.btitle{{font-weight:700;color:#1e3a8a;margin-bottom:4px;font-size:15.5px}}</style></head><body>{nav}<h2>Ausf&uuml;hrlicher 48h-Textbericht &ndash; {cfg['name']}</h2><div style='font-size:13px;color:#475569;margin-bottom:12px'>Station: <b>{meta.get(sid, '')}</b> &bull; DWD-Lauf: <b>{issue}</b> &bull; Stand: <b>{now.strftime('%d.%m.%Y %H:%M Uhr')}</b></div>{warn_html}<div class='sum'>{s_gef}{s_kamin}{pv_box}</div><h3>Detaillierter Ablauf der n&auml;chsten 48 Stunden</h3>{''.join(p_blocks)}</body></html>"
     for e,g in [("Mon ","Mo "),("Tue ","Di "),("Wed ","Mi "),("Thu ","Do "),("Fri ","Fr "),("Sat ","Sa "),("Sun ","So "),("Monday","Montag"),("Tuesday","Dienstag"),("Wednesday","Mittwoch"),("Thursday","Donnerstag"),("Friday","Freitag"),("Saturday","Samstag"),("Sunday","Sonntag")]:
         txt_html = txt_html.replace(e, g)
     open(txt_out, "w", encoding="utf-8").write(txt_html)
