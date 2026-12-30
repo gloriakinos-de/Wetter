@@ -35,6 +35,17 @@ STATE_MAP = {
 
 try:
     api_url = "https://" + ".".join(("api", "nuki", "io")) + "/smartlock"
+    req0 = urllib.request.Request(api_url, headers={"Authorization": f"Bearer {TOK}", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+    locks0 = json.loads(urllib.request.urlopen(req0, timeout=20).read().decode("utf-8", "ignore"))
+    for lk0 in locks0:
+        sid0 = lk0.get("smartlockId")
+        if sid0:
+            try:
+                sreq = urllib.request.Request(f"{api_url}/{sid0}/sync", data=b"", method="POST", headers={"Authorization": f"Bearer {TOK}", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+                urllib.request.urlopen(sreq, timeout=8).read()
+            except Exception:
+                pass
+    import time; time.sleep(2)
     req = urllib.request.Request(api_url, headers={"Authorization": f"Bearer {TOK}", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
     locks = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore"))
     now_s = datetime.now(TZ).strftime("%d.%m. %H:%M")
