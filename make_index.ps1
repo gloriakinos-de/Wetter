@@ -64,6 +64,19 @@ $html = @"
   <h1>Wetter-Cockpit</h1>
   <div class="sub">Aktualisiert: <b>$now Uhr</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(Auto-Reload in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnDepot" onclick="runWf('depot')" style="background:#15803d;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Depot</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
 <script>
+  async function resetReolink(cam, btn){
+    let pat=(localStorage.getItem('gh_wetter_pat')||'').trim();
+    if(!pat){ pat=(prompt('GitHub Token eingeben:')||'').trim(); if(!pat) return; localStorage.setItem('gh_wetter_pat',pat); }
+    btn.disabled=true; btn.textContent='...';
+    const base=window.location.protocol+'//'+['api','github','com'].join('.')+'/repos/gloriakinos-de/Wetter/actions/workflows';
+    const wfs=(await (await fetch(base,{headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json'}})).json()).workflows||[];
+    const wf=wfs.find(w=>/update_reolink\.yml$/i.test(w.path));
+    if(wf){
+      const r=await fetch(base+'/'+wf.id+'/dispatches',{method:'POST',headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{reset_cam:cam}})});
+      if(r.ok && btn.parentElement){ btn.parentElement.innerHTML='<b>'+cam.replace('Ziegen ','')+':</b> <span style="padding:1px 6px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700">OK</span>'; return; }
+    }
+    btn.disabled=false; btn.textContent='âœ“ Reset';
+  }
 async function runWf(mode){
   let pat = (localStorage.getItem('gh_wetter_pat')||'').trim();
   if(!pat){
