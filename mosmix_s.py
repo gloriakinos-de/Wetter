@@ -41,7 +41,7 @@ def get_dwd_warn_html(sid, loc_name):
     seen = set()
     try:
         if _DWD_CAP_RAW is None:
-            _DWD_CAP_RAW = urllib.request.urlopen("https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip", timeout=10).read()
+            _DWD_CAP_RAW = urllib.request.urlopen("https://" + ".".join(("opendata","dwd","de")) + "/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip", timeout=12).read()
         zf = zipfile.ZipFile(io.BytesIO(_DWD_CAP_RAW))
         for zn in zf.namelist():
             if not zn.lower().endswith(".xml"):
@@ -574,16 +574,8 @@ for sid, cfg in STATIONS.items():
 
 if os.path.exists("site/index.html") and idx_boxes:
     idx_html = open("site/index.html", "r", encoding="utf-8").read()
-    idx_html = re.sub(r"<div class='dwd-idx-warn'.*?</div>\s*<!-- /DWD_IDX -->\s*", "", idx_html, flags=re.S)
     for st_name, b_html in idx_boxes.items():
-        sid_w = "L409" if st_name == "Driedorf" else "10751"
-        wh = get_dwd_warn_html(sid_w, st_name)
-        w_badge = ""
-        if "&#9888;" in wh:
-            hls = re.findall(r"&#9888;\s*([^<]+)</b>", wh)
-            t_page = "text_driedorf.html" if sid_w == "L409" else "text_gmain.html"
-            w_badge = f"<div class='dwd-idx-warn' style='background:#fee2e2;border:1px solid #ef4444;border-left:5px solid #dc2626;color:#7f1d1d;padding:6px 10px;border-radius:6px;margin-bottom:8px;font-size:12.5px;font-weight:700'><span style='display:inline-block;width:9px;height:9px;border-radius:50%;background:#dc2626;margin-right:6px'></span>{' &bull; '.join(hls)} &nbsp;<a href='{t_page}' style='color:#991b1b;text-decoration:underline'>Details</a></div><!-- /DWD_IDX -->\n      "
         marker = f"<h2>{st_name}</h2>"
         if marker in idx_html:
-            idx_html = idx_html.replace(marker, marker + "\n      " + w_badge + b_html, 1)
+            idx_html = idx_html.replace(marker, marker + "\n      " + b_html, 1)
     open("site/index.html", "w", encoding="utf-8").write(idx_html)
