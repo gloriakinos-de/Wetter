@@ -8,18 +8,24 @@ TZ = ZoneInfo("Europe/Berlin")
 os.makedirs("site", exist_ok=True)
 UBI_CACHE = "site/.ubimet_gmain.json"
 
+def _safe_dec(b, cs):
+    try:
+        return b.decode("utf-8" if not cs or "unknown" in str(cs).lower() else cs, "ignore")
+    except Exception:
+        return b.decode("utf-8", "ignore")
+
 def _dec(s):
     if not s: return ""
-    return "".join(p.decode(e or "utf-8", "ignore") if isinstance(p, bytes) else str(p) for p, e in decode_header(s))
+    return "".join(_safe_dec(p, e) if isinstance(p, bytes) else str(p) for p, e in decode_header(s))
 
 def _body_text(msg):
     plain, htm = "", ""
     for p in (msg.walk() if msg.is_multipart() else [msg]):
         ct = p.get_content_type()
         if ct == "text/plain" and not plain:
-            plain = p.get_payload(decode=True).decode(("utf-8" if not p.get_content_charset() or "unknown" in p.get_content_charset().lower() else p.get_content_charset()), "ignore")
+            plain = _safe_dec(p.get_payload(decode=True) or b'', p.get_content_charset())
         elif ct == "text/html" and not htm:
-            htm = p.get_payload(decode=True).decode(("utf-8" if not p.get_content_charset() or "unknown" in p.get_content_charset().lower() else p.get_content_charset()), "ignore")
+            htm = _safe_dec(p.get_payload(decode=True) or b'', p.get_content_charset())
     if plain.strip(): return plain
     return html.unescape(re.sub(r"<[^>]+>", "\n", re.sub(r"<style.*?</style>|<script.*?</script>", " ", htm, flags=re.S | re.I)))
 
