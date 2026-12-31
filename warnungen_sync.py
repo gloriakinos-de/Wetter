@@ -75,7 +75,7 @@ def sync_ubimet_gmain():
     print("UBIMET-AKTIV:", len(active), [x.get("title") for x in active]); json.dump(active, open(UBI_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return active
 def build_warn_cards(sid, loc_name):
-    pat = r"(?:806532004|06532004|106532000|Driedorf)" if sid == "L409" else r"(?:809172115|09172115|109172000|Bayerisch Gmain)"
+    pat = r"(?:806532004|06532004|106532000|Driedorf)" if sid == "L409" else r"(?:809172115|09172115|109172000|Bayerisch Gmain|Berchtesgadener Land|09172)"
     hits, seen, cards = [], set(), []
     try:
         cap_url = "https://" + ".".join(("opendata", "dwd", "de")) + "/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip"
@@ -107,13 +107,16 @@ def build_warn_cards(sid, loc_name):
         t_rng = f"{von} &ndash; {bis} Uhr" if (von or bis) else "aktuell"
         desc = html.escape(w.get("description", "")).replace("\n", "<br>")
         cards.append(f"<div style='background:{bg};border-left:5px solid;padding:8px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px'><div><b style='font-size:15px'>&#9888; {hl}</b> ({html.escape(loc_name)}) &bull; <b>G&uuml;ltig: {t_rng}</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext anzeigen</summary><div style='margin-top:6px;line-height:1.45'>{desc}</div></details></div>")
+    ubi_cards = []
     if sid != "L409":
         for u in sync_ubimet_gmain():
             lvl = u.get("level", "ORANGE")
             bg = "#fee2e2;border-color:#dc2626;color:#7f1d1d" if "ROT" in lvl or "VIOLETT" in lvl else "#ffedd5;border-color:#ea580c;color:#7c2d12"
             t_rng = f"{u.get('von','')} &ndash; {u.get('bis','')} Uhr" if (u.get("von") or u.get("bis")) else "aktuell"
             desc = html.escape(u.get("desc", ""))
-            cards.append(f"<div style='background:{bg};border-left:5px solid;padding:8px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px'><div><b style='font-size:15px'>&#9888; UBIMET ({html.escape(lvl)}): {html.escape(u.get('title',''))}</b> (Gro&szlig;gmain / Bayerisch Gmain) &bull; <b>G&uuml;ltig: {t_rng}</b></div>{f'<div style=\"margin-top:4px\">{desc}</div>' if desc else ''}</div>")
+            ubi_cards.append(f"<div style='background:{bg};border-left:5px solid;padding:8px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px'><div><b style='font-size:15px'>&#9888; UBIMET ({html.escape(lvl)}): {html.escape(u.get('title',''))}</b> (Gro&szlig;gmain / Bayerisch Gmain) &bull; <b>G&uuml;ltig: {t_rng}</b></div>{f'<div style=\"margin-top:4px\">{desc}</div>' if desc else ''}</div>")
+    if sid != "L409": open("site/.ubimet_gmain.html", "w", encoding="utf-8").write("".join(ubi_cards))
+    cards.extend(ubi_cards)
     return "".join(cards) if cards else f"<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:7px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px;font-weight:600'>&#10003; Keine aktiven DWD-/UBIMET-Wetterwarnungen f&uuml;r {html.escape(loc_name)}</div>"
 
 def inject_warn_site():
@@ -127,6 +130,13 @@ def inject_warn_site():
     for fn, w_blk in [("site/mosmix_s_driedorf.html", w_dr), ("site/mosmix_s_gmain.html", w_gm)]:
         if os.path.exists(fn):
             ht = re.sub(r"(Abgerufen:\s*<b>.*?</b></div>).*?(<div style='background:#f8fafc)", lambda m: m.group(1) + w_blk + m.group(2), open(fn, "r", encoding="utf-8").read(), flags=re.S)
+            open(fn, "w", encoding="utf-8").write(ht)
+    ubi_h = open("site/.ubimet_gmain.html", "r", encoding="utf-8").read() if os.path.exists("site/.ubimet_gmain.html") else ""
+    for fn in ("site/mosmix_gmain.html", "site/mosmix_gmain_kurz.html"):
+        if os.path.exists(fn):
+            ht = re.sub(r"<!-- UBI_START -->.*?<!-- UBI_END -->", "", open(fn, "r", encoding="utf-8").read(), flags=re.S)
+            if ubi_h:
+                ht = ht.replace("<h3", f"<!-- UBI_START -->{ubi_h}<!-- UBI_END --><h3", 1)
             open(fn, "w", encoding="utf-8").write(ht)
     if os.path.exists("site/index.html"):
         idx = re.sub(r"<div class='warn-banner-(?:dr|gm)'.*?</div>\s*<!-- /WARN_BANNER -->\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
