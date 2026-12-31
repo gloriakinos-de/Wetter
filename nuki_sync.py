@@ -95,8 +95,8 @@ try:
                 if vera_base and (now_ts - last_rb) >= 7200:
                     try:
                         import time as _tm
-                        u_off = f"{vera_base}/data_request?id=action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=0"
-                        u_on = f"{vera_base}/data_request?id=action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=1"
+                        u_off = f"{vera_base}/data_request?id=lu_action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=0"
+                        u_on = f"{vera_base}/data_request?id=lu_action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=1"
                         urllib.request.urlopen(urllib.request.Request(u_off, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()
                         _tm.sleep(10)
                         urllib.request.urlopen(urllib.request.Request(u_on, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()

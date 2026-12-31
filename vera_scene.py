@@ -2,12 +2,21 @@ import os, sys, urllib.request
 
 BASE = os.environ.get("VERA_URL", "").strip().rstrip("/")
 SID = os.environ.get("VERA_SCENE_ID", "").strip()
-ALLOWED = {"15": "Garage oeffnen", "13": "Garage schliessen"}
+ALLOWED = {"15": "Garage oeffnen", "13": "Garage schliessen", "bridge42": "Nuki-Bridge Reset"}
 
 if not BASE or SID not in ALLOWED:
     print(f"Vera-Parameter ungueltig (SID={SID}).")
     sys.exit(1)
 
+if SID == "bridge42":
+    import time as _tm
+    u0 = f"{BASE}/data_request?id=lu_action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=0"
+    u1 = f"{BASE}/data_request?id=lu_action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=1"
+    urllib.request.urlopen(urllib.request.Request(u0, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()
+    _tm.sleep(10)
+    urllib.request.urlopen(urllib.request.Request(u1, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()
+    print("VERA OK: Steckdose Nukibridge (ID 42) 10s AUS/EIN ausgefuehrt!")
+    sys.exit(0)
 url = f"{BASE}/data_request?id=lu_action&serviceId=urn:micasaverde-com:serviceId:HomeAutomationGateway1&action=RunScene&SceneNum={SID}"
 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
 with urllib.request.urlopen(req, timeout=20) as r:
