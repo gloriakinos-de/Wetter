@@ -34,6 +34,12 @@ def get_700hpa_dirs(lat, lon):
 
 _DWD_CAP_RAW = None
 def get_dwd_warn_html(sid, loc_name):
+    if sid != "L409":
+        try:
+            import warnungen_sync as _ws
+            return _ws.build_warn_cards(sid, loc_name)
+        except Exception:
+            pass
     global _DWD_CAP_RAW
     import io, html
     pat = r"(?:806532004|06532004|106532000|Driedorf)" if sid == "L409" else r"(?:809172115|09172115|109172000|Bayerisch Gmain)"
