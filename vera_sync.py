@@ -36,6 +36,8 @@ if BASE:
         sdata = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore"))
         lt = int(sdata.get("loadtime", 0) or 0)
         lt_s = datetime.fromtimestamp(lt, TZ).strftime("%d.%m. %H:%M") if lt > 0 else "-"
+        devs_all = [f"{d.get('id')}={d.get('name')}" for d in sdata.get("devices", [])]
+        print("VERA-GERAETE:", " | ".join(devs_all))
         dev34 = next((d for d in sdata.get("devices", list()) if int(d.get("id", 0) or 0) == 34), None)
         if dev34 is not None:
             tr = str(dev34.get("tripped", "0")).strip()
