@@ -43,7 +43,7 @@ if BASE:
                 badge = " <span style='padding:1px 7px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Offen</span>"
             else:
                 badge = " <span style='padding:1px 7px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700'>Geschlossen</span>"
-            badge += f" <span style='font-size:11px;color:#475569'>({datetime.now(TZ).strftime('%H:%M')} Uhr)</span>"
+            chk_s = datetime.now(TZ).strftime("%d.%m. %H:%M"); badge = f" <span style='padding:1px 6px;border-radius:4px;background:#dcfce7;color:#15803d;font-weight:700'>OK</span> <span style='font-size:11px;color:#475569'>(Check: {chk_s} Uhr)</span> &bull; Garage:" + badge
             print(f"VERA Status OK: Garagentormelder (34) tripped={tr} | Luup-Start={lt_s}")
         else:
             vera_down = True
@@ -56,7 +56,7 @@ if vera_down:
     now_err = datetime.now(TZ).strftime("%d.%m. %H:%M")
     box_err = (
         "<div class='vera-box' style='background:#fef2f2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#7f1d1d;display:flex;justify-content:space-between;align-items:center'>"
-        f"<span><b>Vera Edge Z-Wave</b> &bull; <span style='padding:1px 7px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar / abgest&uuml;rzt!</span> <span style='font-size:11px'>({now_err} Uhr)</span></span>"
+        f"<span><b>Vera Edge Z-Wave</b> &bull; <span style='padding:1px 7px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar / abgest&uuml;rzt!</span> <span style='font-size:11px'>(Check: {now_err} Uhr)</span></span>"
         "<a href='vera_steuerung.html' style='background:#b91c1c;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Szenen</a>"
         "</div><!-- /VERA_BOX -->"
     )
@@ -66,7 +66,7 @@ elif not badge and os.path.exists(CACHE_VERA):
 else:
     box = (
         "<div class='vera-box' style='background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#14532d;display:flex;justify-content:space-between;align-items:center'>"
-        f"<span><b>Vera Edge Z-Wave</b> &bull; Garage:{badge}</span>"
+        f"<span><b>Vera Edge Z-Wave</b> &bull;{badge}</span>"
         "<a href='vera_steuerung.html' style='background:#15803d;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Szenen</a>"
         "</div><!-- /VERA_BOX -->"
     )
