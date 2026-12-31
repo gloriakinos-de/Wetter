@@ -410,13 +410,12 @@ for sid, cfg in STATIONS.items():
         if (r[8] or 0) > 0:
             rr_liq = max(0.0, float(r[8] or 0) - float(r[9] or 0))
             sn_amt = float(r[9] or 0)
-            if rr_liq > 0:
-                bh_r = min(h2, (rr_liq / rrm) * h2)
-                svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-bh_r:.1f}' width='12' height='{bh_r:.1f}' fill='#2563eb' opacity='0.88'/>")
-            if sn_amt > 0:
-                bh_s = min(h2, (sn_amt / rrm) * h2)
-                off_y = min(h2, (rr_liq / rrm) * h2) if rr_liq > 0 else 0.0
-                svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-off_y-bh_s:.1f}' width='12' height='{bh_s:.1f}' fill='#38bdf8' opacity='0.95'/>")
+            bh_s = min(h2, (sn_amt / rrm) * h2) if sn_amt > 0 else 0.0
+            bh_r = min(h2 - bh_s, (rr_liq / rrm) * h2) if rr_liq > 0 else 0.0
+            if bh_s > 0:
+                svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-bh_s:.1f}' width='12' height='{bh_s:.1f}' fill='#38bdf8' opacity='0.95'/>")
+            if bh_r > 0:
+                svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-bh_s-bh_r:.1f}' width='12' height='{bh_r:.1f}' fill='#2563eb' opacity='0.88'/>")
         if r[16] is not None: pcl.append(f"{gx:.1f},{y2+h2-(r[16]/100)*h2:.1f}")
         if r[4] is not None: pff.append(f"{gx:.1f},{y3+h3-(min(wmax,r[4])/wmax)*h3:.1f}")
         if r[5] is not None:
