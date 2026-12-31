@@ -50,7 +50,7 @@ def sync_ubimet_gmain():
                     mid = str(msg.get("Message-ID") or num)
                     if mid in seen: continue
                     seen.add(mid)
-                    full = _dec(msg.get("Subject", "")) + "\n" + _body_text(msg)
+                    full = _dec(msg.get("From", "")) + " " + _dec(msg.get("Subject", "")) + "\n" + _body_text(msg)
                     if ("ubimet" not in full.lower() and "unwetterzentrale" not in full.lower()) or not re.search(r"(gro(?:ÃƒÅ¸|ss)gmain|bayerisch gmain|tannh(?:ÃƒÂ¤|ae)uslweg)", full, re.I): continue
                     if "entwarnung" in full.lower(): active = []; continue
                     lines = [re.sub(r"\s+", " ", l).strip() for l in full.splitlines() if l.strip()]
@@ -68,7 +68,7 @@ def sync_ubimet_gmain():
             M.logout()
         except Exception as ex:
             print("UBIMET IMAP Hinweis:", ex)
-    json.dump(active, open(UBI_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("UBIMET-AKTIV:", len(active), [x.get("title") for x in active]); json.dump(active, open(UBI_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return active
 def build_warn_cards(sid, loc_name):
     pat = r"(?:806532004|06532004|106532000|Driedorf)" if sid == "L409" else r"(?:809172115|09172115|109172000|Bayerisch Gmain)"
