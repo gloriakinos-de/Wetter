@@ -42,10 +42,9 @@ try:
         if sid0:
             try:
                 sreq = urllib.request.Request(f"{api_url}/{sid0}/sync", data=b"", method="POST", headers={"Authorization": f"Bearer {TOK}", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
-                sresp = urllib.request.urlopen(sreq, timeout=8)
-                print(f"NUKI-SYNC-HTTP: {lk0.get('name')} -> {sresp.status}")
-            except Exception as sex:
-                print(f"NUKI-SYNC-ERR: {lk0.get('name')} -> {sex}")
+                urllib.request.urlopen(sreq, timeout=8).read()
+            except Exception:
+                pass
     import time; time.sleep(2)
     req = urllib.request.Request(api_url, headers={"Authorization": f"Bearer {TOK}", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
     locks = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore"))
@@ -57,7 +56,7 @@ try:
         st = lk.get("state", dict())
         srv_st = int(lk.get("serverState", 0) or 0)
         last_up = str(lk.get("lastActiveDbUpdate", "") or "")
-        print(f"NUKI-DETAIL: {nm} | state={st.get('state')} | serverState={srv_st} | upd={lk.get('updateDate')} | ts={st.get('timestamp')} | keys={list(lk.keys())}")
+        print(f"NUKI-DETAIL: {nm} | state={st.get('state')} | serverState={srv_st} | lastActive={last_up}")
         lbl, bg, fg = STATE_MAP.get(int(st.get("state", 255) or 255), ("Unbekannt", "#f1f5f9", "#475569"))
         since_str = ""
         try:
@@ -75,7 +74,16 @@ try:
                 since_str = f" <span style='color:#64748b;font-size:11.5px'>(seit {dt_ev.strftime('%d.%m. %H:%M')})</span>"
         except Exception:
             pass
-        off_tag = f" <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Offline ({last_up[:16].replace('T',' ')})</span>" if srv_st != 0 else ""
+        upd_raw = str(lk.get("updateDate") or "")
+        is_unreach = (srv_st != 0)
+        if not is_unreach and upd_raw:
+            try:
+                dt_upd = datetime.fromisoformat(upd_raw.replace("Z", "+00:00"))
+                if (datetime.now(dt_upd.tzinfo) - dt_upd).total_seconds() > 900:
+                    is_unreach = True
+            except Exception:
+                pass
+        off_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar!</span>" if is_unreach else ""
         door_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; T&uuml;r offen</span>" if int(st.get("doorState", 0) or 0) == 3 else ""
         bat_pct = st.get("batteryCharge") if st.get("batteryCharge") is not None else st.get("batteryChargeState")
         bat_crit = bool(st.get("batteryCritical"))
