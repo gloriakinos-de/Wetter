@@ -59,6 +59,7 @@ jobs:
           python3 mosmix_s.py
           if ('${{ github.event.inputs.test_mail }}' -eq 'true') { python3 dwd_mail.py --test } else { python3 dwd_mail.py }
           ./make_index.ps1
+          python3 warnungen_sync.py
           python3 netatmo.py
           python3 rika_sync.py
           python3 nuki_sync.py

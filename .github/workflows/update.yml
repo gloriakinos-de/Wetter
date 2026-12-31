@@ -75,6 +75,7 @@ jobs:
             if (Test-Path 'site/mosmix_gmain.html') { Copy-Item 'site/mosmix_gmain.html' 'site/rueckblick_10_gmain.html' -Force }
           }
           ./make_index.ps1
+          python3 warnungen_sync.py
           python3 netatmo.py
           python3 rika_sync.py
           python3 nuki_sync.py
