@@ -50,8 +50,8 @@ def sync_ubimet_gmain():
                     mid = str(msg.get("Message-ID") or num)
                     if mid in seen: continue
                     seen.add(mid)
-                    frm_s = _dec(msg.get("From", "")); sbj_s = _dec(msg.get("Subject", "")); full = frm_s + "\n" + sbj_s + "\n" + _body_text(msg)
-                    if any(k in (frm_s + sbj_s).lower() for k in ("warnung", "sturm", "ubimet", "unwetter", "gmain")): print("MAIL-SCAN:", frm_s, "|", sbj_s)`n                    if ("ubimet" not in full.lower() and "unwetterzentrale" not in full.lower()) or not re.search(r"(gro(?:ÃƒÅ¸|ss)gmain|bayerisch gmain|tannh(?:ÃƒÂ¤|ae)uslweg)", full, re.I): continue
+                    full = _dec(msg.get("Subject", "")) + "\n" + _body_text(msg)
+                    if ("ubimet" not in full.lower() and "unwetterzentrale" not in full.lower()) or not re.search(r"(gro(?:ÃƒÅ¸|ss)gmain|bayerisch gmain|tannh(?:ÃƒÂ¤|ae)uslweg)", full, re.I): continue
                     if "entwarnung" in full.lower(): active = []; continue
                     lines = [re.sub(r"\s+", " ", l).strip() for l in full.splitlines() if l.strip()]
                     title = next((l.split(":", 1)[1].strip() or lines[i + 1] for i, l in enumerate(lines) if l.lower().startswith("warnung:") and i + 1 < len(lines)), "UBIMET Unwetterwarnung")
