@@ -122,7 +122,7 @@ def inject_warn_site():
     open("site/.warn_gm.html", "w", encoding="utf-8").write(w_gm)
     for fn, w_blk in [("site/text_driedorf.html", w_dr), ("site/text_gmain.html", w_gm)]:
         if os.path.exists(fn):
-            ht = re.sub(r"<div style='background:#(?:fee2e2|fef3c7|ffedd5|f0fdf4);border-left:5px solid.*?(?=<div class='sum'>)", w_blk, open(fn, "r", encoding="utf-8").read(), flags=re.S)
+            ht = re.sub(r"<div style='background:#(?:fee2e2|fef3c7|ffedd5|f0fdf4);border-left:5px solid.*?(?=<div class=['"']sum['"']>)", w_blk, open(fn, "r", encoding="utf-8").read(), flags=re.S)
             open(fn, "w", encoding="utf-8").write(ht)
     if os.path.exists("site/index.html"):
         idx = re.sub(r"<div class='warn-banner-(?:dr|gm)'.*?</div>\s*<!-- /WARN_BANNER -->\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
