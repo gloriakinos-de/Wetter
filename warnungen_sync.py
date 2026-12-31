@@ -17,9 +17,9 @@ def _body_text(msg):
     for p in (msg.walk() if msg.is_multipart() else [msg]):
         ct = p.get_content_type()
         if ct == "text/plain" and not plain:
-            plain = p.get_payload(decode=True).decode(p.get_content_charset() or "utf-8", "ignore")
+            plain = p.get_payload(decode=True).decode(("utf-8" if not p.get_content_charset() or "unknown" in p.get_content_charset().lower() else p.get_content_charset()), "ignore")
         elif ct == "text/html" and not htm:
-            htm = p.get_payload(decode=True).decode(p.get_content_charset() or "utf-8", "ignore")
+            htm = p.get_payload(decode=True).decode(("utf-8" if not p.get_content_charset() or "unknown" in p.get_content_charset().lower() else p.get_content_charset()), "ignore")
     if plain.strip(): return plain
     return html.unescape(re.sub(r"<[^>]+>", "\n", re.sub(r"<style.*?</style>|<script.*?</script>", " ", htm, flags=re.S | re.I)))
 
