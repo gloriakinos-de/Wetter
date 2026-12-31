@@ -38,7 +38,6 @@ $html = @"
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta http-equiv="refresh" content="900">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cockpit</title>
@@ -106,7 +105,7 @@ async function runWf(mode){
       const waitSec = mode === 'depot' ? 20 : (mode === 'hourly' ? 35 : (mode === 'live' ? 45 : 90));
       msg.style.color = '#15803d';
       msg.textContent = (mode === 'depot' ? 'Musterdepot-Update gestartet!' : (mode === 'hourly' ? 'MOSMIX_S-Lauf gestartet!' : (mode === 'live' ? 'Netatmo & E3DC Live gestartet!' : 'Komplett-Lauf gestartet!'))) + ' Seite aktualisiert sich in ' + waitSec + ' Sekunden...';
-      setTimeout(()=>{ location.reload(); }, waitSec * 1000);
+      setTimeout(()=>{ try { window.top.location.replace(window.top.location.origin + window.top.location.pathname + '?t=' + Date.now()); } catch(e) { window.top.location.reload(); } }, waitSec * 1000);
     } else {
       throw new Error('Status ' + dr.status);
     }
@@ -119,9 +118,11 @@ async function runWf(mode){
 if(!window.__bgReloadSet){
   window.__bgReloadSet = true;
   const _t0 = Date.now();
-  const _doRel = () => location.replace(location.pathname + '?t=' + Date.now());
+  const _doRel = () => { try { window.top.location.replace(window.top.location.origin + window.top.location.pathname + '?t=' + Date.now()); } catch(e) { window.top.location.reload(); } };
   setInterval(() => { if(Date.now() - _t0 >= 900000) _doRel(); }, 15000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden && Date.now() - _t0 >= 900000) _doRel(); });
+  window.addEventListener('focus', () => { if(Date.now() - _t0 >= 900000) _doRel(); });
+  window.addEventListener('pageshow', () => { if(Date.now() - _t0 >= 900000) _doRel(); });
 }
 if(!window.__cdStarted){
   window.__cdStarted = true;
@@ -135,7 +136,7 @@ if(!window.__cdStarted){
       el.textContent = '(Auto-Reload in ' + m + ':' + s + ')';
     }
     if(rem <= 0){
-      window.top.location.href = window.top.location.pathname + '?t=' + Date.now();
+      window.top.location.replace(window.top.location.origin + window.top.location.pathname + '?t=' + Date.now());
     }
   };
   setInterval(_tick, 1000);
