@@ -124,6 +124,10 @@ def inject_warn_site():
         if os.path.exists(fn):
             ht = re.sub(r"(Stand:\s*<b>.*?</b></div>).*?(<div class=['"']sum['"']>)", lambda m: m.group(1) + w_blk + m.group(2), open(fn, "r", encoding="utf-8").read(), flags=re.S)
             open(fn, "w", encoding="utf-8").write(ht)
+    for fn, w_blk in [("site/mosmix_s_driedorf.html", w_dr), ("site/mosmix_s_gmain.html", w_gm)]:
+        if os.path.exists(fn):
+            ht = re.sub(r"(Abgerufen:\s*<b>.*?</b></div>).*?(<div style='background:#f8fafc)", lambda m: m.group(1) + w_blk + m.group(2), open(fn, "r", encoding="utf-8").read(), flags=re.S)
+            open(fn, "w", encoding="utf-8").write(ht)
     if os.path.exists("site/index.html"):
         idx = re.sub(r"<div class='warn-banner-(?:dr|gm)'.*?</div>\s*<!-- /WARN_BANNER -->\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
         if "&#9888;" in w_dr or "âš " in w_dr:
