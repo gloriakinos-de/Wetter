@@ -1,12 +1,18 @@
 name: Wetter Stuendlich
 
 on:
+  schedule:
+    - cron: '50 * * * *'
   workflow_dispatch:
     inputs:
       test_mail:
         description: 'Einmalige DWD-Test-Mail senden'
         type: boolean
         default: false
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
 
 permissions:
   contents: read
