@@ -50,15 +50,19 @@ def sync_ubimet_gmain():
                     mid = str(msg.get("Message-ID") or num)
                     if mid in seen: continue
                     seen.add(mid)
-                    full = _dec(msg.get("Subject", "")) + "\n" + _body_text(msg)
-                    if ("ubimet" not in full.lower() and "unwetterzentrale" not in full.lower()) or not re.search(r"(gro(?:ÃƒÅ¸|ss)gmain|bayerisch gmain|tannh(?:ÃƒÂ¤|ae)uslweg)", full, re.I): continue
+                    frm_s = _dec(msg.get("From", ""))
+                    sbj_s = _dec(msg.get("Subject", ""))
+                    full = frm_s + "\n" + sbj_s + "\n" + _body_text(msg)
+                    if "ubimet" not in full.lower() and "unwetterzentrale" not in full.lower(): continue
+                    if not re.search(r"(?:gmain|tannh)", full, re.I): continue
+                    print("UBIMET-TREFFER:", frm_s, "|", sbj_s)
                     if "entwarnung" in full.lower(): active = []; continue
                     lines = [re.sub(r"\s+", " ", l).strip() for l in full.splitlines() if l.strip()]
-                    title = next((l.split(":", 1)[1].strip() or lines[i + 1] for i, l in enumerate(lines) if l.lower().startswith("warnung:") and i + 1 < len(lines)), "UBIMET Unwetterwarnung")
-                    m_lvl = re.search(r"Warnstufe\s+([A-ZÃƒâ€žÃƒâ€“ÃƒÅ“]+)", full, re.I)
+                    title = next((l.split(":", 1)[1].strip() or (lines[i + 1] if i + 1 < len(lines) else "Unwetterwarnung") for i, l in enumerate(lines) if l.lower().startswith("warnung:")), "UBIMET Unwetterwarnung")
+                    m_lvl = re.search(r"Warnstufe\s+([A-Z]+)", full, re.I)
                     lvl = m_lvl.group(1).upper() if m_lvl else "ORANGE"
-                    m_bis = re.search(r"bis\s+(?:[A-Za-zÃƒÂ¤ÃƒÂ¶ÃƒÂ¼Ãƒâ€žÃƒâ€“ÃƒÅ“]+,\s*)?(\d{2}\.\d{2}\.\d{4}),?\s*(\d{2}:\d{2})\s*Uhr", full, re.I)
-                    m_von = re.search(r"von\s+(?:[A-Za-zÃƒÂ¤ÃƒÂ¶ÃƒÂ¼Ãƒâ€žÃƒâ€“ÃƒÅ“]+,\s*)?(\d{2}\.\d{2}\.\d{4}),?\s*(\d{2}:\d{2})\s*Uhr", full, re.I)
+                    m_bis = re.search(r"bis\s+[^\d\r\n]*(\d{2}\.\d{2}\.\d{4}),?\s*(\d{2}:\d{2})\s*Uhr", full, re.I)
+                    m_von = re.search(r"von\s+[^\d\r\n]*(\d{2}\.\d{2}\.\d{4}),?\s*(\d{2}:\d{2})\s*Uhr", full, re.I)
                     exp_dt = datetime.strptime(f"{m_bis.group(1)} {m_bis.group(2)}", "%d.%m.%Y %H:%M").replace(tzinfo=TZ) if m_bis else (now + timedelta(hours=12))
                     if exp_dt <= now: continue
                     desc = next((l for l in lines if len(l) > 35 and not any(k in l.lower() for k in ("ubimet", "tannhÃƒÂ¤uslweg", "tannhaeuslweg", "ausgabezeitpunkt", "gÃƒÂ¼ltig", "gueltig", "beachten sie", "warnstufe"))), "")
@@ -68,7 +72,7 @@ def sync_ubimet_gmain():
             M.logout()
         except Exception as ex:
             print("UBIMET IMAP Hinweis:", ex)
-    json.dump(active, open(UBI_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("UBIMET-AKTIV:", len(active), [x.get("title") for x in active]); json.dump(active, open(UBI_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return active
 def build_warn_cards(sid, loc_name):
     pat = r"(?:806532004|06532004|106532000|Driedorf)" if sid == "L409" else r"(?:809172115|09172115|109172000|Bayerisch Gmain)"
