@@ -1,4 +1,4 @@
-$id='P991'; $name='Gmain (Kurz)'; $out='site/mosmix_gmain_kurz.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991_k.kmz")
+﻿$id='P991'; $name='Gmain (Kurz)'; $out='site/mosmix_gmain_kurz.html'; $tmp=[IO.Path]::Combine([IO.Path]::GetTempPath(), "m_P991_k.kmz")
 $pvKwp=0; $pvBatt=0
 try {
  $ErrorActionPreference='Stop'
@@ -496,7 +496,7 @@ try {
  [void]$sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'>"+
   "<meta name='viewport' content='width=device-width, initial-scale=1'><style>@media(max-width:950px){body{margin:8px;font-size:14px}h2{font-size:18px}h3,h4{font-size:15px}svg{min-width:960px!important;max-width:none!important}.scr{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;margin-bottom:8px}.scr svg{border:none!important}table{font-size:13px!important;display:block;overflow-x:auto;white-space:nowrap}#hv,#hv36{font-size:13.5px!important;padding:8px!important}}</style><style>$css</style></head><body><h2>$name (MOSMIX $id)</h2>"+
   "<p>DWD-MOSMIX-Lauf: <b>$lauf Uhr MEZ</b> &bull; Abgerufen: $now Uhr</p>$warnHtml$berichtHtml"+
-  "<h3>Verlauf (10 Tage)</h3>$($g.ToString())"+
+  "<h3 style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span>Verlauf (10 Tage)</span><a href='grafik10_l_gmain.html' target='_blank' rel='noopener' style='background:#1e3a8a;color:#fff;text-decoration:none;padding:2px 9px;border-radius:5px;font-size:12px;font-weight:700'>&#8599; In neuem Fenster &ouml;ffnen</a></h3>$($g.ToString())"+
   "<div style='font-size:12px;margin:4px 0 12px'>"+
   "<b style='color:#dc2626'>&#9473; Temp. 2m</b> &nbsp; "+
   "<b style='color:#3b82f6'>&#9476; Boden 5cm</b> &nbsp; "+
@@ -505,7 +505,11 @@ try {
   "<b style='color:#9333ea'>&#9608; Schnee 6h (mm)</b> &nbsp; "+
   "<b style='color:#15803d'>&#9473; Luftdruck (hPa)</b> &nbsp; "+
   "<b style='color:#ea580c'>&#9608; Windb&ouml;en (km/h)</b>$pvLeg10</div></body></html>")
- [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8); Write-Host "MOSMIX $name OK (Warnungen: $($hits.Count))"
+   $g10LFile = if ($name -like '*Driedorf*') { 'grafik10_l_driedorf.html' } else { 'grafik10_l_gmain.html' }
+  $g10LOut = Join-Path ([IO.Path]::GetDirectoryName($out)) $g10LFile
+  $g10LHtml = "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>10-Tage-Grafik (MOSMIX-L) $name</title><style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;margin:12px;font-size:14px}h2{color:#1e3a8a;margin:0 0 6px}.scr{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;margin-bottom:8px}</style></head><body><div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:5px 10px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:700;margin-right:6px'>&larr; Cockpit</a><a href='$([IO.Path]::GetFileName($out))' style='display:inline-block;padding:5px 10px;background:#dbeafe;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:700'>MOSMIX-L</a></div><h2>Verlauf (10 Tage) &ndash; $name (MOSMIX-L)</h2><p style='margin:0 0 8px;color:#475569;font-size:12.5px'>DWD-MOSMIX-Lauf: <b>$lauf Uhr MEZ</b> &bull; Abgerufen: $now Uhr</p>$($g.ToString())<div style='font-size:12px;margin:4px 0 12px'><b style='color:#dc2626'>&#9473; Temp. 2m</b> &nbsp; <b style='color:#3b82f6'>&#9476; Boden 5cm</b> &nbsp; <b style='color:#15803d'>&#9473; Luftdruck (hPa)</b> &nbsp; <b style='color:#ea580c'>&#9646; Windb&ouml;en (km/h)</b>$pvLeg10</div></body></html>"
+  [IO.File]::WriteAllText($g10LOut, $g10LHtml, [Text.Encoding]::UTF8)
+  [IO.File]::WriteAllText($out,$sb.ToString(),[Text.Encoding]::UTF8); Write-Host "MOSMIX $name OK (Warnungen: $($hits.Count))"
  # no-browser
 }
 finally { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
