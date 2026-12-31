@@ -1,0 +1,62 @@
+name: Wetterwarnungen 15-Minuten-Check
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  check-warnings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      TZ: Europe/Berlin
+      GMAIL_USER: ${{ secrets.GMAIL_USER }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Bisherige Seiten aus Cache laden
+        uses: actions/cache/restore@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+          restore-keys: wetter-site-cache-
+      - name: DWD & UBIMET Warnungen pruefen (15-Minuten-Takt)
+        run: |
+          mkdir -p site
+          python3 warnungen_sync.py
+          python3 dwd_mail.py || true
+      - name: Seiten im Cache sichern
+        uses: actions/cache/save@v4
+        with:
+          path: site
+          key: wetter-site-cache-${{ github.run_id }}
+      - name: Suchmaschinen-Sperre & Passwortschutz anwenden
+        env:
+          SITE_PASS: ${{ secrets.SITE_PASS }}
+        run: python3 protect_site.py
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Kurze Pause fuer GitHub Pages API
+        run: sleep 4
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
