@@ -1,87 +1,65 @@
-﻿# Cockpit â€“ Wetter, Energie, Smart-Home & Depot (Driedorf & Bayerisch Gmain)
+# Cockpit -- Wetter, Energie, Smart-Home & Depot (Driedorf & Bayerisch Gmain)
 
-Vollautomatisches, passwortgeschÃ¼tztes Informations- und Steuerungs-Cockpit fÃ¼r die Standorte **Driedorf (Westerwald)** und **Bayerisch Gmain (Berchtesgadener Land)** auf Basis von **GitHub Actions** und **GitHub Pages**.
-
----
-
-## 1. Architektur & Ablauf
-
-1. **Datenerfassung (Python & PowerShell):** Zeitgesteuerte sowie manuell per Button auslÃ¶sbare Workflows rufen Wetterdaten (DWD OpenData, Open-Meteo), Smart-Home-Schnittstellen (Netatmo, E3/DC, FRITZ!Box, Nuki, Vera Edge, KERBL, OBI, RIKA, Ring), Gmail-IMAP (Reolink 4G) sowie Depotkurse ab.
-2. **HTML-Generierung (`site/`):** Alle Ãœbersichts-, Diagramm- und Steuerungsseiten werden als statische, mobiloptimierte HTML/SVG-Seiten im Ordner `site/` erzeugt und Ã¼ber den GitHub-Actions-Cache zwischen den LÃ¤ufen zusammengefÃ¼hrt.
-3. **Clientseitiger Passwortschutz (`protect_site.py`):** SÃ¤mtliche HTML-Dateien unter `site/` werden vor dem Deployment mit **AES-256-GCM** (PBKDF2) verschlÃ¼sselt. Im Browser genÃ¼gt eine einmalige Eingabe des Zugangspassworts (`localStorage`).
-4. **VerÃ¶ffentlichung:** Ãœber `actions/deploy-pages` wird `site/` automatisch auf GitHub Pages bereitgestellt.
+Vollautomatisches, passwortgeschuetztes Informations-, Analyse- und Steuerungs-Cockpit fuer die Standorte **Driedorf (Westerwald, Hessen)** und **Bayerisch Gmain (Berchtesgadener Land, Bayern)** auf Basis von **GitHub Actions** und **GitHub Pages**.
 
 ---
 
-## 2. Funktionsbereiche im Detail
+## 1. Systemarchitektur & Datenfluss
 
-### A. DWD-Wetterberichte, 10-Tage-Grafiken & Amtliche Warnungen
-* **DWD MOSMIX-L (`Mosmix_Driedorf.ps1`, `Mosmix_Gmain.ps1`, `Mosmix_Driedorf_kurz.ps1`, `Mosmix_Gmain_kurz.ps1`):**
-  * 10-Tage-Wettervorhersage fÃ¼r Driedorf (`L409`) und Bayerisch Gmain (`10751`) als Kurz- und Detailansicht (`mosmix_driedorf.html`, `mosmix_gmain.html`, `mosmix_driedorf_kurz.html`, `mosmix_gmain_kurz.html`).
-  * EnthÃ¤lt Temperaturverlauf (inkl. Unsicherheitsbereich `E_TTT`), Niederschlag, Schneedecke, WindbÃ¶en mit Richtungspfeilen, Luftdruck, BewÃ¶lkung (hoch/mittel/tief), Sonnenscheindauer und PV-Ertragsprognose (`13,75 kWp` in Driedorf).
-* **DWD MOSMIX-S (`mosmix_s.py`):**
-  * StÃ¼ndliche 240h-Prognose (`MOSMIX_S_LATEST_240.kmz`) fÃ¼r Driedorf (`L409`) und Bayerisch Gmain (`P991`).
-  * Erzeugt die interaktive Stundengrafik (72h) sowie die 5-teilige **10-Tage-Grafik (alle 240 Stunden)** inkl. Wolken-Panel (`mosmix_s_driedorf.html`, `mosmix_s_gmain.html`) und separaten Einzelansichten fÃ¼r neue Fenster (`grafik10_driedorf.html`, `grafik10_gmain.html`).
-  * Erzeugt zusÃ¤tzlich die 48h-Textberichte (`text_driedorf.html`, `text_gmain.html`) sowie die kompakten Startseiten-Boxen.
-* **Niederschlags-Zugrichtung (700 hPa):**
-  * Bei vorhergesagtem Regen oder Schnee wird Ã¼ber Open-Meteo (`wind_direction_700hPa`, ca. 3.000 m HÃ¶henstrÃ¶mung) automatisch die Zugrichtung ergÃ¤nzt (*z. B. â€žaus SÃ¼dwesten heranziehendâ€œ*).
-* **Amtliche DWD-Wetterwarnungen (`dwd_mail.py` & `mosmix_s.py`):**
-  * Auswertung des offiziellen DWD-CAP-Warnfeeds (`COMMUNEUNION_DWD_STAT`).
-  * Aktive Warnungen erscheinen mit rotem Warnpunkt direkt auf der Cockpit-Startseite unter dem jeweiligen Ort sowie auf den Text- und Detailseiten.
-
-### B. Wetterstationen & Energie (Netatmo, E3/DC, OBI, RIKA)
-* **Netatmo (`netatmo.py`):**
-  * Live-AuÃŸentemperatur, Luftfeuchtigkeit, Luftdruck, Regen (1h / 24h), Wind/BÃ¶en und Innenraumwerte fÃ¼r Driedorf und Bayerisch Gmain.
-  * Interaktive Tages- (im einheitlichen 5-Minuten-Raster) und 14-Tage-Verlaufsgrafiken (`netatmo_historie_driedorf.html`, `netatmo_historie_gmain.html`).
-* **E3/DC Hauskraftwerk (`e3dc_sync.py`):**
-  * Live-Leistungswerte fÃ¼r PV-Erzeugung, Hausverbrauch, Batterieladestand (`%`) und Netzbezug/-einspeisung inkl. Tagesverlaufsgrafik (`e3dc_historie.html`).
-* **OBI Energy Tracker (`obi_gmain.py`):**
-  * Aktuelle Leistungsaufnahme und Tagesverbrauch in Bayerisch Gmain.
-* **RIKA Pelletofen (`rika_sync.py` & `rika_set.py`):**
-  * Status, Raum- und Solltemperatur sowie Fernsteuerung (`rika_steuerung.html`, `set_rika.yml`).
-
-### C. Smart-Home, Weidezaun & Kameras
-* **Nuki Smart Locks (`nuki_sync.py` & `nuki_set.py`):**
-  * Live-Sync (`POST /smartlock/{id}/sync`) und Statusanzeige (`Abgeschlossen` / `Aufgeschlossen`) fÃ¼r **Oben**, **Unten** (Driedorf) und **Gmain** inkl. Zeitstempel des letzten Schaltvorgangs (`seit TT.MM. HH:MM`), Batteriestand, Offline-Erkennung (`serverState`) und Fernsteuerung (`nuki_steuerung.html`, `set_nuki.yml`).
-* **Vera Edge Z-Wave (`vera_sync.py` & `vera_scene.py`):**
-  * StÃ¼ndliche sowie manuelle PrÃ¼fung von Erreichbarkeit, Luup-Dienst (`sdata`) und Garagentormelder (ID 34) inkl. PrÃ¼f-Zeitstempel (`OK (Check: TT.MM. HH:MM Uhr)`), Absturz-/Timeout-Warnung und Szenensteuerung (`vera_steuerung.html`, `run_vera_scene.yml`).
-* **FRITZ!Box Gmain (`fb_gmain.py`):**
-  * Verbindungsstatus und Smart-Home-Schaltsteckdosen/-Sensoren in Bayerisch Gmain.
-* **KERBL smart Weidezaun (`kerbl_sync.py`):**
-  * Aktuelle Zaunspannung (`kV`), Batteriestatus und Verlaufsgrafik (`kerbl_historie.html`).
-* **Ring Kamera (`ring_sync.py`):**
-  * Akkustand der Ring-Kamera.
-* **Reolink 4G Ziegen-Kameras (`reolink_sync.py`):**
-  * Ãœberwachung der 5 Kameras (*Ziegen unten 2*, *Ziegen oben*, *Ziegen Mitte*, *Ziegen Eingang*, *Ziegen unten*) per IMAP (`readonly`) Ã¼ber das Gmail-Label `Reolink`.
-  * Zeigt pro Kamera `OK` oder `Akku schwach!` sowie einen eigenen **`âœ“ Reset`**-Button (`update_reolink.yml`), der den jeweiligen Kamera-Zeitstempel dauerhaft in `site/.reolink_reset.json` speichert.
-
-### D. Musterdepot
-* **Depot-Synchronisation (`depot_sync.py`):**
-  * Aktueller Gesamtwert, TagesverÃ¤nderung, Gesamtgewinn/-verlust und DetailÃ¼bersicht (`depot_statistik.html`).
+1. **Datenerfassung (Python 3 & PowerShell 7):** Zeitgesteuerte Cron-Jobs sowie manuelle Buttons im Cockpit starten GitHub-Actions-Workflows auf Ubuntu-Runnern (DWD MOSMIX_L/S, DWD-CAP-Warnungen, Open-Meteo 700 hPa, Netatmo, E3/DC, OBI, RIKA, FRITZ!Box, Nuki, Vera Edge, KERBL, Ring, Gmail-IMAP Reolink 4G sowie Depot).
+2. **HTML- & SVG-Generierung (`site/`):** `make_index.ps1` baut das Grundgeruest der Startseite (`site/index.html` und `site/.index_raw.html`). Die Sync-Skripte injizieren ihre Live-Boxen und erzeugen Detail- und Diagrammseiten unter `site/`.
+3. **Cache-Persistenz (`actions/cache`):** Jeder Lauf sichert den gesamten Ordner `site/` inklusive Zwischenspeichern (`site/.*.html`, `site/.*.json`) unter `wetter-site-cache-<run_id>`, damit schnelle Einzel-Workflows alle bestehenden Teilbereiche beibehalten.
+4. **Clientseitiger Passwortschutz (`protect_site.py`):** Vor dem Deployment verschluesselt `protect_site.py` saemtliche HTML-Dateien unter `site/` mit **AES-256-GCM** (PBKDF2 aus `SITE_PASSWORD`). Im Browser genuegt eine einmalige Eingabe (`localStorage`).
+5. **Veroeffentlichung (GitHub Pages):** Ueber `actions/deploy-pages` (Concurrency-Gruppe `pages-deploy`, `cancel-in-progress: false`) wird `site/` veroeffentlicht.
 
 ---
 
-## 3. GitHub-Actions-Workflows (`.github/workflows/`)
+## 2. Repository-Struktur & Skripte
 
-| Workflow | AuslÃ¶ser | Beschreibung |
-| :--- | :--- | :--- |
-| `update.yml` | Alle 3 Stunden + Button `â†» Komplett-Lauf` | VollstÃ¤ndiges Update aller Wetterberichte, Sensoren, Smart-Home-GerÃ¤te und Depotdaten |
-| `update_hourly.yml` | StÃ¼ndlich + Button `â†» MOSMIX_S (35 Sek.)` | Schnelles Update von MOSMIX-S, 10-Tage-Grafik, DWD-Warnungen und Vera-Edge-Check |
-| `update_netatmo.yml` | Button `â†» Netatmo & E3DC` | Live-Abruf von Netatmo, E3/DC, Smart-Home, Reolink und Musterdepot |
-| `refresh_home.yml` | Button `â†» RIKA / Nuki / Vera` | Schneller Einzel-Abruf fÃ¼r RIKA, Nuki und Vera Edge |
-| `update_depot.yml` | Button `â†» Depot` | Isoliertes Blitz-Update nur fÃ¼r das Musterdepot (~20 Sek.) |
-| `update_reolink.yml` | Buttons `âœ“ Reset` (je Kamera) | Setzt den Akku-Warnstatus der ausgewÃ¤hlten Reolink-4G-Kamera zurÃ¼ck |
-| `set_nuki.yml` / `set_rika.yml` / `run_vera_scene.yml` | Steuerungsseiten (`*_steuerung.html`) | FÃ¼hrt Schaltbefehle fÃ¼r Nuki, RIKA oder Vera-Edge-Szenen aus |
+* **`.github/workflows/update.yml`:** 3-Stunden-Hauptlauf (alle Datenquellen + MOSMIX_L + MOSMIX_S)
+* **`.github/workflows/update_hourly.yml`:** Stuendlicher Lauf (MOSMIX_S, 10-Tage-Grafik, DWD-Warnungen, Vera-Check)
+* **`.github/workflows/update_netatmo.yml`:** Live-Abruf (Netatmo, E3/DC, Smart-Home, Reolink, Depot)
+* **`.github/workflows/refresh_home.yml`:** Schneller Einzel-Abruf (RIKA, Nuki, Vera Edge)
+* **`.github/workflows/update_depot.yml`:** Isoliertes Blitz-Update nur fuer das Musterdepot (~20 Sek.)
+* **`.github/workflows/update_reolink.yml`:** Einzel-Reset pro Reolink-4G-Kamera
+* **`.github/workflows/set_nuki.yml` / `set_rika.yml` / `run_vera_scene.yml`:** Schaltbefehle fuer Nuki, RIKA & Vera-Szenen
+* **`make_index.ps1`:** Baut das Grundgeruest der Startseite (Titel: `Cockpit`)
+* **`Mosmix_Driedorf.ps1` / `Mosmix_Gmain.ps1` & `*_kurz.ps1`:** DWD MOSMIX_L Detail- und Kurzansichten (`L409` / `10751`)
+* **`mosmix_s.py`:** DWD MOSMIX_S (240h), 72h- & 10-Tage-Grafiken, 48h-Textberichte, DWD-Warnungen & 700-hPa-Zugrichtung
+* **`dwd_mail.py`:** E-Mail-Benachrichtigung bei neuen amtlichen DWD-Wetterwarnungen
+* **`netatmo.py`:** Netatmo Live-Werte & 5-Minuten-Verlaufsgrafiken (Driedorf & Gmain)
+* **`e3dc_sync.py` / `obi_gmain.py` / `rika_sync.py` / `fb_gmain.py`:** Energie, Pelletofen & FRITZ!Box
+* **`nuki_sync.py` / `vera_sync.py` / `kerbl_sync.py` / `ring_sync.py` / `reolink_sync.py`:** Sicherheit, Weidezaun & Kameras
+* **`depot_sync.py` / `protect_site.py`:** Musterdepot & AES-256-GCM-Seitenschutz
+## 3. Erzeugte Seiten im Web-Cockpit (`site/`)
+
+* **`index.html` (`Cockpit`):** Zentrale Startseite mit Steuerungs-Buttons, DWD-Warnhinweisen, Wetter-Kompaktboxen sowie Live-Statusleisten fuer Driedorf und Bayerisch Gmain.
+* **`mosmix_s_driedorf.html` / `mosmix_s_gmain.html`:** Stuendliche DWD-MOSMIX-S-Vorhersage mit interaktiver 72h-Grafik, 5-teiliger 10-Tage-Grafik (alle 240 Stunden inkl. Wolken-Panel), 10-Tage-Tabelle und 72h-Stundentabelle.
+* **`grafik10_driedorf.html` / `grafik10_gmain.html`:** Eigenstaendige Vollbild-Ansicht der 10-Tage-Grafik (ueber Button `In neuem Fenster oeffnen`).
+* **`text_driedorf.html` / `text_gmain.html`:** Ausfuehrliche 48h-Wetterberichte in Klartext inkl. amtlicher DWD-Warnungen und Niederschlags-Zugrichtung (`700 hPa`).
+* **`mosmix_driedorf.html` / `mosmix_gmain.html` & `*_kurz.html`:** DWD-MOSMIX-L-Vorhersagen inkl. Temperatur-Unsicherheitsbereich (`E_TTT`) und Wolkenstockwerken (`hoch / mittel / tief`).
+* **`netatmo_historie_driedorf.html` / `netatmo_historie_gmain.html`:** Tagesverlauf im einheitlichen 5-Minuten-Raster sowie 14-Tage-Rueckblick.
+* **`e3dc_historie.html` / `kerbl_historie.html` / `depot_statistik.html`:** Detailverlaeufe fuer Solar/Batterie, Weidezaunspannung und Musterdepot.
+* **`nuki_steuerung.html` / `vera_steuerung.html` / `rika_steuerung.html`:** Mobiloptimierte Steuerungsseiten zur Ausloesung von Schaltbefehlen ueber GitHub-Workflow-Dispatches.
 
 ---
 
-## 4. Ãœbersicht der GitHub Secrets
+## 4. Funktionsdetails & Besonderheiten
 
-Alle Zugangsdaten liegen verschlÃ¼sselt unter **Settings â†’ Secrets and variables â†’ Actions**:
+* **Niederschlags-Zugrichtung (`700 hPa`):** Bei prognostiziertem Regen oder Schnee fragt `mosmix_s.py` ueber Open-Meteo die Windrichtung auf `700 hPa` (ca. 3.000 m Hoehe) ab und ergaenzt die Herkunftsrichtung (*z. B. "aus Suedwesten heranziehend"*).
+* **Amtliche DWD-Warnungen:** `mosmix_s.py` wertet die DWD-CAP-ZIP (`COMMUNEUNION_DWD_STAT`) ueber die Gemeindekennzahlen (`806532004` Driedorf, `809172115` Bayerisch Gmain) aus und blendet aktive Warnungen mit rotem Punkt auf der Startseite und den Textseiten ein.
+* **Nuki Smart Locks (`nuki_sync.py`):** Loest vor dem Abruf einen Live-Sync (`POST /smartlock/{id}/sync`) aus und zeigt neben `Abgeschlossen` / `Aufgeschlossen` den Zeitstempel der letzten Schaltung `(seit TT.MM. HH:MM)`, den Batteriestand sowie bei Verbindungsabbruch ein rotes Offline-Badge (`serverState != 0`).
+* **Vera Edge Z-Wave (`vera_sync.py`):** Prueft stuendlich sowie manuell Erreichbarkeit und Luup-Dienst (`data_request?id=sdata`) samt Garagentormelder (`ID 34`) und zeigt `OK (Check: TT.MM. HH:MM Uhr)` bzw. bei Timeout/Absturz rot `Nicht erreichbar / abgestuerzt!`.
+* **Reolink 4G Ziegen-Kameras (`reolink_sync.py`):** Ueberwacht die 5 Kameras (*Ziegen unten 2*, *Ziegen oben*, *Ziegen Mitte*, *Ziegen Eingang*, *Ziegen unten*) ueber das Gmail-Label `Reolink` (`readonly=True`). Gmail-Filter trennen normale Bewegungswarnungen (`PIR alarm` -> Posteingang ueberspringen) von Akku-Warnungen (`Battery / Batterie / Akku` -> Label `Reolink`). Jede Kamera hat einen eigenen `Reset`-Button (`site/.reolink_reset.json`).
+
+---
+
+## 5. GitHub Secrets & Wartung
 
 * **Seitenschutz:** `SITE_PASSWORD`
-* **Netatmo:** `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN`
-* **E3/DC:** `E3DC_USER`, `E3DC_PASS`, `E3DC_SERIAL`
+* **Netatmo & E3/DC:** `NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN`, `E3DC_USER`, `E3DC_PASS`, `E3DC_SERIAL`
 * **FRITZ!Box / OBI / RIKA:** `FB_GMAIN_URL`, `FB_GMAIN_USER`, `FB_GMAIN_PASS`, `OBI_REFRESH_TOKEN`, `RIKA_EMAIL`, `RIKA_PASSWORD`
-* **Nuki & Vera Edge:** `NUKI_TOKEN` / `NUKI_API_TOKEN`, `VERA_URL`
-* **KERBL & Gmail (Reolink / DWD-Mail):** `KERBL_EMAIL`, `KERBL_PASSWORD`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`
+* **Nuki & Vera Edge:** `NUKI_TOKEN`, `NUKI_API_TOKEN`, `VERA_URL`
+* **KERBL & Gmail:** `KERBL_EMAIL`, `KERBL_PASSWORD`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`
+* **Browser-Token (`gh_wetter_pat`):** Einmalig im Browser gespeicherter GitHub Fine-Grained Personal Access Token (`Actions: Read and write`) zum Ausloesen der Cockpit-Buttons.
+* **Cache neu aufbauen:** Ein Klick auf `Komplett-Lauf` (`update.yml`) baut saemtliche Seiten und Caches vollstaendig neu auf.
