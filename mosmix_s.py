@@ -406,9 +406,17 @@ for sid, cfg in STATIONS.items():
             ty = y1+h1-((r[1]-tmin)/(tmax-tmin))*h1
             pt.append(f"{gx:.1f},{ty:.1f}")
             if r[0].hour % 3 == 0: svg.append(f"<text x='{gx:.1f}' y='{max(y1+14,ty-5):.1f}' font-size='10.5' font-weight='700' text-anchor='middle' fill='#b91c1c'>{f1(r[1])}&deg;</text>")
-        if max_sd48 > 0 and r[-1] is not None: psd.append(f"{gx:.1f},{y2+h2-(min(sdm48,r[-1])/sdm48)*h2:.1f}")
-        if r[8] > 0:
-            bh = min(h2, (r[8]/rrm)*h2); svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-bh:.1f}' width='12' height='{bh:.1f}' fill='#3b82f6' opacity='0.8'/>")
+        if max_sd48 > 0 and r[20] is not None: psd.append(f"{gx:.1f},{y2+h2-(min(sdm48,r[20])/sdm48)*h2:.1f}")
+        if (r[8] or 0) > 0:
+            rr_liq = max(0.0, float(r[8] or 0) - float(r[9] or 0))
+            sn_amt = float(r[9] or 0)
+            if rr_liq > 0:
+                bh_r = min(h2, (rr_liq / rrm) * h2)
+                svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-bh_r:.1f}' width='12' height='{bh_r:.1f}' fill='#2563eb' opacity='0.88'/>")
+            if sn_amt > 0:
+                bh_s = min(h2, (sn_amt / rrm) * h2)
+                off_y = min(h2, (rr_liq / rrm) * h2) if rr_liq > 0 else 0.0
+                svg.append(f"<rect x='{gx-6:.1f}' y='{y2+h2-off_y-bh_s:.1f}' width='12' height='{bh_s:.1f}' fill='#38bdf8' opacity='0.95'/>")
         if r[16] is not None: pcl.append(f"{gx:.1f},{y2+h2-(r[16]/100)*h2:.1f}")
         if r[4] is not None: pff.append(f"{gx:.1f},{y3+h3-(min(wmax,r[4])/wmax)*h3:.1f}")
         if r[5] is not None:
@@ -431,7 +439,7 @@ for sid, cfg in STATIONS.items():
     svg.append(f"<line id='crs' x1='0' y1='{y1-10}' x2='0' y2='{y3+h3}' stroke='#0f172a' stroke-width='1.3' stroke-dasharray='3,3' style='display:none'/>")
     svg.append("<g id='ttG' style='display:none;pointer-events:none'><rect id='ttR' x='0' y='36' width='225' height='108' rx='6' fill='#ffffff' fill-opacity='0.94' stroke='#1e3a8a' stroke-width='1.2'/><text id='tt1' x='8' y='54' font-size='11.5' font-weight='700' fill='#1e3a8a'></text><text id='tt2' x='8' y='71' font-size='11' fill='#0f172a'></text><text id='tt3' x='8' y='87' font-size='11' fill='#0f172a'></text><text id='tt4' x='8' y='103' font-size='11' fill='#0f172a'></text><text id='tt5' x='8' y='119' font-size='11' fill='#0f172a'></text><text id='tt6' x='8' y='135' font-size='11' font-weight='700' fill='#15803d'></text></g>")
     svg.append(f"<rect x='{L}' y='{y1-10}' width='{pw}' height='{y3+h3-y1+10}' fill='transparent' style='cursor:crosshair' onmousemove='mvS(evt)' ontouchmove='mvS(evt)' onmouseleave='document.getElementById(\"crs\").style.display=\"none\";document.getElementById(\"ttG\").style.display=\"none\"'/></svg>")
-    leg = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne (Min)</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen (mm)</b> &nbsp; <b style='color:#64748b'>&#9473; Wolken (%)</b> &nbsp; <b style='color:#0284c7'>&#9473; Wind</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b>" + (" &nbsp; <b style='color:#16a34a'>&#9473; PV (kW)</b>" if cfg["kwp"]>0 else "") + "</div>"
+    leg = "<div style='font-size:12.5px;margin-bottom:6px'><b style='color:#dc2626'>&#9473; Temp (&deg;C)</b> &nbsp; <b style='color:#ca8a04'>&#9646; Sonne (Min)</b> &nbsp; <b style='color:#2563eb'>&#9646; Regen (mm)</b> &nbsp; <b style='color:#38bdf8'>&#9646; Schnee (mm)</b> &nbsp; <b style='color:#64748b'>&#9473; Wolken (%)</b> &nbsp; <b style='color:#0284c7'>&#9473; Wind</b> &nbsp; <b style='color:#d97706'>&#9476; B&ouml;en (km/h)</b>" + (" &nbsp; <b style='color:#16a34a'>&#9473; PV (kW)</b>" if cfg["kwp"]>0 else "") + "</div>"
     hv = f"<div style='display:flex;gap:8px;align-items:center;margin-bottom:12px;max-width:1100px'><button type='button' onclick='togBoxS(this)' style='padding:6px 10px;border:1px solid #93c5fd;background:#fff;color:#1e3a8a;border-radius:6px;font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap'>K&auml;stchen: AN</button><div id='hvS' style='flex:1;margin-bottom:0;position:sticky;left:0;white-space:normal;background:#eff6ff;border:1px solid #93c5fd;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;color:#1e3a8a'>Maus &uuml;ber Grafik bewegen oder antippen f&uuml;r Stundenwerte...</div></div><script>let showBoxS=true;function togBoxS(b){{showBoxS=!showBoxS;b.textContent=showBoxS?'K\u00e4stchen: AN':'K\u00e4stchen: AUS';if(!showBoxS)document.getElementById('ttG').style.display='none';}}const tS=[{','.join(tips)}];function mvS(e){{const s=document.getElementById('svgS'),r=s.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX),x=(cx-r.left)*(1100/r.width);let i=Math.round((x-62)/({pw}/Math.max(1,tS.length-1)));i=Math.max(0,Math.min(tS.length-1,i));const gx=62+i*({pw}/Math.max(1,tS.length-1)),c=document.getElementById('crs');c.setAttribute('x1',gx);c.setAttribute('x2',gx);c.style.display='block';const txt=tS[i];const d=document.createElement('textarea');d.innerHTML=txt;const cl=d.value;document.getElementById('hvS').textContent=cl;const pts=cl.split(' | '),g=document.getElementById('ttG'),bx=(gx>740?gx-295:gx+50);g.setAttribute('transform','translate('+bx+',0)');g.style.display=showBoxS?'block':'none';document.getElementById('tt1').textContent=(pts[0]||'')+' \u2013 '+(pts[1]||'');document.getElementById('tt2').textContent=(pts[2]||'')+' | '+(pts[3]||'');document.getElementById('tt3').textContent=pts[4]||'';document.getElementById('tt4').textContent=(pts[5]||'')+' | '+(pts[6]||'');document.getElementById('tt5').textContent=pts[7]||'';document.getElementById('tt6').textContent=pts[8]||'';}}</script>"
     gfx = f"{leg}<div style='overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;background:#fff;margin-bottom:6px'>{''.join(svg)}</div>{hv}"
     r240 = rows[:240]
