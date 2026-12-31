@@ -61,7 +61,7 @@ $html = @"
 <body>
 <div class="wrap">
   <h1>Cockpit</h1>
-  <div class="sub">Datenstand: <b>$now Uhr</b> &bull; Browser-Reload: <b id="brRel">--:--</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(n&auml;chster in 15:00)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnDepot" onclick="runWf('depot')" style="background:#15803d;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Depot</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
+  <div class="sub">Datenstand: <b>$now Uhr</b> &bull; Browser-Reload: <b id="brRel">--:--</b> <span id="cdRel" style="color:#64748b;font-size:11.5px">(n&auml;chster um --:-- Uhr)</span> &nbsp;<button id="btnFast" onclick="runWf('hourly')" style="background:#0f766e;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; MOSMIX_S (35 Sek.)</button> <button id="btnLive" onclick="runWf('live')" style="background:#b45309;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Netatmo &amp; E3DC</button> <button id="btnDepot" onclick="runWf('depot')" style="background:#15803d;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Depot</button> <button id="btnFull" onclick="runWf('full')" style="background:#1e3a8a;color:#fff;border:none;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer">&#8635; Komplett-Lauf</button><div id="runMsg" style="margin-top:4px;font-size:12px;font-weight:600"></div></div>
 <script>
   async function resetReolink(cam, btn){
     let pat=(localStorage.getItem('gh_wetter_pat')||'').trim();
@@ -133,7 +133,7 @@ if(!window.__cdStarted){
     if(el){
       const m = String(Math.floor(rem/60000)).padStart(2,'0');
       const s = String(Math.floor((rem%60000)/1000)).padStart(2,'0');
-      el.textContent = '(n\u00e4chster in ' + m + ':' + s + ')';
+      el.textContent = '(n\u00e4chster um ' + new Date(_tStart + _dur).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) + ' Uhr)';
     }
     if(rem <= 0){
       window.top.location.replace(window.top.location.origin + window.top.location.pathname + '?t=' + Date.now());
