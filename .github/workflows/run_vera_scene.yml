@@ -10,6 +10,7 @@ on:
         options:
           - '15'
           - '13'
+          - 'bridge42'
 
 concurrency:
   group: pages-deploy
