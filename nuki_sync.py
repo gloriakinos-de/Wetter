@@ -83,7 +83,32 @@ try:
                     is_unreach = True
             except Exception:
                 pass
-        off_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar!</span>" if is_unreach else ""
+        off_tag = ""
+        if is_unreach:
+            rb_note = ""
+            if "unten" in nm.lower():
+                vera_base = os.environ.get("VERA_URL", "").strip().rstrip("/")
+                rb_file = "site/.nuki_bridge_reboot.json"
+                rb_data = json.load(open(rb_file, "r", encoding="utf-8")) if os.path.exists(rb_file) else {}
+                last_rb = float(rb_data.get("last_ts", 0) or 0)
+                now_ts = datetime.now(TZ).timestamp()
+                if vera_base and (now_ts - last_rb) >= 7200:
+                    try:
+                        import time as _tm
+                        u_off = f"{vera_base}/data_request?id=action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=0"
+                        u_on = f"{vera_base}/data_request?id=action&DeviceNum=42&serviceId=urn:upnp-org:serviceId:SwitchPower1&action=SetTarget&newTargetValue=1"
+                        urllib.request.urlopen(urllib.request.Request(u_off, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()
+                        _tm.sleep(10)
+                        urllib.request.urlopen(urllib.request.Request(u_on, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()
+                        rb_str = datetime.now(TZ).strftime("%d.%m. %H:%M")
+                        json.dump({"last_ts": now_ts, "last_str": rb_str}, open(rb_file, "w", encoding="utf-8"))
+                        rb_note = f" &bull; &#8635; Bridge-Reset ({rb_str})"
+                        print(f"NUKI-BRIDGE-RESET: Steckdose Nukibridge (ID 42) neu gestartet um {rb_str}")
+                    except Exception as ex_rb:
+                        print("NUKI-BRIDGE-RESET Fehler:", ex_rb)
+                elif rb_data.get("last_str"):
+                    rb_note = f" &bull; &#8635; Reset: {rb_data['last_str']}"
+            off_tag = f" <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar!{rb_note}</span>"
         door_tag = " <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; T&uuml;r offen</span>" if int(st.get("doorState", 0) or 0) == 3 else ""
         bat_pct = st.get("batteryCharge") if st.get("batteryCharge") is not None else st.get("batteryChargeState")
         bat_crit = bool(st.get("batteryCritical"))
