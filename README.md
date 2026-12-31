@@ -63,3 +63,18 @@ Vollautomatisches, passwortgeschuetztes Informations-, Analyse- und Steuerungs-C
 * **KERBL & Gmail:** `KERBL_EMAIL`, `KERBL_PASSWORD`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`
 * **Browser-Token (`gh_wetter_pat`):** Einmalig im Browser gespeicherter GitHub Fine-Grained Personal Access Token (`Actions: Read and write`) zum Ausloesen der Cockpit-Buttons.
 * **Cache neu aufbauen:** Ein Klick auf `Komplett-Lauf` (`update.yml`) baut saemtliche Seiten und Caches vollstaendig neu auf.
+---
+
+## 6. Neueste Erweiterungen (Auto-Heilung, Heizprogramme & Grafiken)
+
+* **Automatischer Nuki-Bridge-Neustart (`nuki_sync.py` & `vera_scene.py`):**
+  * Erkennt ueber `POST /smartlock/{id}/sync` und das Feld `updateDate` (> 15 Min. alt), wenn Schloss **Unten** nicht erreichbar ist (`Nicht erreichbar!`).
+  * Schaltet in diesem Fall automatisch ueber die Vera Edge (`id=lu_action`) Geraet **`42` (`Steckdose Nukibridge`)** fuer **10 Sekunden AUS und wieder EIN** (mit 2-Stunden-Schutzsperre in `site/.nuki_bridge_reboot.json`).
+  * Zusaetzlich steht unter **Vera Edge Z-Wave -> Szenen** jederzeit der manuelle Punkt **`bridge42`** (`Nuki-Bridge neu starten`) bereit.
+* **Netatmo Heizprogramme je Raum (`netatmo.py`, `netatmo_set.py`, `set_schedule.yml`):**
+  * Zeigt hinter jedem Raum (`Buero`, `Bad oben`, `Wohnzi`, `Bad unten`) das aktuell aktive Heizprogramm an und ermoeglicht auf `thermostat_steuerung.html` das direkte Umschalten aller hinterlegten Programme (`switchhomeschedule`).
+* **10-Tage-Grafiken in neuem Fenster & Schnee-Balken (`mosmix_s.py`, `Mosmix_*.ps1`):**
+  * Eigene Vollbild-Seiten fuer `MOSMIX_S` (`grafik10_driedorf.html`, `grafik10_gmain.html`) und `MOSMIX_L` (`grafik10_l_driedorf.html`, `grafik10_l_gmain.html`).
+  * In der 48h-Stundengrafik wird Schnee (eisblau, unten) getrennt vom Regen (dunkelblau, darueber) dargestellt.
+* **Zuverlaessiger 15-Minuten-Auto-Reload (`make_index.ps1`):**
+  * Getrennte Anzeige von **Datenstand** (Serverlauf) und **Browser-Reload** (lokale Ladezeit) sowie sofortiges Nachladen des Hauptfensters (`window.top`) nach 15 Minuten und beim Wieder-Oeffnen aus Hintergrund-Tabs (`visibilitychange` / `focus`).
