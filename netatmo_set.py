@@ -25,6 +25,29 @@ ROOMS = {
     "Wohnzi": ("5d94962b52aa5f001a5ca174", "3273349144")
 }
 
+TARGET_SCHED = os.environ.get("TARGET_SCHEDULE_ID", "").strip()
+if TARGET_SCHED:
+    if TARGET_ROOM not in ROOMS:
+        raise SystemExit(f"Unbekannter Raum: {TARGET_ROOM}")
+    host = "api." + "netatmo" + ".com"
+    body = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": RTOK, "client_id": CID, "client_secret": CSEC}).encode("utf-8")
+    with urllib.request.urlopen(urllib.request.Request(f"https://{host}/oauth2/token", data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}), timeout=20) as r:
+        tok = json.loads(r.read().decode("utf-8"))
+    ACCESS_TOKEN = tok["access_token"]
+    if tok.get("refresh_token"):
+        os.makedirs("site", exist_ok=True)
+        json.dump({"refresh_token": tok["refresh_token"], "orig_rtok": ENV_RTOK}, open(TOKEN_CACHE, "w", encoding="utf-8"))
+    home_id, _ = ROOMS[TARGET_ROOM]
+    sw_req = urllib.request.Request(
+        f"https://{host}/api/switchhomeschedule",
+        data=urllib.parse.urlencode({"home_id": home_id, "schedule_id": TARGET_SCHED}).encode("utf-8"),
+        headers={"Authorization": f"Bearer {ACCESS_TOKEN}", "Content-Type": "application/x-www-form-urlencoded"}
+    )
+    with urllib.request.urlopen(sw_req, timeout=20) as r:
+        res = json.loads(r.read().decode("utf-8"))
+    print(f"Heizprogramm umgeschaltet ({TARGET_ROOM} -> {TARGET_SCHED}):", res.get("status"))
+    raise SystemExit(0)
+
 if TARGET_ROOM not in ROOMS:
     raise SystemExit(f"Unbekannter Raum: {TARGET_ROOM}")
 

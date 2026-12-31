@@ -397,6 +397,7 @@ if os.path.exists("site/index.html") and live_cards:
         mode_map = {"schedule": "Zeitplan", "manual": "Manuell", "away": "Abwesend", "hg": "Frostschutz", "off": "Aus"}
         room_items = []
         room_temps_now = {}
+        room_schedules = {}
         for hm in homes:
             hid = hm.get("id")
             hname = str(hm.get("name", "")).strip()
@@ -438,9 +439,14 @@ if os.path.exists("site/index.html") and live_cards:
                         st_badge = "<span style='color:#c2410c;font-weight:700'>&#128293; heizt</span>"
                     else:
                         st_badge = "<span style='color:#15803d'>&#10003; Soll</span>"
+                    sc_list = [{"id": str(sc.get("id","")), "name": str(sc.get("name","Programm")), "selected": bool(sc.get("selected"))} for sc in hm.get("schedules", []) if sc.get("type", "therm") == "therm" and sc.get("id")]
+                    if sc_list:
+                        room_schedules[disp_name] = sc_list
+                    act_sc = next((s["name"] for s in sc_list if s["selected"]), "")
+                    sc_tag = f" &bull; Programm: <b>{html.escape(act_sc)}</b>" if act_sc else ""
                     room_items.append(
                         f"<div style='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-top:1px solid #fed7aa'>"
-                        f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))})</span></span>"
+                        f"<span><b>{html.escape(disp_name)}</b> <span style='font-size:11px;color:#7c2d12'>({html.escape(str(rmode))}{sc_tag})</span></span>"
                         f"<span>Ist <b>{ist_s}</b> &bull; Soll {soll_s} &bull; {st_badge}</span></div>"
                     )
             except Exception as ex_hm:
@@ -628,13 +634,36 @@ if os.path.exists("site/index.html") and live_cards:
                 f"<div class='netatmo-therm' style='background:#fff7ed;border:1px solid #fdba74;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:13px;color:#7c2d12'>"
                 f"<div style='display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#9a3412;margin-bottom:4px'>"
                 f"<a href='raumklima_vergleich.html' target='_blank' style='text-decoration:none;color:#9a3412'><b>Netatmo Raumklima &amp; Heizung</b> &bull; Stand {now_s}</a>"
-                f"<a href='thermostat_steuerung.html' target='_blank' style='text-decoration:none;background:#ea580c;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600'>Sollwert &auml;ndern</a></div>"
+                f"<a href='thermostat_steuerung.html' target='_blank' style='text-decoration:none;background:#ea580c;color:#fff;padding:2px 8px;border-radius:4px;font-weight:600'>Heizung &amp; Programme</a></div>"
                 f"<a href='raumklima_vergleich.html' target='_blank' style='display:block;text-decoration:none;color:inherit'>{''.join(room_items)}</a></div>"
             )
             open("site/.netatmo_therm_box.html", "w", encoding="utf-8").write(therm_box)
             print(f"Netatmo Raumklima OK ({len(room_items)} Raeume).")
     except Exception as ex_th:
         print("Netatmo Thermostate Fehler:", ex_th)
+
+    try:
+        sc_json = json.dumps(room_schedules if 'room_schedules' in locals() else {}, ensure_ascii=False)
+        ctrl_html = (
+            "<!doctype html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Netatmo Heizung &amp; Programme</title>"
+            "<style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:15px;max-width:520px}.card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:12px}h2{color:#9a3412;margin:0 0 10px 0;font-size:18px}label{display:block;font-weight:600;margin:10px 0 4px 0;font-size:13px;color:#334155}select,input{width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;font-size:15px;box-sizing:border-box}button.send{width:100%;margin-top:14px;padding:11px;background:#ea580c;color:#fff;border:none;border-radius:7px;font-size:16px;font-weight:700;cursor:pointer}button.send.blue{background:#1e3a8a}button.send:disabled{background:#94a3b8}.msg{margin-top:10px;font-size:13.5px;font-weight:600}</style></head><body>"
+            "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Cockpit</a></div>"
+            "<div class='card'><h2>1. Heizprogramm wechseln</h2><label for='s_raum'>Raum</label><select id='s_raum' onchange='updScheds()'><option value='B\u00fcro'>B\u00fcro</option><option value='Bad oben'>Bad oben</option><option value='Wohnzi'>Wohnzi</option><option value='Bad unten'>Bad unten</option></select>"
+            "<label for='s_prog'>Heizprogramm (mit deinen Heizzeiten)</label><select id='s_prog'></select>"
+            "<button class='send blue' id='s_btn' onclick='sendSched()'>Heizprogramm aktivieren</button><div class='msg' id='s_msg'></div></div>"
+            "<div class='card'><h2>2. Manuellen Sollwert einstellen</h2><label for='raum'>Raum</label><select id='raum'><option value='B\u00fcro'>B\u00fcro</option><option value='Bad oben'>Bad oben</option><option value='Wohnzi'>Wohnzi</option><option value='Bad unten'>Bad unten</option></select>"
+            "<label for='temp'>Zieltemperatur / Modus</label><select id='temp'><option value='Zeitplan (Automatik)'>Zeitplan (Automatik)</option><option value='13.0'>13,0 &deg;C</option><option value='14.0'>14,0 &deg;C</option><option value='15.0'>15,0 &deg;C</option><option value='16.0'>16,0 &deg;C</option><option value='17.0'>17,0 &deg;C</option><option value='18.0'>18,0 &deg;C</option><option value='18.5'>18,5 &deg;C</option><option value='19.0'>19,0 &deg;C</option><option value='19.5'>19,5 &deg;C</option><option value='20.0'>20,0 &deg;C</option><option value='20.5'>20,5 &deg;C</option><option value='21.0' selected>21,0 &deg;C</option><option value='21.5'>21,5 &deg;C</option></select>"
+            "<label for='dauer'>Dauer (bei manueller Temperatur)</label><select id='dauer'><option value='1'>1 Stunde</option><option value='2'>2 Stunden</option><option value='3' selected>3 Stunden</option><option value='6'>6 Stunden</option><option value='12'>12 Stunden</option></select>"
+            "<button class='send' id='btn' onclick='sendCmd()'>Sollwert an Thermostat senden</button><div class='msg' id='msg'></div></div>"
+            "<div class='card' style='background:#f8fafc'><label for='tok'>Einmaliger Ger&auml;te-Token (lokal gespeichert)</label><input type='password' id='tok' placeholder='github_pat_...' onchange='saveTok()'></div>"
+            f"<script>const SC_DATA={sc_json};const tokEl=document.getElementById('tok');tokEl.value=localStorage.getItem('gh_wetter_pat')||'';function saveTok(){{localStorage.setItem('gh_wetter_pat',tokEl.value.trim());}}"
+            "function updScheds(){const rm=document.getElementById('s_raum').value,sel=document.getElementById('s_prog'),arr=SC_DATA[rm]||[];sel.innerHTML='';if(!arr.length){sel.innerHTML='<option value=\"\">Keine Programme gefunden</option>';return;}arr.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name+(s.selected?' (aktiv)':'');if(s.selected)o.selected=true;sel.appendChild(o);});}updScheds();"
+            "async function sendSched(){saveTok();const pat=tokEl.value.trim(),msg=document.getElementById('s_msg'),btn=document.getElementById('s_btn'),sid=document.getElementById('s_prog').value;if(!pat||!sid){msg.style.color='#b91c1c';msg.textContent='Bitte Token und Programm pruefen.';return;}const u=location.hostname.split('.')[0],rp=location.pathname.split('/')[1]||'Wetter',apiUrl=location.protocol+'//'+['api','github','com'].join('.')+['','repos',u,rp,'actions','workflows','set_schedule.yml','dispatches'].join('/');btn.disabled=true;msg.style.color='#0369a1';msg.textContent='Wechsle Heizprogramm...';try{const r=await fetch(apiUrl,{method:'POST',headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{raum:document.getElementById('s_raum').value,schedule_id:sid}})});if(r.status===204){msg.style.color='#15803d';msg.textContent='Heizprogramm gewechselt! Startseite aktualisiert in 25 Sek...';setTimeout(()=>{location.href='index.html';},25000);}else{msg.style.color='#b91c1c';msg.textContent='Fehler '+r.status;btn.disabled=false;}}catch(e){msg.style.color='#b91c1c';msg.textContent='Fehler: '+e;btn.disabled=false;}}"
+            "async function sendCmd(){saveTok();const pat=tokEl.value.trim(),msg=document.getElementById('msg'),btn=document.getElementById('btn');if(!pat){msg.style.color='#b91c1c';msg.textContent='Bitte zuerst unten den Token eintragen.';return;}const u=location.hostname.split('.')[0],rp=location.pathname.split('/')[1]||'Wetter',apiUrl=location.protocol+'//'+['api','github','com'].join('.')+['','repos',u,rp,'actions','workflows','set_thermostat.yml','dispatches'].join('/');btn.disabled=true;msg.style.color='#0369a1';msg.textContent='Sende Befehl an Thermostat...';try{const r=await fetch(apiUrl,{method:'POST',headers:{'Authorization':'Bearer '+pat,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{raum:document.getElementById('raum').value,zieltemperatur:document.getElementById('temp').value,dauer_stunden:document.getElementById('dauer').value}})});if(r.status===204){msg.style.color='#15803d';msg.textContent='Befehl angenommen! Startseite aktualisiert sich in 25 Sekunden...';setTimeout(()=>{location.href='index.html';},25000);}else{const txt=await r.text();msg.style.color='#b91c1c';msg.textContent='Fehler ('+r.status+'): '+txt.slice(0,120);btn.disabled=false;}}catch(e){msg.style.color='#b91c1c';msg.textContent='Netzwerkfehler: '+e;btn.disabled=false;}}</script></body></html>"
+        )
+        open("site/thermostat_steuerung.html", "w", encoding="utf-8").write(ctrl_html)
+    except Exception:
+        pass
 
     if os.path.exists("site/index.html"):
         idx = open("site/index.html", "r", encoding="utf-8").read()
