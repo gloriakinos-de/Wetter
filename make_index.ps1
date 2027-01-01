@@ -27,6 +27,14 @@ function Get-WarnBadge($f, $href) {
 }
 $wb_Dr = ''
 $wb_Gm = ''
+$bDr = ''
+if ((Test-Path 'site/.warn_dr.html') -and ([IO.File]::ReadAllText('site/.warn_dr.html',[Text.Encoding]::UTF8) -match '&#9888;|âš ')) {
+    $bDr = "`r`n      <div class='warn-banner-dr' style='background:#fee2e2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7f1d1d'><a href='text_driedorf.html' target='_blank' style='color:#7f1d1d;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung (DWD / Wind&amp;Wetter) f&uuml;r Driedorf &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->"
+}
+$bGm = ''
+if ((Test-Path 'site/.warn_gm.html') -and ([IO.File]::ReadAllText('site/.warn_gm.html',[Text.Encoding]::UTF8) -match '&#9888;|âš ')) {
+    $bGm = "`r`n      <div class='warn-banner-gm' style='background:#ffedd5;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7c2d12'><a href='text_gmain.html' target='_blank' style='color:#7c2d12;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung (DWD / UBIMET) f&uuml;r Bayerisch Gmain &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->"
+}
 New-Item -ItemType Directory -Path 'site' -Force | Out-Null
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
@@ -146,7 +154,7 @@ if(!window.__cdStarted){
   <div class="grid">
     <div class="card">
       <div class='hdr'><h2>Driedorf</h2>$wb_Dr</div>
-      <!-- WARN_SLOT_DR -->
+      <!-- WARN_SLOT_DR -->$bDr
       <!-- NETATMO_DRIEDORF -->
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Dr</span></a>
@@ -161,7 +169,7 @@ if(!window.__cdStarted){
     </div>
     <div class="card">
       <div class='hdr'><h2>Bayerisch Gmain</h2>$wb_Gm</div>
-      <!-- WARN_SLOT_GM -->
+      <!-- WARN_SLOT_GM -->$bGm
       <!-- NETATMO_GMAIN -->
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Gm</span></a>
