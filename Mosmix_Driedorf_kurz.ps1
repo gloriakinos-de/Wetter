@@ -106,7 +106,7 @@ try {
     $von=if($w.onset){([datetimeoffset]::Parse([string]$w.onset)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
     $bis=if($w.expires){([datetimeoffset]::Parse([string]$w.expires)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
     $desc=([string]$w.description -replace "`r?`n",'<br>'); $inst=if($w.instruction){"<div style='margin-top:6px;font-style:italic'>$(([string]$w.instruction) -replace "`r?`n",'<br>')</div>"}else{''}
-    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'><div><b style='font-size:15px'>&#9888; $($w.headline)</b> ($name) &bull; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>$desc$inst</div></details></div>") }
+    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'><div><b style='font-size:15px'>&#9888; $($w.hl)</b> ($name) &bull; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>$desc$inst</div></details></div>") }
    $warnHtml=$sbW.ToString()
   } else { $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>" }
   $w700Map = @{}

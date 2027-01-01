@@ -106,7 +106,7 @@ try {
     $von=if($w.onset){([datetimeoffset]::Parse([string]$w.onset)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{''}
     $bis=if($w.expires){([datetimeoffset]::Parse([string]$w.expires)).ToLocalTime().ToString('ddd dd.MM. HH:mm',$de)}else{'auf Weiteres'}
     $desc=([string]$w.description -replace "`r?`n",'<br>'); $inst=if($w.instruction){"<div style='margin-top:6px;font-style:italic'>$(([string]$w.instruction) -replace "`r?`n",'<br>')</div>"}else{''}
-    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'><div><b style='font-size:15px'>&#9888; $($w.headline)</b> ($name) &bull; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>$desc$inst</div></details></div>") }
+    [void]$sbW.Append("<div style='background:$bg;border-left:5px solid;padding:8px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px'><div><b style='font-size:15px'>&#9888; $($w.hl)</b> ($name) &bull; <b>G&uuml;ltig: $von &ndash; $bis Uhr</b></div><details style='margin-top:4px;cursor:pointer'><summary style='font-weight:600'>Offiziellen Warntext &amp; Hinweise anzeigen</summary><div style='margin-top:6px;line-height:1.45'>$desc$inst</div></details></div>") }
    $warnHtml=$sbW.ToString()
   } else { $warnHtml="<div style='background:#f0fdf4;border-left:5px solid #22c55e;color:#166534;padding:6px 12px;margin:8px 0;max-width:1100px;border-radius:4px;font-size:13px;font-weight:600'>&#10003; Keine amtlichen DWD-Wetterwarnungen f&uuml;r $name</div>" }
   $w700Map = @{}
@@ -261,7 +261,7 @@ try {
       if($rawW -and $rawW.Trim().StartsWith('[')){
         $seenW = @{}
           foreach($wIt in $hits){
-            $altM = 0; $ceilM = 9000; foreach($ar in $wIt.area){ if(($ar.OuterXml -match $pat)){ if($ar.altitude){ $altM = [Math]::Max($altM, [int]([Math]::Round([double]$ar.altitude * 0.3048 / 50.0) * 50)) }; if($ar.ceiling){ $ceilM = [Math]::Min($ceilM, [int]([Math]::Round([double]$ar.ceiling * 0.3048 / 50.0) * 50)) } } }; $hStr = if($altM -gt 0 -and $ceilM -lt 2500){ "$altM-$ceilM m" }elseif($altM -gt 0){ "ab $altM m" }elseif($ceilM -lt 2500){ "bis $ceilM m" }else{ "alle Hoehen" }; $hl = (if($wIt.headline){([string]$wIt.headline).Trim()}elseif($wIt.event){([string]$wIt.event).Trim()}else{''}) + " ($hStr)"
+            $altM = 0; $ceilM = 9000; foreach($ar in $wIt.area){ if(($ar.OuterXml -match $pat)){ if($ar.altitude){ $altM = [Math]::Max($altM, [int]([Math]::Round([double]$ar.altitude * 0.3048 / 50.0) * 50)) }; if($ar.ceiling){ $ceilM = [Math]::Min($ceilM, [int]([Math]::Round([double]$ar.ceiling * 0.3048 / 50.0) * 50)) } } }; $dTxt = "$($wIt.description) $($wIt.headline)"; $hStr = if($altM -gt 0 -and $ceilM -lt 2500){ "$altM-$ceilM m" }elseif($altM -gt 0){ "ab $altM m" }elseif($ceilM -lt 2500){ "bis $ceilM m" }elseif($dTxt -match "(?:ab|oberhalb(?:\s+von)?)\s*(\d{3,4})\s*m"){ "ab $($Matches[1]) m" }elseif($dTxt -match "(?:bis|unterhalb(?:\s+von)?)\s*(\d{3,4})\s*m"){ "bis $($Matches[1]) m" }else{ "alle Hoehen" }; $hl = (if($wIt.headline){([string]$wIt.headline).Trim()}elseif($wIt.event){([string]$wIt.event).Trim()}else{''}) + " ($hStr)"
             if($hl -and !$seenW.ContainsKey($hl)){
               $seenW[$hl] = $true
               $hlEsc = [System.Net.WebUtility]::HtmlEncode($hl)

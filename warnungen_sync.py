@@ -165,9 +165,15 @@ def build_warn_cards(sid, loc_name):
                             elif vn == "CEILING" and vv:
                                 try: ceil_m = min(ceil_m, int(round(float(vv) / 50.0) * 50))
                                 except Exception: pass
+                    d_txt = vals.get("description", "") + " " + vals.get("headline", "")
+                    m_ab = re.search(r"(?:ab|oberhalb(?:\s+von)?)\s*(\d{3,4})\s*m", d_txt, re.I)
+                    m_bis_h = re.search(r"(?:bis|unterhalb(?:\s+von)?)\s*(\d{3,4})\s*m", d_txt, re.I)
                     if alt_m > 0 and ceil_m < 2500: vals["hoehe"] = f"{alt_m}&ndash;{ceil_m} m"
                     elif alt_m > 0: vals["hoehe"] = f"ab {alt_m} m"
                     elif ceil_m < 2500: vals["hoehe"] = f"bis {ceil_m} m"
+                    elif m_ab and m_bis_h: vals["hoehe"] = f"{m_ab.group(1)}&ndash;{m_bis_h.group(1)} m"
+                    elif m_ab: vals["hoehe"] = f"ab {m_ab.group(1)} m"
+                    elif m_bis_h: vals["hoehe"] = f"bis {m_bis_h.group(1)} m"
                     else: vals["hoehe"] = "alle H&ouml;hen"
                     hl = vals.get("headline") or vals.get("event") or "DWD-Wetterwarnung"
                     key = (hl, vals["hoehe"], vals.get("onset", ""), vals.get("expires", ""))
