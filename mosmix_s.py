@@ -34,7 +34,7 @@ def get_700hpa_dirs(lat, lon):
 
 _DWD_CAP_RAW = None
 def get_dwd_warn_html(sid, loc_name):
-    if sid != "L409":
+    if True:
         try:
             import warnungen_sync as _ws
             return _ws.build_warn_cards(sid, loc_name)
