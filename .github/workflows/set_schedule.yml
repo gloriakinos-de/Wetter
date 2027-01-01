@@ -49,7 +49,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
           python3 netatmo_set.py
-          Start-Sleep -Seconds 3
+          Start-Sleep -Seconds 7
           ./make_index.ps1
           python3 netatmo.py
 
