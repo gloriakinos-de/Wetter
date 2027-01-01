@@ -8,7 +8,7 @@ try {
  $de=[Globalization.CultureInfo]::GetCultureInfo('de-DE')
  $dirs='N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'
  $ps='TTT','T5cm','Td','DD','FF','FX1','FX3','FXh','PPPP','Rad1h','SunD1','SunD','RR1c','RR3c','RR6c','RR12c','RRS1c','RRS3c','wwP','wwP3','wwPh','wwS','wwS3','wwSh','wwT','wwT3','wwTh','wwZ','wwZ3','wwZh','wwM','wwM6','wwMh','VV','N','Nl','Nm','Nh','E_TTT','ww'
- & curl -s -S -L --connect-timeout 8 --max-time 25 -o $tmp ('https://'+'opendata.dwd.de'+"/weather/local_forecasts/mos/MOSMIX_L/single_stations/$id/kml/MOSMIX_L_LATEST_$id.kmz")
+ & curl -s -S -L --retry 2 --retry-delay 2 -A "Mozilla/5.0" --connect-timeout 8 --max-time 20 -o $tmp ('https://'+'opendata.dwd.de'+"/weather/local_forecasts/mos/MOSMIX_L/single_stations/$id/kml/MOSMIX_L_LATEST_$id.kmz")
  $z=[IO.Compression.ZipFile]::OpenRead($tmp)
  $e=$z.Entries|? Name -like '*.kml'|select -First 1
  $r=[IO.StreamReader]::new($e.Open(),[Text.Encoding]::UTF8)
@@ -96,7 +96,7 @@ try {
   $capPat=if($name -like '*Driedorf*'){'806532004|06532004|106532000|Driedorf'}else{'809172115|09172115|109172000|Bayerisch Gmain'}
   $capTmp=[IO.Path]::Combine([IO.Path]::GetTempPath(),"dwd_cap_$id.zip"); $hits=@()
   try {
-   & curl -s -S -L --connect-timeout 6 --max-time 12 -o $capTmp 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
+   & curl -s -S -L --retry 2 --retry-delay 1 -A "Mozilla/5.0" --connect-timeout 6 --max-time 12 -o $capTmp 'https://opendata.dwd.de/weather/alerts/cap/COMMUNEUNION_DWD_STAT/Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMDWD_COMMUNEUNION_DE.zip'
    $cz=[IO.Compression.ZipFile]::OpenRead($capTmp); $nowDt=[datetimeoffset]::Now
    foreach($ce in $cz.Entries){ $cr=[IO.StreamReader]::new($ce.Open(),[Text.Encoding]::UTF8); $ct=$cr.ReadToEnd(); $cr.Close()
     if($ct -match $capPat){ [xml]$capXml=$ct; $inf=$capXml.alert.info|Where-Object{$_.language -like 'de*'}|Select-Object -First 1
