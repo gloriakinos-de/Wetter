@@ -494,6 +494,7 @@ try {
  $css='body{font-family:Segoe UI,Arial;margin:16px;background:#f4f6f9}'
  $pvLeg10=if($pvKwp -gt 0){" &nbsp; <b style='color:#16a34a'>&#9473; PV-Leistung (kW)</b>"}else{""}
  $ubiF = Join-Path ([IO.Path]::GetDirectoryName($out)) ".ubimet_gmain.html"; $ubiB = if ((Test-Path $ubiF) -and ([IO.File]::ReadAllText($ubiF,[Text.Encoding]::UTF8).Trim())) { "<!-- UBI_START -->" + [IO.File]::ReadAllText($ubiF,[Text.Encoding]::UTF8) + "<!-- UBI_END -->" } else { "" }; $warnHtml = $warnHtml + $ubiB
+   $ubiF = Join-Path ([IO.Path]::GetDirectoryName($out)) ".ubimet_gmain.html"; $ubiB = if ((Test-Path $ubiF) -and ([IO.File]::ReadAllText($ubiF,[Text.Encoding]::UTF8).Trim())) { "<!-- UBI_START -->" + [IO.File]::ReadAllText($ubiF,[Text.Encoding]::UTF8) + "<!-- UBI_END -->" } else { "" }; $warnHtml = $warnHtml + $ubiB
    [void]$sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'>"+
   "<meta name='viewport' content='width=device-width, initial-scale=1'><style>@media(max-width:950px){body{margin:8px;font-size:14px}h2{font-size:18px}h3,h4{font-size:15px}svg{min-width:960px!important;max-width:none!important}.scr{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;margin-bottom:8px}.scr svg{border:none!important}table{font-size:13px!important;display:block;overflow-x:auto;white-space:nowrap}#hv,#hv36{font-size:13.5px!important;padding:8px!important}}</style><style>$css</style></head><body><h2>$name (MOSMIX $id)</h2>"+
   "<p>DWD-MOSMIX-Lauf: <b>$lauf Uhr MEZ</b> &bull; Abgerufen: $now Uhr</p>$warnHtml$berichtHtml"+
