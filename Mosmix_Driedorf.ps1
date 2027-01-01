@@ -42,7 +42,7 @@ try {
  $days=[ordered]@{}
  for($i=0;$i -lt $ts.Count;$i++){
   $dt=([datetimeoffset]::Parse($ts[$i])).ToLocalTime();$d0=$dt.AddMinutes(-1).Date;$k=$d0.ToString('yyyy-MM-dd')
-   if(!$days.Contains($k)){$days[$k]=@{L=$d0.ToString('ddd dd.MM.',$de);R=0.0;S=0.0;So=0.0;Pv=0.0;Min=$null;Max=$null;Boe=$null;Wp=$null;Seen=@();WwT='';H=$false;Sd=$null}}
+   if(!$days.Contains($k)){$days[$k]=@{L=$d0.ToString('ddd dd.MM.',$de);R=0.0;S=0.0;So=0.0;Pv=0.0;PvRaw=0.0;Min=$null;Max=$null;Boe=$null;Wp=$null;Seen=@();WwT='';H=$false;Sd=$null}}
   $st=$days[$k];$t=At 'TTT' $i 'C';if($null -ne $t){if($null -eq $st.Min -or $t -lt $st.Min){$st.Min=$t};if($null -eq $st.Max -or $t -gt $st.Max){$st.Max=$t}}
   $b=(Fb @('FX1','FX3','FXh') $i 'W').V;if($null -ne $b -and ($null -eq $st.Boe -or $b -gt $st.Boe)){$st.Boe=$b}
   $wp=(Fb @('wwP','wwP3','wwPh') $i 'I').V;if($null -ne $wp -and ($null -eq $st.Wp -or $wp -gt $st.Wp)){$st.Wp=$wp}
@@ -52,7 +52,7 @@ try {
   $so1=At 'SunD1' $i 'H';if($null -ne $so1){$st.So+=$so1};$soD=At 'SunD' $i 'H'
   if($null -ne $soD -and $dt.Hour -ge 5 -and $dt.Hour -le 8){$pk=$dt.Date.AddDays(-1).ToString('yyyy-MM-dd');if($days.Contains($pk) -and !$days[$pk].H){$days[$pk].So=$soD}}
  }
- $pvH = New-Object double[] $ts.Count
+ $pvH = New-Object double[] $ts.Count; $pvRawH = New-Object double[] $ts.Count
  if($pvKwp -gt 0){
   $latRad = 50.63 * [math]::PI / 180; $tiltRad = 35.0 * [math]::PI / 180
   $schneeDeck = 0.0
@@ -81,9 +81,9 @@ try {
      $gtiW = $ghiW * ((1.0 - $ds)*$ratio + $ds*$diffFak)
      $tMod = if($null -ne $t2){$t2 + ($gtiW/800.0)*22.0}else{10.0}
      $tempFak = [math]::Max(0.75, [math]::Min(1.08, (1.0 - 0.0038 * ($tMod - 25.0))))
-     $snowFak = if($schneeDeck -ge 3.0){0.25}elseif($schneeDeck -gt 0.5){0.60}else{1.0}
+     $snowFak = if($schneeDeck -ge 2.0 -and $t2 -le 1.5){0.05}elseif($schneeDeck -ge 2.0){0.35}elseif($schneeDeck -gt 0.5 -and $t2 -le 2.0){0.20}else{1.0}
      $kw = [math]::Round([math]::Min($pvKwp, ($pvKwp * ($gtiW/1000.0) * 0.82 * $tempFak * $snowFak)), 2)
-     $pvH[$i] = $kw
+     $pvH[$i] = $kw; $pvRawH[$i] = [math]::Round([math]::Min($pvKwp, ($pvKwp * ($gtiW/1000.0) * 0.82 * $tempFak)), 2)
     if($days.Contains($k)){$days[$k].Pv += $kw}
    }
   }
@@ -276,8 +276,8 @@ try {
    $sKamin=if($kaminVon){"<div style='margin-top:4px;color:#7c2d12'><b>Kaminzug-Check:</b> Lockfeuer im Edelstahlschornstein empfohlen ($kaminVon &ndash; $kaminBis Uhr, $kaminGrund).</div>"}else{''}
    $sPv=''
    if($pvKwp -gt 0){
-    $pvHeute=[math]::Round($days[$k0].Pv,1); $pvMorgen=[math]::Round($days[$k1].Pv,1); $batPct=[math]::Min(100,[math]::Round(($pvMorgen/$pvBatt)*100,0))
-    $sPv="<div style='margin-top:5px;color:#15803d'><b>PV-Prognose:</b> Heute ca. <b>$(F $pvHeute) kWh</b>, morgen ca. <b>$(F $pvMorgen) kWh</b> (~<b>$batPct %</b> Speicherladung).</div>"
+    $pvHeute=[math]::Round($days[$k0].Pv,1); $pvHeuteRaw=[math]::Round($days[$k0].PvRaw,1); $pvMorgen=[math]::Round($days[$k1].Pv,1); $pvMorgenRaw=[math]::Round($days[$k1].PvRaw,1); $batPct=[math]::Min(100,[math]::Round(($pvMorgen/$pvBatt)*100,0))
+    $hTxt = if(($pvHeuteRaw - $pvHeute) -ge 0.3){ "<b>$(F $pvHeute) kWh</b> (ohne Schnee: $(F $pvHeuteRaw) kWh) &#10052;" }else{ "<b>$(F $pvHeute) kWh</b>" }; $mTxt = if(($pvMorgenRaw - $pvMorgen) -ge 0.3){ "<b>$(F $pvMorgen) kWh</b> (ohne Schnee: $(F $pvMorgenRaw) kWh) &#10052;" }else{ "<b>$(F $pvMorgen) kWh</b>" }; $sPv="<div style='margin-top:5px;color:#15803d'><b>PV-Prognose:</b> Heute ca. $hTxt, morgen ca. $mTxt (~<b>$batPct %</b> Speicherladung).</div>"
    }
    $ausTeile=@()
    for($dIdx=2;$dIdx -le [math]::Min(4,$ks.Count-1);$dIdx++){
@@ -602,7 +602,7 @@ try {
    $wDay+=" <span $sT>[Gewitter $($dWt[$k])%]</span>"}
   if($dWs[$k] -ge 25 -and $wDay -notlike '*Schnee*'){
    $wDay+=" <span $sS>[Schnee $($dWs[$k])%]</span>"}
-  $pvTd=if($pvKwp -gt 0){"<td style='color:#15803d;font-weight:700'>$(F ([math]::Round($st.Pv,1)))</td>"}else{""}
+  $pvTd=if($pvKwp -gt 0){"<td style='color:#15803d;font-weight:700'>$(F ([math]::Round($st.Pv,1)))$(if(([math]::Round($st.PvRaw-$st.Pv,1)) -ge 0.3){" <span style='font-size:11px;color:#64748b;font-weight:400'>($(F ([math]::Round($st.PvRaw,1))))</span>"}else{""})</td>"}else{""}
   [void]$sb.AppendLine("<tr><td class='t'>$($st.L)</td>"+
    "<td class='c'>$wDay</td><td>$(F $st.Min)</td>"+
    "<td>$(F $st.Max)</td><td>$(F $st.Boe)</td><td>$(F $st.Wp)</td>"+
