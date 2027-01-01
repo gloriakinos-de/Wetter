@@ -146,6 +146,7 @@ if(!window.__cdStarted){
   <div class="grid">
     <div class="card">
       <div class='hdr'><h2>Driedorf</h2>$wb_Dr</div>
+      <!-- WARN_SLOT_DR -->
       <!-- NETATMO_DRIEDORF -->
       <div class="btns">
         <a class="btn" href="mosmix_driedorf.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Dr</span></a>
@@ -160,6 +161,7 @@ if(!window.__cdStarted){
     </div>
     <div class="card">
       <div class='hdr'><h2>Bayerisch Gmain</h2>$wb_Gm</div>
+      <!-- WARN_SLOT_GM -->
       <!-- NETATMO_GMAIN -->
       <div class="btns">
         <a class="btn" href="mosmix_gmain.html" target="_blank">DWD MOSMIX Detail (48h + 10d) <span class="tag">$tagM_Gm</span></a>

@@ -196,10 +196,10 @@ def inject_warn_site():
         idx = re.sub(r"<div class='warn-banner-(?:dr|gm)'.*?</div>\s*<!-- /WARN_BANNER -->\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
         if "&#9888;" in w_dr or "âš " in w_dr:
             b_dr = "\n      <div class='warn-banner-dr' style='background:#fee2e2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7f1d1d'><a href='text_driedorf.html' target='_blank' style='color:#7f1d1d;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung (DWD / Wind&amp;Wetter) f&uuml;r Driedorf &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->"
-            idx = re.sub(r"(<h2[^>]*>(?:(?!</h2>).)*?Driedorf(?:(?!</h2>).)*?</h2>)", lambda m: m.group(1) + b_dr, idx, count=1, flags=re.S)
+            idx = idx.replace("<!-- WARN_SLOT_DR -->", "<!-- WARN_SLOT_DR -->" + b_dr, 1) if "<!-- WARN_SLOT_DR -->" in idx else idx.replace("<h2>Driedorf</h2></div>", "<h2>Driedorf</h2></div>" + b_dr, 1)
         if "&#9888;" in w_gm or "âš " in w_gm:
             b_gm = "\n      <div class='warn-banner-gm' style='background:#ffedd5;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7c2d12'><a href='text_gmain.html' target='_blank' style='color:#7c2d12;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung (DWD / UBIMET) f&uuml;r Bayerisch Gmain &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->"
-            idx = re.sub(r"(<h2[^>]*>(?:(?!</h2>).)*?Bayerisch Gmain(?:(?!</h2>).)*?</h2>)", lambda m: m.group(1) + b_gm, idx, count=1, flags=re.S)
+            idx = idx.replace("<!-- WARN_SLOT_GM -->", "<!-- WARN_SLOT_GM -->" + b_gm, 1) if "<!-- WARN_SLOT_GM -->" in idx else idx.replace("<h2>Bayerisch Gmain</h2></div>", "<h2>Bayerisch Gmain</h2></div>" + b_gm, 1)
         open("site/index.html", "w", encoding="utf-8").write(idx)
     print(f"WARNUNGEN 15m OK (Driedorf={'9888' in w_dr}, Gmain={'9888' in w_gm})")
 
