@@ -29,7 +29,11 @@ def extra_alerts(name, st):
     if err or sub_e: add(f"{({1:'Nicht gez&uuml;ndet',2:'Pellets leer',5:'Feuerraumt&uuml;r offen',10:'Nicht gez&uuml;ndet'}.get(err, f'St&ouml;rung {err}'))}{f' (Sub {sub_e})' if sub_e else ''}", "#fee2e2", "#b91c1c")
     if s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0"): add("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c")
     if s.get("inputCover") is False or str(s.get("inputCover")).lower() in ("false", "0"): add("Pelletbeh&auml;lter offen", "#fee2e2", "#b91c1c")
-    if (ms == 21 and sub in (2, 3)) or (ms == 6 and float(s.get("inputFlameTemperature", 0) or 0) >= 130): add("Holz nachlegen", "#fef3c7", "#b45309")
+    ft, aug = float(s.get("inputFlameTemperature", 0) or 0), float(s.get("outputDischargeMotor", 0) or 0)
+    if "induo" in name.lower() or "mein ofen" in name.lower():
+        print(f"RIKA-INDUO ({name}): ms={ms} sub={sub} warn={warn} err={err} flame={ft} auger={aug}")
+    if (ms == 21 and sub >= 1) or (ms == 20 and 90 <= ft < 230) or (ms in (11, 13)) or (ms == 6 and aug == 0 and ft >= 90):
+        add("Holz nachlegen", "#fef3c7", "#b45309")
     if srv: add(f"Service ({srv})", "#fef9c3", "#854d0e")
     if s.get("statusFrostStarted") is True: add("Frostschutz aktiv", "#e0f2fe", "#0369a1")
     wmap = {1: "Reinigung / Service f&auml;llig", 2: "Pelletbeh&auml;lter offen", 4: "Feuerraumt&uuml;r offen", 8: "Feuerraumt&uuml;r oder Pelletbeh&auml;lterdeckel offen", 16: "Holz nachlegen"}
