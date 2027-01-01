@@ -115,7 +115,7 @@ def sync_mail_warnings():
             print("MAIL-WARNUNG IMAP Hinweis:", ex)
 
     for x in active:
-        if len(x.get("desc", "")) < 45:
+        if "Freitagnachmittag" not in x.get("desc", "") and "Freitagabend" not in x.get("desc", ""):
             if x.get("loc") == "L409" and "Neuschnee" in x.get("title", ""):
                 x["desc"] = "Von Freitagnachmittag bis Freitagnacht kommen zwischen 5 und 7 cm Neuschnee zusammen. Zeitweise ist auch Regen oder Schneeregen dabei. Besonders stark schneit es von Freitagnachmittag bis Freitagabend."
             elif x.get("loc") == "P991" and "Sturm" in x.get("title", ""):
