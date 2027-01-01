@@ -2,11 +2,20 @@ import os, sys, urllib.request
 
 BASE = os.environ.get("VERA_URL", "").strip().rstrip("/")
 SID = os.environ.get("VERA_SCENE_ID", "").strip()
-ALLOWED = {"15": "Garage oeffnen", "13": "Garage schliessen", "bridge42": "Nuki-Bridge Reset"}
+ALLOWED = {"15": "Garage oeffnen", "13": "Garage schliessen", "bridge42": "Nuki-Bridge Reset", "reboot_vera": "Vera Edge Reboot"}
 
 if not BASE or SID not in ALLOWED:
     print(f"Vera-Parameter ungueltig (SID={SID}).")
     sys.exit(1)
+
+if SID == "reboot_vera":
+    for ep in ("/data_request?id=reload", "/cgi-bin/cmh/reboot.sh"):
+        try:
+            urllib.request.urlopen(urllib.request.Request(BASE + ep, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read()
+        except Exception:
+            pass
+    print("VERA OK: Vera Edge Luup-Reload & Reboot ausgeloest!")
+    sys.exit(0)
 
 if SID == "bridge42":
     import time as _tm

@@ -54,11 +54,50 @@ if BASE:
         vera_down = True
         print("VERA ABSTURZ/TIMEOUT:", ex)
 
+rb_note = ""
+if vera_down and BASE:
+    import time as _tm
+    rb_file = "site/.vera_reboot.json"
+    last_rb = 0
+    try:
+        if os.path.exists(rb_file):
+            last_rb = float(json.load(open(rb_file, "r", encoding="utf-8")).get("last_ts", 0))
+    except Exception:
+        pass
+    now_ts = datetime.now(TZ).timestamp()
+    if now_ts - last_rb >= 7200:
+        rb_str = datetime.now(TZ).strftime("%d.%m. %H:%M")
+        json.dump({"last_ts": now_ts, "last_str": rb_str}, open(rb_file, "w", encoding="utf-8"))
+        print(f"VERA-AUTO-REBOOT: Starte Luup-Reload & Reboot um {rb_str}...")
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"{BASE}/data_request?id=reload", headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read()
+        except Exception:
+            pass
+        _tm.sleep(20)
+        recovered = False
+        try:
+            d2 = json.loads(urllib.request.urlopen(urllib.request.Request(f"{BASE}/data_request?id=sdata", headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read().decode("utf-8", "ignore"))
+            if any(int(x.get("id", 0) or 0) == 34 for x in d2.get("devices", [])):
+                recovered = True
+                vera_down = False
+                print("VERA-AUTO-REBOOT: Luup-Reload erfolgreich! Vera Edge wieder online.")
+        except Exception:
+            pass
+        if not recovered:
+            try:
+                urllib.request.urlopen(urllib.request.Request(f"{BASE}/cgi-bin/cmh/reboot.sh", headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read()
+                print("VERA-AUTO-REBOOT: Hardware-Reboot (reboot.sh) gesendet!")
+            except Exception:
+                pass
+        rb_note = f" &bull; &#8635; Auto-Neustart ({rb_str})"
+    elif last_rb > 0:
+        rb_prev = datetime.fromtimestamp(last_rb, TZ).strftime("%d.%m. %H:%M")
+        rb_note = f" &bull; &#8635; Auto-Neustart: {rb_prev}"
 if vera_down:
     now_err = datetime.now(TZ).strftime("%d.%m. %H:%M")
     box_err = (
         "<div class='vera-box' style='background:#fef2f2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:10px;font-size:12.5px;color:#7f1d1d;display:flex;justify-content:space-between;align-items:center'>"
-        f"<span><b>Vera Edge Z-Wave</b> &bull; <span style='padding:1px 7px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar / abgest&uuml;rzt!</span> <span style='font-size:11px'>(Check: {now_err} Uhr)</span></span>"
+        f"<span><b>Vera Edge Z-Wave</b> &bull; <span style='padding:1px 7px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>&#9888; Nicht erreichbar / abgest&uuml;rzt!</span> <span style='font-size:11px'>(Check: {now_err} Uhr{rb_note})</span></span>"
         "<a href='vera_steuerung.html' style='background:#b91c1c;color:#fff;text-decoration:none;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:700'>Szenen</a>"
         "</div><!-- /VERA_BOX -->"
     )
@@ -80,7 +119,7 @@ ctrl_h = (
     "<style>body{font-family:Segoe UI,Arial,sans-serif;background:#f4f6f9;color:#0f172a;margin:14px;font-size:15px;max-width:520px}.card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:12px}h2{color:#15803d;margin:0 0 10px 0;font-size:18px}label{display:block;font-weight:600;margin:10px 0 4px 0;font-size:13px;color:#334155}select,input{width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;font-size:15px;box-sizing:border-box}button.send{width:100%;margin-top:14px;padding:11px;background:#15803d;color:#fff;border:none;border-radius:7px;font-size:16px;font-weight:700;cursor:pointer}button.send:disabled{background:#94a3b8}#msg{margin-top:10px;font-size:13.5px;font-weight:600}</style></head><body>"
     "<div style='margin-bottom:10px'><a href='index.html' style='display:inline-block;padding:6px 11px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600'>&larr; Wetter-Cockpit</a></div>"
     "<div class='card'><h2>Vera Edge Z-Wave (Driedorf)</h2><label>Szene ausw&auml;hlen</label>"
-    "<select id='szene'><option value='15'>Garage &ouml;ffnen (Szene 15)</option><option value='13'>Garage schlie&szlig;en (Szene 13)</option><option value='bridge42'>Nuki-Bridge neu starten (Steckdose 42: 10s AUS/EIN)</option></select>"
+    "<select id='szene'><option value='15'>Garage &ouml;ffnen (Szene 15)</option><option value='13'>Garage schlie&szlig;en (Szene 13)</option><option value='bridge42'>Nuki-Bridge neu starten (Steckdose 42: 10s AUS/EIN)</option><option value='reboot_vera'>Vera Edge neu starten (Luup-Reload / Reboot)</option></select>"
     "<button class='send' id='btn' onclick='runVera()'>Szene ausf&uuml;hren</button><div id='msg'></div></div>"
     "<div class='card' style='background:#f8fafc'><label>Ger&auml;te-Token (lokal gespeichert)</label><input type='password' id='tok' placeholder='github_pat_...' onchange=\"localStorage.setItem('gh_wetter_pat',this.value.trim())\"></div>"
     "<script>const tokEl=document.getElementById('tok');tokEl.value=localStorage.getItem('gh_wetter_pat')||'';"
