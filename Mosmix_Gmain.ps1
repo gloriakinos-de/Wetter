@@ -261,7 +261,7 @@ try {
       if($rawW -and $rawW.Trim().StartsWith('[')){
         $seenW = @{}
           foreach($wIt in $hits){
-            $hl = if($wIt.headline){([string]$wIt.headline).Trim()}elseif($wIt.event){([string]$wIt.event).Trim()}else{''}
+            $altM = 0; $ceilM = 9000; foreach($ar in $wIt.area){ if(($ar.OuterXml -match $pat)){ if($ar.altitude){ $altM = [Math]::Max($altM, [int]([Math]::Round([double]$ar.altitude * 0.3048 / 50.0) * 50)) }; if($ar.ceiling){ $ceilM = [Math]::Min($ceilM, [int]([Math]::Round([double]$ar.ceiling * 0.3048 / 50.0) * 50)) } } }; $hStr = if($altM -gt 0 -and $ceilM -lt 2500){ "$altM-$ceilM m" }elseif($altM -gt 0){ "ab $altM m" }elseif($ceilM -lt 2500){ "bis $ceilM m" }else{ "alle Hoehen" }; $hl = (if($wIt.headline){([string]$wIt.headline).Trim()}elseif($wIt.event){([string]$wIt.event).Trim()}else{''}) + " ($hStr)"
             if($hl -and !$seenW.ContainsKey($hl)){
               $seenW[$hl] = $true
               $hlEsc = [System.Net.WebUtility]::HtmlEncode($hl)

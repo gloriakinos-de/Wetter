@@ -142,15 +142,42 @@ def build_warn_cards(sid, loc_name):
                 if inf.tag.endswith("info"):
                     vals = {ch.tag.split("}")[-1]: (ch.text or "").strip() for ch in inf if ch.tag.split("}")[-1] in ("language", "headline", "event", "description", "instruction", "severity", "effective", "onset", "expires")}
                     if vals.get("language") and not vals["language"].lower().startswith("de"): continue
+                    alt_m, ceil_m = 0, 9000
+                    for ar in inf.iter():
+                        if ar.tag.endswith("area"):
+                            ar_txt = ET.tostring(ar, encoding="unicode")
+                            if re.search(pat, ar_txt, re.I):
+                                for ch in ar:
+                                    tg = ch.tag.split("}")[-1]
+                                    if tg == "altitude" and ch.text:
+                                        try: alt_m = max(alt_m, int(round(float(ch.text) * 0.3048 / 50.0) * 50))
+                                        except Exception: pass
+                                    elif tg == "ceiling" and ch.text:
+                                        try: ceil_m = min(ceil_m, int(round(float(ch.text) * 0.3048 / 50.0) * 50))
+                                        except Exception: pass
+                    for pr in inf.iter():
+                        if pr.tag.endswith("parameter"):
+                            vn = next((c.text.strip() for c in pr if c.tag.endswith("valueName") and c.text), "")
+                            vv = next((c.text.strip() for c in pr if c.tag.endswith("value") and c.text), "")
+                            if vn == "ALTITUDE" and vv:
+                                try: alt_m = max(alt_m, int(round(float(vv) / 50.0) * 50))
+                                except Exception: pass
+                            elif vn == "CEILING" and vv:
+                                try: ceil_m = min(ceil_m, int(round(float(vv) / 50.0) * 50))
+                                except Exception: pass
+                    if alt_m > 0 and ceil_m < 2500: vals["hoehe"] = f"{alt_m}&ndash;{ceil_m} m"
+                    elif alt_m > 0: vals["hoehe"] = f"ab {alt_m} m"
+                    elif ceil_m < 2500: vals["hoehe"] = f"bis {ceil_m} m"
+                    else: vals["hoehe"] = "alle H&ouml;hen"
                     hl = vals.get("headline") or vals.get("event") or "DWD-Wetterwarnung"
-                    key = (hl, vals.get("onset", ""), vals.get("expires", ""))
+                    key = (hl, vals["hoehe"], vals.get("onset", ""), vals.get("expires", ""))
                     if key not in seen: seen.add(key); hits.append(vals)
     except Exception as ex:
         print("DWD CAP Hinweis:", ex)
     for w in hits:
         sev = w.get("severity", "").lower()
         bg = "#fee2e2;border-color:#dc2626;color:#7f1d1d" if sev in ("severe", "extreme") else "#fef3c7;border-color:#d97706;color:#78350f"
-        hl = html.escape(w.get("headline") or w.get("event") or "DWD-Wetterwarnung")
+        hl = html.escape(w.get("headline") or w.get("event") or "DWD-Wetterwarnung") + f" <span style='font-weight:600'>({w.get('hoehe','alle H&ouml;hen')})</span>"
         von, bis = w.get("onset") or w.get("effective") or "", w.get("expires") or ""
         try:
             if von: von = datetime.fromisoformat(von).astimezone(TZ).strftime("%d.%m. %H:%M")
