@@ -71,7 +71,7 @@ def state_lbl(st):
     if ms == 4: return ("Heizbetrieb", "#ffedd5", "#c2410c")
     if ms == 5: return ("Reinigung", "#e0f2fe", "#0369a1")
     if ms == 6: return ("Ausbrand", "#fef3c7", "#92400e")
-    if ms in (11, 13): return ("Scheitholzcheck", "#fef3c7", "#92400e")
+    if ms in (11, 13, 14): return ("Scheitholzcheck", "#fef3c7", "#92400e")
     if ms == 14: return ("Standby", "#dcfce7", "#15803d")
     return (f"Betrieb ({ms}/{sub})", "#dcfce7", "#15803d")
 
