@@ -22,7 +22,7 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     env:
       TZ: Europe/Berlin
       NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
@@ -56,17 +56,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Path 'site' -Force | Out-Null
-          python3 mosmix_s.py
+          timeout 75 python3 mosmix_s.py
           ./make_index.ps1
-          python3 warnungen_sync.py
-          python3 netatmo.py
-          python3 rika_sync.py
-          python3 nuki_sync.py
-          python3 vera_sync.py
-          python3 depot_sync.py
-          python3 kerbl_sync.py
-          python3 ring_sync.py
-          python3 reolink_sync.py
+          timeout 35 python3 warnungen_sync.py
+          timeout 35 python3 netatmo.py
+          timeout 35 python3 rika_sync.py
+          timeout 65 python3 nuki_sync.py
+          timeout 35 python3 vera_sync.py
+          timeout 35 python3 depot_sync.py
+          timeout 35 python3 kerbl_sync.py
+          timeout 35 python3 ring_sync.py
+          timeout 35 python3 reolink_sync.py
 
       - name: Alle Seiten im Cache sichern
         uses: actions/cache/save@v4
