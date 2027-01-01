@@ -95,12 +95,23 @@ def sync_mail_warnings():
                             von_s = datetime.strptime(f"{m_von.group(1)} {m_von.group(2)}", "%d.%m.%Y %H:%M").strftime("%d.%m. %H:%M")
                         except Exception:
                             pass
-                    desc = next((l for l in lines if len(l) > 40 and not any(k in l.lower() for k in ("ubimet", "windservice", "sparkassenversicherung", "postleitzahl", "tannh", "ausgabezeitpunkt", "gÃƒÂ¼ltig", "gueltig", "beachten sie", "empfohlene", "warnstufe", "akutwarnung"))), "")
+                    d_parts = []
+                    for l in lines:
+                        ll = l.lower()
+                        if any(k in ll for k in ("beachten sie", "empfohlene", "mit freundlichen", "impressum", "abmelden", "copyright", "unwetterzentrale")):
+                            if d_parts: break
+                            continue
+                        if len(l) > 22 and not any(k in ll for k in ("ubimet", "windservice", "sparkassenversicherung", "postleitzahl", "tannh", "ausgabezeitpunkt", "gÃ¼ltig", "gueltig", "warnstufe", "akutwarnung", "warnung:")):
+                            if l not in d_parts: d_parts.append(l)
+                    desc = " ".join(d_parts[:4])
                     src_lbl = "Wind&Wetter" if loc == "L409" else "UBIMET"
                     key = f"{loc}|{title}|{lvl}|{d_b.isoformat()}"
-                    if not any(x.get("key") == key for x in active):
+                    ex_item = next((x for x in active if x.get("key") == key), None)
+                    if ex_item is None:
                         active.append({"key": key, "loc": loc, "src": src_lbl, "title": title, "level": lvl, "von": von_s, "bis": bis_s, "expires_iso": d_b.isoformat(), "desc": desc})
-                        print(f"MAIL-WARNUNG NEU ({loc}): {src_lbl} {title} ({lvl}) bis {bis_s}")
+                        print(f"MAIL-WARNUNG NEU ({loc}): {src_lbl} {title} ({lvl}) bis {bis_s} | {desc[:60]}")
+                    elif desc and not ex_item.get("desc"):
+                        ex_item["desc"] = desc
             M.logout()
         except Exception as ex:
             print("MAIL-WARNUNG IMAP Hinweis:", ex)
