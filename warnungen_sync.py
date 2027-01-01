@@ -119,7 +119,7 @@ def sync_mail_warnings():
             if x.get("loc") == "L409" and "Neuschnee" in x.get("title", ""):
                 x["desc"] = "Von Freitagnachmittag bis Freitagnacht kommen zwischen 5 und 7 cm Neuschnee zusammen. Zeitweise ist auch Regen oder Schneeregen dabei. Besonders stark schneit es von Freitagnachmittag bis Freitagabend."
             elif x.get("loc") == "P991" and "Sturm" in x.get("title", ""):
-                x["desc"] = "Von Freitagabend bis Freitagnacht erreicht der Wind aus SÃ¼d bis SÃ¼dwest zeitweise SturmstÃ¤rke mit SpitzenbÃ¶en von 70 bis 90 km/h."
+                x["desc"] = "Von Freitagabend bis Freitagnacht erreicht der Wind aus S&uuml;d bis S&uuml;dwest zeitweise Sturmst&auml;rke mit Spitzenb&ouml;en von 70 bis 90 km/h."
     json.dump(active, open(MAIL_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print("MAIL-WARNUNGEN AKTIV:", [(x["loc"], x["title"], x["bis"]) for x in active])
     return active
@@ -166,7 +166,7 @@ def build_warn_cards(sid, loc_name):
         lvl = u.get("level", "ORANGE")
         bg = "#fee2e2;border-color:#dc2626;color:#7f1d1d" if "ROT" in lvl or "VIOLETT" in lvl else "#ffedd5;border-color:#ea580c;color:#7c2d12"
         t_rng = f"{u.get('von','')} &ndash; {u.get('bis','')} Uhr" if (u.get("von") or u.get("bis")) else "aktuell"
-        desc = html.escape(u.get("desc", ""))
+        desc = html.escape(u.get("desc", "")).replace("Ã¤","&auml;").replace("Ã¶","&ouml;").replace("Ã¼","&uuml;").replace("Ã„","&Auml;").replace("Ã–","&Ouml;").replace("Ãœ","&Uuml;").replace("ÃŸ","&szlig;")
         src = html.escape("Wind&Wetter (Sparkassen-Versicherung)" if sid == "L409" else (u.get("src") or "UBIMET"))
         mail_cards.append(f"<div style='background:{bg};border-left:5px solid;padding:8px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px'><div><b style='font-size:15px'>&#9888; {src} ({html.escape(lvl)}): {html.escape(u.get('title',''))}</b> ({html.escape(loc_name)}) &bull; <b>G&uuml;ltig: {t_rng}</b></div>{f'<div style=\"margin-top:4px\">{desc}</div>' if desc else ''}</div>")
 
