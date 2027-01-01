@@ -152,7 +152,7 @@ def build_warn_cards(sid, loc_name):
         bg = "#fee2e2;border-color:#dc2626;color:#7f1d1d" if "ROT" in lvl or "VIOLETT" in lvl else "#ffedd5;border-color:#ea580c;color:#7c2d12"
         t_rng = f"{u.get('von','')} &ndash; {u.get('bis','')} Uhr" if (u.get("von") or u.get("bis")) else "aktuell"
         desc = html.escape(u.get("desc", ""))
-        src = html.escape(u.get("src", "UBIMET"))
+        src = html.escape("Wind&Wetter (Sparkassen-Versicherung)" if sid == "L409" else (u.get("src") or "UBIMET"))
         mail_cards.append(f"<div style='background:{bg};border-left:5px solid;padding:8px 12px;margin:8px 0 12px;border-radius:6px;font-size:13.5px'><div><b style='font-size:15px'>&#9888; {src} ({html.escape(lvl)}): {html.escape(u.get('title',''))}</b> ({html.escape(loc_name)}) &bull; <b>G&uuml;ltig: {t_rng}</b></div>{f'<div style=\"margin-top:4px\">{desc}</div>' if desc else ''}</div>")
 
     open("site/.ubimet_gmain.html" if sid != "L409" else "site/.ubimet_driedorf.html", "w", encoding="utf-8").write("".join(mail_cards))
