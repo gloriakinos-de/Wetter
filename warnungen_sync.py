@@ -165,7 +165,7 @@ def inject_warn_site():
     open("site/.warn_gm.html", "w", encoding="utf-8").write(w_gm)
     for fn, w_blk in [("site/text_driedorf.html", w_dr), ("site/text_gmain.html", w_gm)]:
         if os.path.exists(fn):
-            ht = re.sub(r"(Stand:\s*<b>.*?</b></div>).*?(<div class=['\"]sum['\"]>)", lambda m: m.group(1) + w_blk + m.group(2), open(fn, "r", encoding="utf-8").read(), flags=re.S)
+            ht = re.sub(r"((?:Stand|Abgerufen):\s*<b>.*?</b></div>).*?(<div class=['\"]sum['\"]>)", lambda m: m.group(1) + w_blk + m.group(2), open(fn, "r", encoding="utf-8").read(), flags=re.S)
             open(fn, "w", encoding="utf-8").write(ht)
     for fn, w_blk in [("site/mosmix_s_driedorf.html", w_dr), ("site/mosmix_s_gmain.html", w_gm)]:
         if os.path.exists(fn):
