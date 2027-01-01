@@ -27,7 +27,7 @@ def extra_alerts(name, st):
     b, seen = list(), set()
     add = lambda t, bg, fg: (seen.add(t), b.append((t, bg, fg))) if t not in seen else None
     if err or sub_e: add(f"{({1:'Nicht gez&uuml;ndet',2:'Pellets leer',5:'Feuerraumt&uuml;r offen',10:'Nicht gez&uuml;ndet'}.get(err, f'St&ouml;rung {err}'))}{f' (Sub {sub_e})' if sub_e else ''}", "#fee2e2", "#b91c1c")
-    if s.get("inputDoor") is False or str(s.get("inputDoor")).lower() in ("false", "0"): add("Feuerraumt&uuml;r offen", "#fee2e2", "#b91c1c")
+    door_ok = (ms in (2, 3, 4) and err != 5)
     if s.get("inputCover") is False or str(s.get("inputCover")).lower() in ("false", "0"): add("Pelletbeh&auml;lter offen", "#fee2e2", "#b91c1c")
     ft, aug = float(s.get("inputFlameTemperature", 0) or 0), float(s.get("outputDischargeMotor", 0) or 0)
     if "induo" in name.lower() or "mein ofen" in name.lower():
@@ -41,7 +41,10 @@ def extra_alerts(name, st):
     wmap = {1: "Reinigung / Service f&auml;llig", 2: "Pelletbeh&auml;lter offen", 4: "Feuerraumt&uuml;r offen", 8: "Feuerraumt&uuml;r oder Pelletbeh&auml;lterdeckel offen", 16: "Holz nachlegen"}
     rem = warn
     for bit, txt in sorted(wmap.items()):
-        if warn & bit: add(txt, "#fee2e2" if bit in (2, 4, 8) else "#fef9c3", "#b91c1c" if bit in (2, 4, 8) else "#854d0e"); rem &= ~bit
+        if warn & bit:
+            if not (door_ok and bit in (4, 8)):
+                add(txt, "#fee2e2" if bit in (2, 4, 8) else "#fef9c3", "#b91c1c" if bit in (2, 4, 8) else "#854d0e")
+            rem &= ~bit
     bp = 1
     while rem > 0:
         if rem & 1: add(f"Warnung Bit {bp} (0x{bp:x})", "#fef9c3", "#854d0e")
