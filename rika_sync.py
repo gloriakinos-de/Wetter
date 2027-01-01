@@ -32,8 +32,10 @@ def extra_alerts(name, st):
     ft, aug = float(s.get("inputFlameTemperature", 0) or 0), float(s.get("outputDischargeMotor", 0) or 0)
     if "induo" in name.lower() or "mein ofen" in name.lower():
         print(f"RIKA-INDUO ({name}): ms={ms} sub={sub} warn={warn} err={err} flame={ft} auger={aug}")
-    if (ms == 21 and sub >= 1) or (ms == 20 and 90 <= ft < 230) or (ms in (11, 13)) or (ms == 6 and aug == 0 and ft >= 90):
+    if (ms in (20, 21) and 220 <= ft < 285):
         add("Holz nachlegen", "#fef3c7", "#b45309")
+    elif (ms == 21 and 120 <= ft < 220) or (ms == 6 and aug == 0 and ft >= 120):
+        add("Glut zu schwach (kein Nachlegen)", "#f1f5f9", "#475569")
     if srv: add(f"Service ({srv})", "#fef9c3", "#854d0e")
     if s.get("statusFrostStarted") is True: add("Frostschutz aktiv", "#e0f2fe", "#0369a1")
     wmap = {1: "Reinigung / Service f&auml;llig", 2: "Pelletbeh&auml;lter offen", 4: "Feuerraumt&uuml;r offen", 8: "Feuerraumt&uuml;r oder Pelletbeh&auml;lterdeckel offen", 16: "Holz nachlegen"}
