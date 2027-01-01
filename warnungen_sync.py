@@ -40,7 +40,7 @@ def sync_ubimet_gmain():
             M.login(user, pwd)
             since_s = (now - timedelta(days=4)).strftime("%d-%b-%Y")
             seen = set()
-            for box in ("INBOX", '"[Gmail]/Alle Nachrichten"', '"[Gmail]/All Mail"'):
+            for box in ("INBOX", '"[Gmail]/Alle Nachrichten"', '"[Gmail]/All Mail"', '"[Gmail]/Papierkorb"', '"[Gmail]/Trash"'):
                 if M.select(box, readonly=True)[0] != "OK": continue
                 _, data = M.search(None, f'(SINCE "{since_s}")')
                 for num in (data[0].split() if data and data[0] else [])[-40:]:
@@ -152,7 +152,11 @@ def inject_warn_site():
     if os.path.exists("site/index.html"):
         idx = re.sub(r"<div class='warn-banner-(?:dr|gm)'.*?</div>\s*<!-- /WARN_BANNER -->\s*", "", open("site/index.html", "r", encoding="utf-8").read(), flags=re.S)
         if "&#9888;" in w_dr or "âš " in w_dr:
-            idx = idx.replace("<h2>Driedorf</h2>", "<h2>Driedorf</h2>\n      <div class='warn-banner-dr' style='background:#fee2e2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7f1d1d'><a href='text_driedorf.html' target='_blank' style='color:#7f1d1d;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung f&uuml;r Driedorf &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->", 1)
+            b_dr = "\n      <div class='warn-banner-dr' style='background:#fee2e2;border:1px solid #fca5a5;border-left:5px solid #dc2626;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7f1d1d'><a href='text_driedorf.html' target='_blank' style='color:#7f1d1d;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung f&uuml;r Driedorf &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->"
+            idx = re.sub(r"(<h2[^>]*>(?:(?!</h2>).)*?Driedorf(?:(?!</h2>).)*?</h2>)", lambda m: m.group(1) + b_dr, idx, count=1, flags=re.S)
+        if "&#9888;" in w_gm or "âš " in w_gm:
+            b_gm = "\n      <div class='warn-banner-gm' style='background:#ffedd5;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7c2d12'><a href='text_gmain.html' target='_blank' style='color:#7c2d12;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung (DWD / UBIMET) f&uuml;r Bayerisch Gmain &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->"
+            idx = re.sub(r"(<h2[^>]*>(?:(?!</h2>).)*?Bayerisch Gmain(?:(?!</h2>).)*?</h2>)", lambda m: m.group(1) + b_gm, idx, count=1, flags=re.S)
         if "&#9888;" in w_gm or "âš " in w_gm:
             idx = idx.replace("<h2>Bayerisch Gmain</h2>", "<h2>Bayerisch Gmain</h2>\n      <div class='warn-banner-gm' style='background:#ffedd5;border:1px solid #fdba74;border-left:5px solid #ea580c;border-radius:7px;padding:7px 11px;margin-bottom:8px;font-size:12.5px;color:#7c2d12'><a href='text_gmain.html' target='_blank' style='color:#7c2d12;font-weight:700;text-decoration:none'>&#9888; Aktive Wetterwarnung (DWD / UBIMET) f&uuml;r Bayerisch Gmain &rarr; Details &ouml;ffnen</a></div><!-- /WARN_BANNER -->", 1)
         open("site/index.html", "w", encoding="utf-8").write(idx)
