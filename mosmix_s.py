@@ -156,7 +156,7 @@ def pv_kw(dt, t2, rad, rr, ww, lat, lon, kwp):
     return round(min(kwp, kwp*(gti/1000)*0.82*tf*sf), 2)
 
 os.makedirs("site", exist_ok=True)
-import subprocess, sys; r=subprocess.run(["curl","-fsSL","--retry","2","--retry-delay","2","--connect-timeout","10","--max-time","65","-o",KMZ,URL]);
+import subprocess, sys; r=subprocess.run(["curl","-fsSL","--retry","2","--retry-delay","2","--connect-timeout","10","-Y","250000","-y","8","--max-time","35","-o",KMZ,URL]);
 if r.returncode!=0: print("DWD MOSMIX_S Timeout - behalte Cache-Stand"); sys.exit(0)
 ts, issue, found, meta = [], "", {}, {}
 with zipfile.ZipFile(KMZ) as zf:
