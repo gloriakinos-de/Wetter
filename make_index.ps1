@@ -25,8 +25,8 @@ function Get-WarnBadge($f, $href) {
     }
     return ''
 }
-$wb_Dr = Get-WarnBadge 'mosmix_driedorf.html' 'mosmix_driedorf.html'
-$wb_Gm = Get-WarnBadge 'mosmix_gmain.html' 'mosmix_gmain.html'
+$wb_Dr = ''
+$wb_Gm = ''
 New-Item -ItemType Directory -Path 'site' -Force | Out-Null
 $tz = [TimeZoneInfo]::FindSystemTimeZoneById('Europe/Berlin')
 $now = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $tz).ToString('dd.MM.yyyy HH:mm')
