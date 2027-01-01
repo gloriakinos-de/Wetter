@@ -1,8 +1,6 @@
 name: Wetterwarnungen 15-Minuten-Check
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
