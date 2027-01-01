@@ -355,7 +355,7 @@ for sid, cfg in STATIONS.items():
     pv_box = ""
     if cfg["kwp"] > 0 and len(d_keys) > 1:
         bat_pct = min(100, round((days[d_keys[1]]["pv"] / 18.0) * 100))
-        pv_h_s = f"<b>{f1(days[d_keys[0]]['pv'])} kWh</b> (ohne Schnee: {f1(days[d_keys[0]]['pv_raw'])} kWh) &#10052;" if days[d_keys[0]]["pv_raw"] - days[d_keys[0]]["pv"] >= 0.3 else f"<b>{f1(days[d_keys[0]]['pv'])} kWh</b>"; pv_m_s = f"<b>{f1(days[d_keys[1]]['pv'])} kWh</b> (ohne Schnee: {f1(days[d_keys[1]]['pv_raw'])} kWh) &#10052;" if days[d_keys[1]]["pv_raw"] - days[d_keys[1]]["pv"] >= 0.3 else f"<b>{f1(days[d_keys[1]]['pv'])} kWh</b>"; pv_box = f"<div style='margin-top:5px;color:#15803d'><b>PV-Prognose:</b> Heute ca. {pv_h_s}, morgen ca. {pv_m_s} (~<b>{bat_pct} %</b> Speicherladung).</div>"
+        pv_h_s = f"<b>{f1(days[d_keys[0]]['pv'])} kWh</b> (ohne Schnee: {f1(days[d_keys[0]].get('pv_raw', 0.0))} kWh) &#10052;" if days[d_keys[0]].get("pv_raw", 0.0) - days[d_keys[0]]["pv"] >= 0.3 else f"<b>{f1(days[d_keys[0]]['pv'])} kWh</b>"; pv_m_s = f"<b>{f1(days[d_keys[1]]['pv'])} kWh</b> (ohne Schnee: {f1(days[d_keys[1]].get('pv_raw', 0.0))} kWh) &#10052;" if days[d_keys[1]].get("pv_raw", 0.0) - days[d_keys[1]]["pv"] >= 0.3 else f"<b>{f1(days[d_keys[1]]['pv'])} kWh</b>"; pv_box = f"<div style='margin-top:5px;color:#15803d'><b>PV-Prognose:</b> Heute ca. {pv_h_s}, morgen ca. {pv_m_s} (~<b>{bat_pct} %</b> Speicherladung).</div>"
     box = f"<div style='background:#fff;border:1px solid #cbd5e1;border-left:5px solid #1e4e8c;padding:10px 14px;margin:8px 0 12px;max-width:1100px;border-radius:4px;font-size:13px;line-height:1.6'>{s_heute}<div style='margin-top:4px'>{s_morgen}</div>{s_gef}{s_kamin}{pv_box}</div>"
     nav = "<div style='margin-bottom:8px'><a href='index.html' style='display:inline-block;padding:5px 10px;background:#e2e8f0;color:#1e3a8a;text-decoration:none;border-radius:5px;font-weight:600;font-size:13px'>&larr; Cockpit</a></div>"
     g48 = fut[:48]
@@ -528,7 +528,7 @@ for sid, cfg in STATIONS.items():
             g10_page = g10_page.replace(eg, gg)
         open(f"site/{g10_file}", "w", encoding="utf-8").write(g10_page)
         gfx10 = f"<h3 style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span>Verlauf (10 Tage)</span><a href='{g10_file}' target='_blank' rel='noopener' style='background:#1e3a8a;color:#fff;text-decoration:none;padding:2px 9px;border-radius:5px;font-size:12px;font-weight:700'>&#8599; In neuem Fenster &ouml;ffnen</a></h3>{g10_body}"
-    d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['sd'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b>'+(f" <span style='font-size:11px;color:#64748b'>({f1(v['pv_raw'])})</span>" if v['pv_raw']-v['pv']>=0.3 else "")+'</td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
+    d_tr = "".join(f"<tr><td><b>{v['l']}</b></td><td style='text-align:left'>{' &rarr; '.join(v['ww'][:4])}</td><td>{f1(v['min'])}&deg;</td><td>{f1(v['max'])}&deg;</td><td>{f1(v['fx'],0)}</td><td>{f1(v['rr'])}</td><td>{f1(v['sn'])}</td><td>{f1(v['sd'])}</td><td>{f1(v['so'])}</td>{'<td><b>'+f1(v['pv'])+'</b>'+(f" <span style='font-size:11px;color:#64748b'>({f1(v.get('pv_raw', 0.0))})</span>" if v.get('pv_raw', 0.0)-v['pv']>=0.3 else "")+'</td>' if cfg['kwp']>0 else ''}</tr>" for v in list(days.values())[:10])
     h_tr = "".join(f"<tr><td>{r[0].strftime('%a %d.%m. %H:%M')}</td><td style='text-align:left'>{r[18]}</td><td><b>{f1(r[1])}&deg;</b></td><td>{f1(r[2],0)}%</td><td>{r[3]} {f1(r[4],0)}/{f1(r[5],0)}</td><td>{f1(r[6],0)}</td><td>{f1(r[7],0)}</td><td>{f1(r[8])}</td><td>{f1(r[9])}</td><td>{f1(r[-1])}</td><td>{f1(r[15])}</td><td>{f1(r[16],0)}%</td><td>{f1(r[17],0)}%</td>{'<td><b>'+f1(r[19],2)+'</b></td>' if cfg['kwp']>0 else ''}</tr>" for r in fut)
     pvh = "<th>PV (kWh)</th>" if cfg["kwp"]>0 else ""
     warn_html = get_dwd_warn_html(sid, 'Driedorf' if sid == 'L409' else 'Bayerisch Gmain')
@@ -538,7 +538,7 @@ for sid, cfg in STATIONS.items():
     open(cfg["out"], "w", encoding="utf-8").write(html)
     cur_r = fut[0] if fut else (rows[-1] if rows else None)
     if cur_r:
-        pv_info = (f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b> (ohne Schnee: {f1(days[d_keys[0]]['pv_raw'])} kWh) &#10052;" if days[d_keys[0]]["pv_raw"] - days[d_keys[0]]["pv"] >= 0.3 else f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>") if (cfg["kwp"] > 0 and d_keys) else ""
+        pv_info = (f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b> (ohne Schnee: {f1(days[d_keys[0]].get('pv_raw', 0.0))} kWh) &#10052;" if days[d_keys[0]].get("pv_raw", 0.0) - days[d_keys[0]]["pv"] >= 0.3 else f" &bull; Heute ca. <b>{f1(days[d_keys[0]]['pv'])} kWh PV</b>") if (cfg["kwp"] > 0 and d_keys) else ""
         line1 = f"<b>{f1(cur_r[1])} &deg;C</b> &bull; {cur_r[18]} &bull; Wind {cur_r[3]} {f1(cur_r[4],0)} km/h{pv_info}"
         alerts = []
         for idx_d, dk in enumerate(d_keys[:3]):
