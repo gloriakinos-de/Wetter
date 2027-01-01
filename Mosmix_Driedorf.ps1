@@ -602,7 +602,7 @@ try {
    $wDay+=" <span $sT>[Gewitter $($dWt[$k])%]</span>"}
   if($dWs[$k] -ge 25 -and $wDay -notlike '*Schnee*'){
    $wDay+=" <span $sS>[Schnee $($dWs[$k])%]</span>"}
-  $pvTd=if($pvKwp -gt 0){"<td style='color:#15803d;font-weight:700'>$(F ([math]::Round($st.Pv,1)))$(if(([math]::Round($st.PvRaw-$st.Pv,1)) -ge 0.3){" <span style='font-size:11px;color:#64748b;font-weight:400'>($(F ([math]::Round($st.PvRaw,1))))</span>"}else{""})</td>"}else{""}
+  $pvEx = if(([math]::Round($st.PvRaw-$st.Pv,1)) -ge 0.3){ " <span style='font-size:11px;color:#64748b;font-weight:400'>($(F ([math]::Round($st.PvRaw,1))))</span>" }else{ "" }; $pvTd=if($pvKwp -gt 0){"<td style='color:#15803d;font-weight:700'>$(F ([math]::Round($st.Pv,1)))$pvEx</td>"}else{""}
   [void]$sb.AppendLine("<tr><td class='t'>$($st.L)</td>"+
    "<td class='c'>$wDay</td><td>$(F $st.Min)</td>"+
    "<td>$(F $st.Max)</td><td>$(F $st.Boe)</td><td>$(F $st.Wp)</td>"+
