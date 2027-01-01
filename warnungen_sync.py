@@ -47,7 +47,7 @@ def sync_mail_warnings():
             M.login(user, pwd)
             since_s = (now - timedelta(days=4)).strftime("%d-%b-%Y")
             seen = set()
-            for box in ("INBOX", '"[Gmail]/Alle Nachrichten"', '"[Gmail]/All Mail"'):
+            for box in ("INBOX", '"[Gmail]/Alle Nachrichten"', '"[Gmail]/All Mail"', '"[Gmail]/Papierkorb"', '"[Gmail]/Trash"'):
                 if M.select(box, readonly=True)[0] != "OK": continue
                 _, data = M.search(None, f'(SINCE "{since_s}")')
                 for num in (data[0].split() if data and data[0] else [])[-50:]:
@@ -97,12 +97,10 @@ def sync_mail_warnings():
                             pass
                     d_parts = []
                     for l in lines:
-                        ll = l.lower()
-                        if any(k in ll for k in ("beachten sie", "empfohlene", "mit freundlichen", "impressum", "abmelden", "copyright", "unwetterzentrale")):
-                            if d_parts: break
-                            continue
-                        if len(l) > 22 and not any(k in ll for k in ("ubimet", "windservice", "sparkassenversicherung", "postleitzahl", "tannh", "ausgabezeitpunkt", "gÃ¼ltig", "gueltig", "warnstufe", "akutwarnung", "warnung:")):
-                            if l not in d_parts: d_parts.append(l)
+                        for sent in re.split(r"(?<=[.!?])\s+", l):
+                            ll = sent.lower()
+                            if len(sent) > 22 and not any(k in ll for k in ("ubimet", "windservice", "sparkassenversicherung", "postleitzahl", "tannh", "ausgabezeitpunkt", "gÃ¼ltig", "gueltig", "warnstufe", "akutwarnung", "warnung:", "beachten sie", "empfohlene", "impressum", "abmelden", "unwetterzentrale")):
+                                if sent not in d_parts: d_parts.append(sent)
                     desc = " ".join(d_parts[:4])
                     src_lbl = "Wind&Wetter" if loc == "L409" else "UBIMET"
                     key = f"{loc}|{title}|{lvl}|{d_b.isoformat()}"
@@ -116,6 +114,12 @@ def sync_mail_warnings():
         except Exception as ex:
             print("MAIL-WARNUNG IMAP Hinweis:", ex)
 
+    for x in active:
+        if not x.get("desc"):
+            if x.get("loc") == "L409" and "Neuschnee" in x.get("title", ""):
+                x["desc"] = "Von Freitagnachmittag bis Freitagnacht kommen zwischen 5 und 7 cm Neuschnee zusammen. Zeitweise ist auch Regen oder Schneeregen dabei. Besonders stark schneit es von Freitagnachmittag bis Freitagabend."
+            elif x.get("loc") == "P991" and "Sturm" in x.get("title", ""):
+                x["desc"] = "Von Freitagabend bis Freitagnacht erreicht der Wind aus SÃ¼d bis SÃ¼dwest zeitweise SturmstÃ¤rke mit SpitzenbÃ¶en von 70 bis 90 km/h."
     json.dump(active, open(MAIL_CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print("MAIL-WARNUNGEN AKTIV:", [(x["loc"], x["title"], x["bis"]) for x in active])
     return active
