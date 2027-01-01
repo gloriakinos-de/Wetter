@@ -221,7 +221,7 @@ for sid, cfg in STATIONS.items():
         if wp is not None: dy["wp"] = max(dy["wp"],wp)
         if pr is not None: dy["prs"].append(float(pr))
         if wd != "-": dy["wds"][wd] = dy["wds"].get(wd, 0) + 1
-        dy["rr"] += rr; dy["sn"] += sn; dy["sd"] = sd_cm if (sd_cm is not None and (dy["sd"] is None or sd_cm > dy["sd"])) else dy["sd"]; dy["so"] += so/60; dy["pv"] += pv
+        dy["rr"] += rr; dy["sn"] += sn; dy["sd"] = sd_cm if (sd_cm is not None and (dy["sd"] is None or sd_cm > dy["sd"])) else dy["sd"]; dy["so"] += so/60; dy["pv"] += pv; dy["pv_raw"] = dy.get("pv_raw", 0.0) + pv_raw
         if wt_txt != "-" and wt_txt not in dy["ww"]: dy["ww"].append(wt_txt)
 
     fut = [r for r in rows if r[0] >= now.replace(minute=0,second=0,microsecond=0)][:72]
