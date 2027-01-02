@@ -41,7 +41,7 @@ for repo in repos:
             for asset in rel.get("assets", []):
                 aname = asset.get("name", "").lower()
                 aurl = asset.get("browser_download_url", "")
-                if ("x86_64" in aname or "amd64" in aname) and "arm" not in aname and not aname.endswith((".deb", ".sha256", ".sig")):
+                if ("linux" in aname or "ubuntu" in aname or "x86_64" in aname or "amd64" in aname) and not aname.endswith((".deb", ".sha256", ".sig")):
                     print(f"Lade {repo} -> {asset['name']} ...")
                     dl = "/tmp/nl_dl"
                     subprocess.run(["curl", "-fsSL", "-L", aurl, "-o", dl], check=True)
@@ -86,7 +86,7 @@ for c in cams:
 cfg_path = "/tmp/neolink_test.toml"
 open(cfg_path, "w", encoding="utf-8").write("\n".join(cfg_lines))
 
-proc = subprocess.Popen([nl_bin, "mqtt", "--config", cfg_path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+mq = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-t", "neolink/#", "-v"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); proc = subprocess.Popen([nl_bin, "mqtt", "--config", cfg_path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 t_end = time.time() + 45
 while time.time() < t_end:
     line = proc.stdout.readline()
@@ -96,4 +96,4 @@ while time.time() < t_end:
         time.sleep(0.2)
         continue
     print("NEOLINK:", line.strip())
-proc.terminate()
+proc.terminate(); mq.terminate(); out_mq, _ = mq.communicate(timeout=2); print("=== MQTT-ERGEBNISSE ==="); print(out_mq)
