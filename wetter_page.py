@@ -6,9 +6,16 @@ TZ = ZoneInfo("Europe/Berlin")
 os.makedirs("site", exist_ok=True)
 
 netatmo_html = ""
+raw_n = ""
 if os.path.exists("site/.netatmo_dr_cache.html"):
     raw_n = open("site/.netatmo_dr_cache.html", "r", encoding="utf-8").read()
-    # Links, Buttons, Klick-Handler und Statistik-Verweise restlos entfernen
+elif os.path.exists("site/index.html"):
+    idx_txt = open("site/index.html", "r", encoding="utf-8").read()
+    m_dr = re.search(r"<a\b[^>]*href=['\"]netatmo_driedorf\.html['\"][^>]*>(.*?)</a>", idx_txt, flags=re.S | re.I)
+    if m_dr:
+        raw_n = m_dr.group(1)
+
+if raw_n.strip():
     raw_n = re.sub(r"<a\b[^>]*>.*?</a>", "", raw_n, flags=re.S | re.I)
     raw_n = re.sub(r"<button\b[^>]*>.*?</button>", "", raw_n, flags=re.S | re.I)
     raw_n = re.sub(r"\s+(?:onclick|href|style)\s*=\s*(['\"]).*?\1", "", raw_n, flags=re.S | re.I)
@@ -22,7 +29,6 @@ if os.path.exists("site/text_driedorf.html"):
     raw_t = open("site/text_driedorf.html", "r", encoding="utf-8").read()
     m_body = re.search(r"<body[^>]*>(.*)</body>", raw_t, flags=re.S | re.I)
     body = m_body.group(1) if m_body else raw_t
-    # Navigation, Ueberschrift und saemtliche Warnboxen (DWD / Wind&Wetter) entfernen
     body = re.sub(r"<a\b[^>]*>.*?</a>", "", body, flags=re.S | re.I)
     body = re.sub(r"<h[12][^>]*>.*?</h[12]>", "", body, flags=re.S | re.I)
     body = re.sub(r"<div[^>]*border-left\s*:\s*5px[^>]*>.*?</div>(?:\s*</div>)?", "", body, flags=re.S | re.I)
