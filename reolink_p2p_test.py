@@ -41,7 +41,7 @@ for repo in repos:
             for asset in rel.get("assets", []):
                 aname = asset.get("name", "").lower()
                 aurl = asset.get("browser_download_url", "")
-                if ("linux" in aname or "ubuntu" in aname or "x86_64" in aname or "amd64" in aname) and not aname.endswith((".deb", ".sha256", ".sig")):
+                if ("x86_64" in aname or "amd64" in aname) and "arm" not in aname and not aname.endswith((".deb", ".sha256", ".sig")):
                     print(f"Lade {repo} -> {asset['name']} ...")
                     dl = "/tmp/nl_dl"
                     subprocess.run(["curl", "-fsSL", "-L", aurl, "-o", dl], check=True)
