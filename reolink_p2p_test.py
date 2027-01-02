@@ -27,12 +27,15 @@ except Exception:
 
 print(f"Gefundene Kameras in REOLINK_CAMS: {len(cams)}")
 
-nl_bin = "/tmp/neolink"
-gh_api = "https://" + ".".join(("api", "github", "com"))
-repos = ["witold-gren/neolink", "QuantumEntangledAndy/neolink", "thirtythreeforty/neolink"]
+subprocess.run(["sudo", "apt-get", "update", "-qq"], check=False)
+subprocess.run(["sudo", "apt-get", "install", "-y", "-qq", "libgstrtspserver-1.0-0", "gstreamer1.0-plugins-base", "mosquitto", "mosquitto-clients"], check=False)
+subprocess.run(["mosquitto", "-d", "-p", "1883"], check=False)
+time.sleep(1)
 
-for repo in repos:
-    if os.path.exists(nl_bin) and os.path.getsize(nl_bin) > 1000000:
+nl_bin = ""
+gh_api = "https://" + ".".join(("api", "github", "com"))
+for repo in ["QuantumEntangledAndy/neolink", "thirtythreeforty/neolink"]:
+    if nl_bin:
         break
     try:
         req = urllib.request.Request(f"{gh_api}/repos/{repo}/releases", headers={"User-Agent": "Mozilla/5.0"})
@@ -41,7 +44,7 @@ for repo in repos:
             for asset in rel.get("assets", []):
                 aname = asset.get("name", "").lower()
                 aurl = asset.get("browser_download_url", "")
-                if ("linux" in aname or "ubuntu" in aname or "x86_64" in aname or "amd64" in aname) and not aname.endswith((".deb", ".sha256", ".sig")):
+                if ("x86_64" in aname or "amd64" in aname) and "arm" not in aname and "aarch" not in aname and not aname.endswith((".deb", ".sha256", ".sig")):
                     print(f"Lade {repo} -> {asset['name']} ...")
                     dl = "/tmp/nl_dl"
                     subprocess.run(["curl", "-fsSL", "-L", aurl, "-o", dl], check=True)
@@ -50,7 +53,7 @@ for repo in repos:
                     elif aname.endswith(".zip"):
                         subprocess.run(["unzip", "-o", dl, "-d", "/tmp"], check=True)
                     else:
-                        os.replace(dl, nl_bin)
+                        os.replace(dl, "/tmp/neolink")
                     for root, _, files in os.walk("/tmp"):
                         for fn in files:
                             if fn == "neolink":
@@ -59,15 +62,15 @@ for repo in repos:
                                     os.chmod(fp, 0o755)
                                     nl_bin = fp
                                     break
-                    if os.path.exists(nl_bin) and os.path.getsize(nl_bin) > 1000000:
+                    if nl_bin:
                         break
-            if os.path.exists(nl_bin) and os.path.getsize(nl_bin) > 1000000:
+            if nl_bin:
                 break
     except Exception as ex:
         print(f"Hinweis {repo}: {ex}")
 
-if not os.path.exists(nl_bin) or os.path.getsize(nl_bin) < 1000000:
-    print("Konnte kein passendes Neolink-Linux-Release finden.")
+if not nl_bin:
+    print("Konnte kein x86_64-Release finden.")
     raise SystemExit(1)
 
 print("Neolink bereit:", nl_bin)
@@ -86,7 +89,8 @@ for c in cams:
 cfg_path = "/tmp/neolink_test.toml"
 open(cfg_path, "w", encoding="utf-8").write("\n".join(cfg_lines))
 
-mq = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-t", "neolink/#", "-v"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); proc = subprocess.Popen([nl_bin, "mqtt", "--config", cfg_path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+mq = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-t", "neolink/#", "-v"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+proc = subprocess.Popen([nl_bin, "mqtt", "--config", cfg_path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 t_end = time.time() + 45
 while time.time() < t_end:
     line = proc.stdout.readline()
@@ -96,4 +100,9 @@ while time.time() < t_end:
         time.sleep(0.2)
         continue
     print("NEOLINK:", line.strip())
-proc.terminate(); mq.terminate(); out_mq, _ = mq.communicate(timeout=2); print("=== MQTT-ERGEBNISSE ==="); print(out_mq)
+
+proc.terminate()
+mq.terminate()
+out_mq, _ = mq.communicate(timeout=2)
+print("=== MQTT-ERGEBNISSE ===")
+print(out_mq)
