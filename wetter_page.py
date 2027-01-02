@@ -11,7 +11,7 @@ if os.path.exists("site/.netatmo_dr_cache.html"):
     raw_n = open("site/.netatmo_dr_cache.html", "r", encoding="utf-8").read()
 elif os.path.exists("site/index.html"):
     idx_txt = open("site/index.html", "r", encoding="utf-8").read()
-    m_dr = re.search(r"<a\b[^>]*href=['\"]netatmo_driedorf\.html['\"][^>]*>(.*?)</a>", idx_txt, flags=re.S | re.I)
+    m_dr = re.search(r"<a\b[^>]*href=['\"]netatmo_historie_driedorf\.html['\"][^>]*>(.*?)</a>", idx_txt, flags=re.S | re.I)
     if m_dr:
         raw_n = m_dr.group(1)
 
