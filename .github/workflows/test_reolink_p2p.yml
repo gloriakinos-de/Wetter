@@ -1,0 +1,15 @@
+name: Test Reolink 4G P2P Akku
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-p2p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      REOLINK_CAMS: ${{ secrets.REOLINK_CAMS }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: P2P Akkustand testen
+        run: python3 reolink_p2p_test.py
