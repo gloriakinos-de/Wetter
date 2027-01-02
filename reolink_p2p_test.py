@@ -1,4 +1,4 @@
-import os, json, re, subprocess, tempfile, time
+import os, json, re, subprocess, time, urllib.request
 
 raw = os.environ.get("REOLINK_CAMS", "").strip()
 if not raw:
@@ -26,40 +26,61 @@ except Exception:
             cams.append({"name": parts[0], "uid": parts[0], "user": "admin", "pass": parts[1]})
 
 print(f"Gefundene Kameras in REOLINK_CAMS: {len(cams)}")
-for c in cams:
-    print(f" -> {c['name']} | UID={c['uid'][:6]}... | user={c['user']} | pass_len={len(c['pass'])}")
 
-if not cams:
-    raise SystemExit(1)
-
-# Neolink-Binary (mit Baichuan-P2P/Battery-Support) herunterladen & testen
 nl_bin = "/tmp/neolink"
-if not os.path.exists(nl_bin):
-    urls = [
-        "https://github.com",
-        "https://github.com"
-    ]
-    for u in urls:
-        rc = subprocess.run(["curl", "-fsSL", "-L", u, "-o", nl_bin]).returncode
-        if rc == 0 and os.path.getsize(nl_bin) > 1000000:
-            os.chmod(nl_bin, 0o755)
-            print("Neolink geladen von:", u)
-            break
+gh_api = "https://" + ".".join(("api", "github", "com"))
+repos = ["witold-gren/neolink", "QuantumEntangledAndy/neolink", "thirtythreeforty/neolink"]
+
+for repo in repos:
+    if os.path.exists(nl_bin) and os.path.getsize(nl_bin) > 1000000:
+        break
+    try:
+        req = urllib.request.Request(f"{gh_api}/repos/{repo}/releases", headers={"User-Agent": "Mozilla/5.0"})
+        rels = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+        for rel in rels[:4]:
+            for asset in rel.get("assets", []):
+                aname = asset.get("name", "").lower()
+                aurl = asset.get("browser_download_url", "")
+                if ("linux" in aname or "ubuntu" in aname or "x86_64" in aname or "amd64" in aname) and not aname.endswith((".deb", ".sha256", ".sig")):
+                    print(f"Lade {repo} -> {asset['name']} ...")
+                    dl = "/tmp/nl_dl"
+                    subprocess.run(["curl", "-fsSL", "-L", aurl, "-o", dl], check=True)
+                    if aname.endswith((".tar.gz", ".tgz")):
+                        subprocess.run(["tar", "-xzf", dl, "-C", "/tmp"], check=True)
+                    elif aname.endswith(".zip"):
+                        subprocess.run(["unzip", "-o", dl, "-d", "/tmp"], check=True)
+                    else:
+                        os.replace(dl, nl_bin)
+                    for root, _, files in os.walk("/tmp"):
+                        for fn in files:
+                            if fn == "neolink":
+                                fp = os.path.join(root, fn)
+                                if os.path.getsize(fp) > 1000000:
+                                    os.chmod(fp, 0o755)
+                                    nl_bin = fp
+                                    break
+                    if os.path.exists(nl_bin) and os.path.getsize(nl_bin) > 1000000:
+                        break
+            if os.path.exists(nl_bin) and os.path.getsize(nl_bin) > 1000000:
+                break
+    except Exception as ex:
+        print(f"Hinweis {repo}: {ex}")
 
 if not os.path.exists(nl_bin) or os.path.getsize(nl_bin) < 1000000:
-    print("Konnte Neolink-Binary nicht laden.")
+    print("Konnte kein passendes Neolink-Linux-Release finden.")
     raise SystemExit(1)
 
-cfg_lines = ["bind = \"127.0.0.1\"", "bind_port = 8554", "[mqtt]", "broker_addr = \"127.0.0.1\"", "port = 1883", ""]
+print("Neolink bereit:", nl_bin)
+cfg_lines = ['bind = "127.0.0.1"', 'bind_port = 8554', '[mqtt]', 'broker_addr = "127.0.0.1"', 'port = 1883', '']
 for c in cams:
     cfg_lines += [
-        "[[cameras]]",
-        f"name = \"{c['name']}\"",
-        f"username = \"{c['user']}\"",
-        f"password = \"{c['pass']}\"",
-        f"uid = \"{c['uid']}\"",
-        "pause_on_disconnect = false",
-        ""
+        '[[cameras]]',
+        f'name = "{c["name"]}"',
+        f'username = "{c["user"]}"',
+        f'password = "{c["pass"]}"',
+        f'uid = "{c["uid"]}"',
+        'pause_on_disconnect = false',
+        ''
     ]
 
 cfg_path = "/tmp/neolink_test.toml"
@@ -74,6 +95,5 @@ while time.time() < t_end:
             break
         time.sleep(0.2)
         continue
-    if any(k in line.lower() for k in ("battery", "connected", "uid", "error", "login", "state", "ziegen", "sleep", "wake")):
-        print("NEOLINK:", line.strip())
+    print("NEOLINK:", line.strip())
 proc.terminate()
