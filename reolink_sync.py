@@ -26,7 +26,7 @@ p2p = json.load(open(P2P_CACHE, "r", encoding="utf-8")) if os.path.exists(P2P_CA
 now_u = int(datetime.now(timezone.utc).timestamp())
 cam_keys = [k for k in p2p if not k.startswith("_")]
 
-if os.environ.get("REOLINK_CAMS") and (now_u - int(p2p.get("_ts", 0)) >= 10800 or len(cam_keys) < 5):
+if os.environ.get("REOLINK_CAMS") and (now_u - int(p2p.get("_ts", 0)) >= 28500 or len(cam_keys) < 5):
     try:
         out = subprocess.run(["python3", "reolink_p2p_test.py"], capture_output=True, text=True, timeout=65).stdout
         fresh = {}
