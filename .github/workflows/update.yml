@@ -77,6 +77,7 @@ jobs:
           ./make_index.ps1
           python3 warnungen_sync.py
           python3 netatmo.py
+          python3 wetter_page.py
           python3 rika_sync.py
           python3 nuki_sync.py
           python3 vera_sync.py

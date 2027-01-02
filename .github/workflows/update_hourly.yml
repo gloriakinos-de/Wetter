@@ -60,6 +60,7 @@ jobs:
           ./make_index.ps1
           timeout 35 python3 warnungen_sync.py
           timeout 35 python3 netatmo.py
+          python3 wetter_page.py
           timeout 35 python3 rika_sync.py
           timeout 65 python3 nuki_sync.py
           timeout 35 python3 vera_sync.py
