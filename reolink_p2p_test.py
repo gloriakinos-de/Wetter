@@ -32,7 +32,13 @@ subprocess.run(["sudo", "apt-get", "install", "-y", "-qq", "libgstrtspserver-1.0
 subprocess.run(["mosquitto", "-d", "-p", "1883"], check=False)
 time.sleep(1)
 
+import shutil
+os.makedirs("site", exist_ok=True)
 nl_bin = ""
+if os.path.exists("site/.neolink_bin") and os.path.getsize("site/.neolink_bin") > 1000000:
+    shutil.copy2("site/.neolink_bin", "/tmp/neolink")
+    os.chmod("/tmp/neolink", 0o755)
+    nl_bin = "/tmp/neolink"
 gh_api = "https://" + ".".join(("api", "github", "com"))
 for repo in ["QuantumEntangledAndy/neolink", "thirtythreeforty/neolink"]:
     if nl_bin:
@@ -73,6 +79,7 @@ if not nl_bin:
     print("Konnte kein x86_64-Release finden.")
     raise SystemExit(1)
 
+if not os.path.exists("site/.neolink_bin"): shutil.copy2(nl_bin, "site/.neolink_bin")
 print("Neolink bereit:", nl_bin)
 cfg_lines = ['bind = "127.0.0.1"', 'bind_port = 8554', '[mqtt]', 'broker_addr = "127.0.0.1"', 'port = 1883', '']
 for c in cams:
