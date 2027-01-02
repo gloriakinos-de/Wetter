@@ -30,6 +30,7 @@ jobs:
       GMAIL_USER: ${{ secrets.GMAIL_USER }}
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       VERA_URL: ${{ secrets.VERA_URL }}
+      REOLINK_CAMS: ${{ secrets.REOLINK_CAMS }}
       RING_TOKEN: ${{ secrets.RING_TOKEN }}
     steps:
       - name: Checkout
