@@ -26,6 +26,23 @@ def inject(h):
     idx = idx.replace("<!-- /RING_BOX -->", "<!-- /RING_BOX -->\n      " + h, 1) if "<!-- /RING_BOX -->" in idx else re.sub(r"(<h2>Driedorf.*?</h2>)", r"\1\n      " + h, idx, count=1, flags=re.S)
     open("site/index.html", "w", encoding="utf-8").write(idx)
 
+p2p_cache = "site/.reolink_p2p.json"
+p2p = json.load(open(p2p_cache, "r", encoding="utf-8")) if os.path.exists(p2p_cache) else {}
+now_u = int(datetime.now(timezone.utc).timestamp())
+if os.environ.get("REOLINK_CAMS") and (now_u - int(p2p.get("_ts", 0)) >= 10800 or len(p2p) < 5):
+    try:
+        import subprocess
+        out = subprocess.run(["python3", "reolink_p2p_test.py"], capture_output=True, text=True, timeout=65).stdout
+        for ln in out.splitlines():
+            m = re.match(r"^neolink/([^/]+)/status/battery_level\s+(\d+)", ln.strip())
+            if m:
+                k = m.group(1).lower().replace("unten2", "unten 2")
+                p2p[k] = int(m.group(2))
+        if len(p2p) > 1:
+            p2p["_ts"] = now_u
+            json.dump(p2p, open(p2p_cache, "w", encoding="utf-8"))
+    except Exception as ex:
+        print("REOLINK P2P:", ex)
 resets = json.load(open(RESET_FILE, "r", encoding="utf-8")) if os.path.exists(RESET_FILE) else {}
 rc = os.environ.get("RESET_CAM", "").strip()
 if rc:
@@ -62,8 +79,12 @@ elif os.path.exists(BOX_CACHE) and not rc:
 
 items = []
 for nm, _ in CAMS:
+    pct = p2p.get(nm.replace("Ziegen ", "").lower())
     sn = nm.replace("Ziegen ", "")
-    if nm in alerts:
+    if pct is not None:
+        c_bg, c_fg = ("#fee2e2","#b91c1c") if pct < 20 else (("#fef3c7","#b45309") if pct < 35 else ("#dcfce7","#15803d"))
+        items.append(f"<span style='display:inline-flex;align-items:center;gap:4px'><b>{sn}:</b> <span style='padding:1px 6px;border-radius:4px;background:{c_bg};color:{c_fg};font-weight:700'>{pct} %</span></span>")
+    elif nm in alerts:
         ds = datetime.fromtimestamp(alerts[nm], TZ).strftime("%d.%m. %H:%M")
         items.append(f"<span style='display:inline-flex;align-items:center;gap:4px'><b>{sn}:</b> <span style='padding:1px 6px;border-radius:4px;background:#fee2e2;color:#b91c1c;font-weight:700'>Akku schwach! ({ds})</span><button type='button' onclick=\"resetReolink('{nm}',this)\" style='background:#15803d;color:#fff;border:none;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;cursor:pointer'>&#10003; Reset</button></span>")
     else:
