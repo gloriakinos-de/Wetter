@@ -82,7 +82,16 @@ for c in cams:
         f'username = "{c["user"]}"',
         f'password = "{c["pass"]}"',
         f'uid = "{c["uid"]}"',
+        'discovery = "Relay"',
+        'push_notifications = false',
         'pause_on_disconnect = false',
+        '[cameras.mqtt]',
+        'enable_battery = true',
+        'battery_update = 500',
+        'enable_preview = false',
+        'enable_motion = false',
+        'enable_light = false',
+        'enable_floodlight = false',
         ''
     ]
 
@@ -91,7 +100,7 @@ open(cfg_path, "w", encoding="utf-8").write("\n".join(cfg_lines))
 
 mq = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-t", "neolink/#", "-v"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 proc = subprocess.Popen([nl_bin, "mqtt", "--config", cfg_path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-t_end = time.time() + 45
+t_end = time.time() + 20
 while time.time() < t_end:
     line = proc.stdout.readline()
     if not line:
@@ -99,10 +108,10 @@ while time.time() < t_end:
             break
         time.sleep(0.2)
         continue
-    print("NEOLINK:", line.strip())
+    pass
 
 proc.terminate()
 mq.terminate()
 out_mq, _ = mq.communicate(timeout=2)
 print("=== MQTT-ERGEBNISSE ===")
-print(out_mq)
+for ln in sorted(set(out_mq.splitlines())):\n    if "battery" in ln or "status" in ln:\n        print(ln)
